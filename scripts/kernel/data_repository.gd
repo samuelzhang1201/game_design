@@ -306,6 +306,8 @@ var facts: Array[AuthoredFact] = []
 ## Azgaar world import (tools/map_import/import_azgaar.gd), keyed by *_code. These
 ## belong to the LOADED MAP PACK, not to data/ — see MapPackLoader.load_map.
 var kingdoms: Dictionary[String, Kingdom] = {}
+## Of those, the ones no state of the export is (political/landless_realms.csv).
+var landless: Dictionary[String, Kingdom] = {}
 var provinces: Dictionary[String, Province] = {}
 var burgs: Dictionary[String, Burg] = {}
 ## The arms the pack has soldiers of, in its order.
@@ -573,6 +575,12 @@ func realm_label(slot: String) -> String:
 	if kingdoms.has(code) and kingdoms[code].label != "":
 		return kingdoms[code].label
 	return code if code != "" else slot
+
+## The same name for a line or a card: a kingdom's is a proper noun, one in every language; that of a realm
+## without a state behind it ("Rebel Lords") is not, and is a message the screens word.
+func realm_named(slot: String) -> Variant:
+	var code := resolve_realm(slot)
+	return kingdoms[code].named() if kingdoms.has(code) and kingdoms[code].label != "" else realm_label(slot)
 
 ## Substitutes {player_realm}, {raider_realm}, ... in authored prose with the
 ## bound kingdom's label. Authored text never spells a kingdom's name, so a

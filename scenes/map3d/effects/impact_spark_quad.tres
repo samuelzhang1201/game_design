@@ -17,8 +17,9 @@ blend_mode = 1
 shading_mode = 0
 vertex_color_use_as_albedo = true
 vertex_color_is_srgb = true
+albedo_color = Color(3, 2.2, 1.3, 1)
 albedo_texture = SubResource("GradientTexture2D_2ukb4")
 
 [resource]
 material = SubResource("StandardMaterial3D_hufso")
-size = Vector2(0.006, 0.06)
+size = Vector2(0.018, 0.16)

@@ -13,7 +13,7 @@ All Freesound files are CC0 1.0 (public domain) from freesound.org; no attributi
 
 | Loop | Cut from | How |
 |---|---|---|
-| impact_hit_1..5.wav | 868714..868718 (BenParamoreAudio), whole, in id order (2026-11-22: A — Ovani 格挡 + CC0 命中) | mono 44.1 kHz, 0.08–0.10 s, leading silence trimmed (the attack at the first sample), peak -3 dBFS |
+| impact_hit_1..5.wav | the thud: 868714..868718 (BenParamoreAudio), in id order; over it a blade on armour, from Soundza's pack (below): `sword_slash_hit`, `metal_armor_clank`, `slam_1` | `python3 tools/audio/hit_mix.py assets/audio/units/source/body_impacts addons/soundza_game_sfx_starter assets/audio/units` (its `CUTS`): the layer high-passed at 500 Hz, so that a small speaker gives the blow back; mono 44.1 kHz, 0.26 s, peak -3 dBFS |
 
 ## Ovani Sound, *Sound FX Starter Pack Vol. 1* (bought; royalty-free licence, https://ovanisound.com/policies/terms-of-service)
 
@@ -31,7 +31,7 @@ The pack itself stays git-ignored in `assets/audio/Sound FX Starter Pack Vol. 1/
 
 ## Soundza, *Game SFX Starter* (free for commercial use, no attribution; the files may not be redistributed on their own, https://soundza.com/license)
 
-The pack stays git-ignored in `addons/soundza_game_sfx_starter/`; only the mixes below are committed. Each is many walkers laid over each other from the pack's single `footsteps/` steps by `tools/audio/march_loop.py` (its `LOOPS` names the clips and where each step is cut): mono 44.1 kHz, 13.3 s, seamless, -20 LUFS. Remake them with `python3 tools/audio/march_loop.py addons/soundza_game_sfx_starter/footsteps assets/audio/units`.
+The pack stays git-ignored in `addons/soundza_game_sfx_starter/`; only mixes are committed: the bite in `impact_hit_1..5.wav` (above) and the march loops below. Each loop is many walkers laid over each other from the pack's single `footsteps/` steps by `tools/audio/march_loop.py` (its `LOOPS` names the clips and where each step is cut): mono 44.1 kHz, 13.3 s, seamless, -20 LUFS. Remake them with `python3 tools/audio/march_loop.py addons/soundza_game_sfx_starter/footsteps assets/audio/units`.
 
 | Loop | Ground | Cut from |
 |---|---|---|
@@ -42,4 +42,4 @@ The pack stays git-ignored in `addons/soundza_game_sfx_starter/`; only the mixes
 | march_mud.wav | wet or muddy ground, a ford | mud_steps_5, wet_footstep_1 |
 | march_snow.wav | lying snow | footstep_in_snow |
 
-The loops play through their `.import` (`edit/loop_mode=2`, QOA); the settle sound does not loop. `unit_sounds.tres` maps each arm to its march loop: every arm on foot and the gun crews to `foot_sounds.tres`, a table of loops by the ground trodden (`Map3DDustGround.tread_at`), cavalry and the royal piece to the gallop. `settle_sounds.tres` maps an arm to the sound it settles into GARRISON with: the infantry's Equip. The chainmail single step (384890) is kept in `source/` unused. `impact_sounds.tres` maps a duel blow's kind to an `AudioStreamRandomizer` over its cuts (pitch ×1.08, ±1.5 dB): `BLOCK` the two clashes, `HIT` the five thuds (Map3DUnitSound.play_impacts). `SWING` is the one whoosh (same spread), sounded on the striker before the blow (Map3DUnitSound.play_swings). `volley_sounds.tres` maps the arrow rain's `SHOT` (a release) and `ARROW` (a landing) to a randomizer over its cut (Map3DUnitSound.play_points).
+The loops play through their `.import` (`edit/loop_mode=2`, QOA); the settle sound does not loop. `unit_sounds.tres` maps each arm to its march loop: every arm on foot and the gun crews to `foot_sounds.tres`, a table of loops by the ground trodden (`Map3DDustGround.tread_at`), cavalry and the royal piece to the gallop. `settle_sounds.tres` maps an arm to the sound it settles into GARRISON with: the infantry's Equip. The chainmail single step (384890) is kept in `source/` unused. `impact_sounds.tres` maps a duel blow's kind to an `AudioStreamRandomizer` over its cuts (pitch ×1.08, ±1.5 dB): `BLOCK` the two clashes, `HIT` the five hits (Map3DUnitSound.play_impacts). `SWING` is the one whoosh (same spread), sounded on the striker before the blow (Map3DUnitSound.play_swings). `volley_sounds.tres` maps the arrow rain's `SHOT` (a release) and `ARROW` (a landing) to a randomizer over its cut (Map3DUnitSound.play_points).

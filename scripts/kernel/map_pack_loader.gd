@@ -16,6 +16,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	var pack := repo.maps[id]
 	var dir := pack.data_dir
 	repo.kingdoms.clear()
+	repo.landless.clear()
 	repo.provinces.clear()
 	repo.burgs.clear()
 	repo.arms.clear()
@@ -91,7 +92,7 @@ static func load_map(repo: DataRepository, id: String) -> bool:
 	if not repo.load_if_present(dir + "/realm_bindings.csv", ["slot", "kingdom_code"],
 			func(r): repo.realm_bindings[r["slot"]] = r["kingdom_code"]):
 		return false
-	if not DataCsv.read_lines(dir + "/landless_realms.csv", func(line: CsvLine) -> void:
+	if not DataCsv.read_lines(dir + "/political/landless_realms.csv", func(line: CsvLine) -> void:
 			__add_landless(repo, line)):
 		return false
 	if not repo.load_if_present(dir + "/house_bindings.csv", ["family_name", "province_codes"],
@@ -274,6 +275,7 @@ static func __add_landless(repo: DataRepository, line: CsvLine) -> void:
 		repo.pack_stances["%s>%s" % [realm.code, code]] = stance
 		repo.pack_stances["%s>%s" % [code, realm.code]] = stance
 	repo.kingdoms[realm.code] = realm
+	repo.landless[realm.code] = realm
 
 
 ## The place a line of a second table is about; one the first table does not have ends the loading.

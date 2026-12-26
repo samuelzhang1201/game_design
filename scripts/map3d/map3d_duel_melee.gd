@@ -25,10 +25,29 @@ static func contact(turn: Map3DDuelBout.Turn, tune: Map3DDuelTune, impacts: Arra
 	var s := turn.striker
 	var d := turn.target
 	var h := maxf(s.h, d.h)
-	var at := (drawn(s) + drawn(d)) / 2.0 + Vector3.UP * h * tune.impact_at_h  # where blade meets shield
+	var at := meeting(turn, tune) + Vector3.UP * h * tune.impact_at_h
 	impacts.append(Map3DDuelBout.Blow.new(turn.kind, s, d, at))
 	if bursts != null:
 		bursts.burst(turn.kind, at, h)
+
+
+## Where on the ground the turn's weapon meets the struck man: at its reach, but before his centre by
+## `parry_off_m` model metres at least when he holds out his shield and by `impact_off_m` when he is hit, so a
+## burst never stands inside him; midway between the two for a strike with no measured reach.
+static func meeting(turn: Map3DDuelBout.Turn, tune: Map3DDuelTune) -> Vector3:
+	var s := turn.striker
+	var d := turn.target
+	var from := drawn(s)
+	var to := drawn(d)
+	var middle := (from + to) / 2.0
+	if not s.art.reach.has(turn.strike) or Map3DDuel.scale_of(s) <= 0.0:
+		return middle
+	var tip := Map3DDuel.tip(s, turn.strike)
+	var at := Vector3(from.x + tip.x, middle.y, from.z + tip.y)
+	var back := Vector3(from.x - to.x, 0.0, from.z - to.z).normalized()
+	var off := tune.parry_off_m if turn.kind == "BLOCK" else tune.impact_off_m
+	var short := off * Map3DDuel.scale_of(d) - (at - to).dot(back)
+	return at + back * maxf(short, 0.0)
 
 
 ## The running turn of pair `p` reads this frame's figures, not the ones it began with.

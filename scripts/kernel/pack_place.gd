@@ -1,6 +1,6 @@
 @abstract
 class_name PackPlace
-extends RefCounted
+extends WordedRow
 ## What a town, a province and a kingdom of the map pack have in common. Made when the pack is
 ## loaded (MapPackLoader) and never written after it: what changes in play (who holds a
 ## province, what a town's treasury has come to) is the state's.

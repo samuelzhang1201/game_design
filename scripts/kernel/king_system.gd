@@ -248,13 +248,16 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		King.edit_of(state).stand(home.at())
 
 
-## Where couriers ride from, in pack px: the realm's capital while the realm
+## Where couriers ride from, in pack px: where the king is; the realm's rear while he stands nowhere.
+static func origin(repo: DataRepository, state: GameState) -> Vector2:
+	return MapCoords.metres_to_pack(repo, position(state)) if state.king_state.is_placed() else rear(repo, state)
+
+
+## The realm's rear, in pack px, wherever the king rides: its capital while the realm
 ## holds its province; else the most populous town of the first province the
 ## realm holds, in order: the crown's home province, its controlled provinces,
 ## then any province by code.
-static func origin(repo: DataRepository, state: GameState) -> Vector2:
-	if state.king_state.is_placed():
-		return MapCoords.metres_to_pack(repo, position(state))
+static func rear(repo: DataRepository, state: GameState) -> Vector2:
 	var realm := repo.resolve_realm("player_realm")
 	var capital := repo.capital_of(realm)
 	if capital != null and __holds(repo, state, capital.province_code, realm):
