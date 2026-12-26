@@ -474,9 +474,11 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 			return []
 	elif mind.target_kind != HostMind.KIND_TOWN \
 			or not target_held(repo, state, HostMind.KIND_TOWN, town):
-		# the town is no longer the crown's: nothing to besiege, nothing to take
+		# the town is no longer the crown's (it rose with the rebels): nothing to besiege, nothing to
+		# take; each host looks for another tomorrow (EnemyAi.think)
 		for x: String in hosts:
-			BattleRetreat.send_host_home(repo, state, x, HostMind.MODE_WITHDRAW, "the town is no longer the enemy's to take", events)
+			HostMind.set_mode(state, x, HostMind.MODE_ADVANCE, "the town is no longer the enemy's to take", events)
+			HostMind.edit_of(state, x).choose_again()
 		lifted(repo, state, lead, "lost", events)
 		for x: String in hosts:
 			Siege.drop(state, x)

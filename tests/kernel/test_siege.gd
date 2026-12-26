@@ -8,7 +8,7 @@ const Play := preload("res://tests/invasion_play.gd")
 ## (when it does: test_siege_ladders.gd), and takes it when it wins that storm (or
 ## with its garrison gone to the last man), and by no count of days — the province and the town's manor change hands with
 ## a reason, the host HOLDs it — and lifts the siege when beaten, hungry, or
-## when the town is no longer the crown's. A relief force in the open fights
+## when the town is no longer the crown's (the host then looks for another). A relief force in the open fights
 ## the besiegers; the garrison waits for the assault. Sieges are placed by hand
 ## for the rules and played on the real day loop for the whole of it.
 ## A test makes its campaign before it tunes the siege's rules, which the opening does
@@ -593,8 +593,41 @@ func test_no_double_capture_and_no_siege_after_loss() -> void:
 	assert_eq(s2.manor_log.size(), 0, "nothing taken by the siege")
 	assert_eq(_of(ev, "siege_day").size(), 0, "no day of siege")
 	assert_null(SiegeSystem.record_of(s2, main), "no record")
-	assert_eq(String(s2.ai_hosts[main].mode), "WITHDRAW")
-	assert_eq(_modes(ev, main, "WITHDRAW").size(), 1, "told as a host_mode")
+	assert_eq(String(s2.ai_hosts[main].mode), "ADVANCE")
+	assert_eq(_modes(ev, main, "ADVANCE").size(), 1, "told as a host_mode")
+
+
+## The town under siege goes over to the rebels, with whom the raiders are at peace: the hosts before it stay
+## in the field and go for another town of the king's, and turn for home only where nothing is worth taking.
+func test_a_host_whose_town_goes_over_to_the_rebels_looks_for_another() -> void:
+	var main := _host("main")
+	var reserve := _host("reserve")
+	var s := SuiteData.campaign(repo, 7)
+	var town := _besiege(s, main, [String(_town_and_garrison(s)[1])])
+	for c: String in HostMind.regiments_of(s, reserve):
+		_place(s, c, _town_m(town), ArmySystem.ORDER_GARRISON)
+	HostMind.edit_of(s, reserve).enter("SIEGE", false)
+	HostMind.edit_of(s, reserve).aim("town", town)
+	SiegeOpening.ensure_for(repo, s, main)
+	SiegeOpening.ensure_for(repo, s, reserve)
+	MapOwnership.set_owner(repo, s, repo.burgs[town].province_code, repo.resolve_realm("rebel_realm"), "test: it rose")
+	var events := HostSieges.settle_day(repo, s, [])
+	assert_eq(_of(events, "siege_lifted").size(), 1)
+	assert_true(s.sieges.is_empty())
+	for host: String in [main, reserve]:
+		assert_eq([s.ai_hosts[host].mode, s.ai_hosts[host].target_id], ["ADVANCE", ""], host)
+	var alone := GameState.from_dict(s.to_dict())
+	EnemyAi.think_day(repo, s)
+	var next := s.ai_hosts[main].target_id
+	assert_ne(next, "")
+	assert_ne(next, town)
+	assert_true(SiegeSystem.target_held(repo, s, s.ai_hosts[main].target_kind, next), "the king's")
+	assert_eq([s.ai_hosts[main].mode, s.ai_hosts[reserve].mode], ["ADVANCE", "ADVANCE"])
+	assert_eq(s.ai_hosts[reserve].target_id, next, "the reserve goes with it")
+	for province: String in MapOwnership.provinces_of(repo, alone, repo.resolve_realm("player_realm")):
+		MapOwnership.set_owner(repo, alone, province, repo.resolve_realm("rebel_realm"), "test: all rose")
+	EnemyAi.think_day(repo, alone)
+	assert_eq([alone.ai_hosts[main].mode, alone.ai_hosts[reserve].mode], ["WITHDRAW", "WITHDRAW"])
 
 
 func test_departed_garrison_keeps_siege_intent_until_an_actual_column_reaches_the_gate() -> void:

@@ -13,7 +13,7 @@ extends RefCounted
 ##  2. each town's siege, by its leading host (SiegeGround.lead_of; every besieger joins
 ##     the town's one record, SiegeOpening.ensure_for — a reserve that sat down
 ##     first opened it — and a reserve beside its main host adds its columns): the town no longer the
-##     crown's → the besiegers WITHDRAW (no capture); today's
+##     crown's → the besiegers ADVANCE and choose again (no capture); today's
 ##     storm: won, by a round that takes the walls (a tier `breach`) or by the besiegers
 ##     keeping the field, the town falls, but while a defender is still on its feet
 ##     the storm is owed again tomorrow; over and not won, it is thrown back and the
