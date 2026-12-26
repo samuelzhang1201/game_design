@@ -227,7 +227,7 @@ func test_the_screens_write_no_english_of_their_own() -> void:
 	r.current_screen.enter_court(null)
 	await wait_process_frames(2)
 	found.append_array(_offences(r))
-	for tab: String in ["MANORS", "FAMILIES", "LAWS", "RELIGION", "MISSIVE"]:
+	for tab: String in ["MANORS", "CHRONICLE", "FAMILIES", "LAWS", "RELIGION", "MISSIVE"]:
 		r.bottom_bar().button(tab).pressed.emit()
 		await wait_process_frames(2)
 		found.append_array(_offences(r).map(func(o: String) -> String: return tab + " / " + o))
@@ -279,7 +279,7 @@ func test_an_open_screen_follows_a_change_of_language() -> void:
 		"MANOR": func() -> void: card.show_manor(cell),
 		"HOUSE": func() -> void: card.show_house(String(session.kernel.data.house_bindings.values()[0])),
 		"REGIMENT": func() -> void: card.show_target(MapTarget.regiment(_land_regiment())),
-		"MANORS": tab.bind("MANORS"), "FAMILIES": tab.bind("FAMILIES"),
+		"MANORS": tab.bind("MANORS"), "CHRONICLE": tab.bind("CHRONICLE"), "FAMILIES": tab.bind("FAMILIES"),
 		"LAWS": tab.bind("LAWS"), "RELIGION": tab.bind("RELIGION"), "MISSIVE": tab.bind("MISSIVE"),
 		"LETTER": func() -> void: r.missive_screen().select(letter.id),
 		"SPY REPORT": func() -> void: (r.find_child("MissiveReportPopup", true, false) as MissiveReportPopup).open(letter),

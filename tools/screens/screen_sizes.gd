@@ -215,7 +215,7 @@ func __tour() -> void:
 	await __open("ARMIES", func() -> void: pass)
 	await __menus(land)
 	__root.set_army_view(false)
-	for name: String in ["FAMILIES", "RELIGION"]:
+	for name: String in ["CHRONICLE", "FAMILIES", "RELIGION"]:
 		await __open(name, tab.bind(name))
 	tab.call("RELIGION")
 	tab.call("LAWS")

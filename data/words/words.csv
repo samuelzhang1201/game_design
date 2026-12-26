@@ -13,6 +13,7 @@ event_choices,event_choices,event_id|choice_id,label,data.event_choice,effects
 chapter_event_choices,chapter_event_choices,event_id|choice_id,label,data.chapter_choice,effects
 chapter_arcs,chapter_arcs,arc_id|order,reason,data.chapter_arc,
 arc_stages,arc_stages,arc_id|order,reason,data.arc_stage,
+arc_texts,arc_texts,arc_id|stage|part|order,text,data.arc_text,
 chapter_cards,chapter_cards,card_id|variant,title|line,data.chapter_card,
 battle_event_choices,battle_event_choices,event_id|choice_id,label|effects_text|reason,data.battle_choice,
 ledger_actions,ledger_actions,target|action_code|#,label|hint,data.ledger_action,
