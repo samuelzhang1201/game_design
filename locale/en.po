@@ -1706,7 +1706,7 @@ msgid "card.order.free"
 msgstr "LET GO"
 
 msgid "card.order.granary"
-msgstr "BUILD A GRANARY — {gold} gold"
+msgstr "GRANARY — {gold} gold"
 
 msgid "card.order.granary_full"
 msgstr "BUILD A GRANARY — {gold} gold from the crown's treasury. The crown's stores gain {goods} civil goods."

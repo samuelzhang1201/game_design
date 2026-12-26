@@ -85,7 +85,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	"council": [
 		"Bond", "ChapterArcs", "ChapterCards", "ConcernScanner", "CouncilDebates", "CouncilLetters", "CouncilSeats",
 		"CourtTies", "EventEffects", "EventSystem", "FactionCourse", "FactionOrders", "Inquiries", "InquiryLetter",
-		"OrderCosts", "Punishments", "Revolts", "TriggerDsl", "WarBeats",
+		"OrderCosts", "Punishments", "RealmOrders", "Revolts", "TriggerDsl", "WarBeats",
 	],
 	# orders and their checks
 	"orders": [

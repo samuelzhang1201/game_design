@@ -271,7 +271,7 @@ func _on_pressed() -> void:
 		councillor_chosen.emit(id)
 		return
 	if chair != "":
-		(%SeatMenu as SeatMenu).open_for(chair, get_global_rect().position + at)
+		(%SeatMenu as SeatMenu).open_for(chair, get_global_rect().position + __under(chair))
 		return
 	if not Engine.is_editor_hint() and session != null and session.kernel.state != null:
 		session.send(&"mark_matters_heard", [[], true])
@@ -314,6 +314,10 @@ func councillor_at(at: Vector2) -> String:
 func chair_at(at: Vector2) -> String:
 	var i := __in_row(at) - _council.size()
 	return __chairs[i] if i >= 0 else ""
+
+## Under the ring of an empty chair, where its menu opens: it covers no face of the row.
+func __under(chair: String) -> Vector2:
+	return mini_centres()[_council.size() + __chairs.find(chair)] + Vector2(0.0, mini_px * 0.5 + mini_gap_px)
 
 ## Which of the row's rings is under `at`, -1 for none.
 func __in_row(at: Vector2) -> int:

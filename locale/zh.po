@@ -21237,7 +21237,7 @@ msgid "ui.seal.bubble"
 msgstr "陛下，有事禀报。"
 
 msgid "ui.seal.empty_chair"
-msgstr "{seat}之位空着\n点击请人入席"
+msgstr "{seat_lower}之位空着\n点击请人入席"
 
 msgid "ui.seal.enter"
 msgstr "进入议会"

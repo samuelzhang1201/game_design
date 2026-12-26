@@ -184,7 +184,7 @@ func test_a_granary_is_built_from_the_provinces_card() -> void:
 	add_child_autofree(panel)
 	panel.show_province(__home())
 	var granary := __works(panel, "granary")
-	assert_string_contains(granary.text.to_upper(), "BUILD A GRANARY — 60 GOLD")
+	assert_string_contains(granary.text.to_upper(), "GRANARY — 60 GOLD")
 	assert_string_contains(granary.tooltip_text, "The crown's stores gain 60 civil goods")
 	assert_false(granary.disabled)
 	assert_null(__works(panel, "road"))
@@ -268,7 +268,7 @@ func test_somebody_is_asked_to_the_empty_chair_by_the_seal() -> void:
 	var menu: SeatMenu = seal.get_node("%SeatMenu")
 	assert_true(menu.visible)
 	assert_eq(range(menu.item_count).map(menu.get_item_text),
-		["Ask Queen Victoria · 340 gold", "Ask Lady Corina · 290 gold", "Ask Guildmaster Tessa · 240 gold"])
+		["Ask Queen Victoria · 340 gold", "Ask Lady Corina Ashvale · 290 gold", "Ask Guildmaster Tessa Marden · 240 gold"])
 	assert_true(menu.is_item_disabled(2), "one who thinks ill of the king")
 	assert_string_contains(menu.get_item_tooltip(2), "Tessa")
 	assert_false(__state().heard_all, "a click on the chair does not enter the council")
