@@ -1,5 +1,5 @@
 extends "res://tests/war_room/war_room_view_test.gd"
-## The relief worked out on a worker thread (WarRelief) is the one the table's
+## The relief worked out in the background (WarRelief) is the one the table's
 ## maths gives, and a roll asks for it before its midpoint lays it.
 
 
@@ -27,7 +27,7 @@ func _same(a: Mesh, b: Mesh) -> bool:
 	return var_to_bytes(a.surface_get_arrays(0)) == var_to_bytes(b.surface_get_arrays(0))
 
 
-func test_the_workers_relief_is_the_tables() -> void:
+func test_the_relief_is_the_tables() -> void:
 	var work := WarRelief.new()
 	work.begin(repo, _sheet(0), null)
 	_assert_is_the_relief_of(work.take(), _sheet(0))
@@ -41,11 +41,13 @@ func test_the_sheet_asked_for_last_is_the_one_taken() -> void:
 	_assert_is_the_relief_of(work.take(), _sheet(1))
 
 
-func test_relief_let_go_unread_calls_its_worker_back() -> void:
-	var work := WarRelief.new()
+func test_relief_let_go_unread_calls_its_thread_back() -> void:
+	repo.balance["frame_share_ms"] = 6.0
+	var work := WarRelief.new(add_child_autofree(FrameShare.new(repo)))
 	work.begin(repo, _sheet(0), null)
 	work = null
-	assert_null(work, "freed with its worker running: it waits for it, and nothing errors")
+	assert_null(work, "freed with its thread running: it waits for it, and nothing errors")
+	repo.balance["frame_share_ms"] = 0.0
 
 
 ## A roll lays at its midpoint the sheet it was asked for, whatever was begun.

@@ -1,47 +1,49 @@
 class_name WarRelief
 extends RefCounted
-## The laid sheet's relief, worked out on a worker thread: its heights, the
+## The laid sheet's relief, worked out in the background (FrameJob): its heights, the
 ## collar's taper, the shore and the mesh's arrays (WarRoomTable), about a tenth
 ## of a second. The view asks for it (`begin`) as soon as it knows the sheet, a
 ## roll's first half ahead of the lay, and takes it (`take`) when it lays. The
 ## work reads the pack and its bake only, never the campaign.
 
+var __share: FrameShare
 var __draft: Draft
-var __job_id := -1
+var __job: FrameJob
 
 
-## Sends a worker for `sheet`'s relief (WarSheets.union), unless that is the one
+func _init(share: FrameShare = null) -> void:
+	__share = share
+
+
+## Sends a thread for `sheet`'s relief (WarSheets.union), unless that is the one
 ## already asked for. `relief` is the pack's bitmap, read when no bake is built.
 func begin(repo: DataRepository, sheet: Dictionary, relief: Image) -> void:
 	if __draft != null and __draft.key == String(sheet["key"]):
 		return
-	__join()
+	if __job != null:
+		__job.drop()
 	__draft = Draft.new(repo, sheet, relief)
-	__job_id = WorkerThreadPool.add_task(__draft.work, false, "war_relief")
+	__job = FrameJob.new(FrameWork.For.NOW, __draft, __on_drawn, "war_relief")
+	FrameShare.soon(__share, __job)
 
 
 ## The relief asked for last, waited for; its holder's from now on.
 func take() -> Draft:
-	__join()
+	if __job != null:
+		__job.finish()
+		__job = null
 	var draft := __draft
 	__draft = null
 	return draft
 
 
-func __join() -> void:
-	if __job_id >= 0:
-		WorkerThreadPool.wait_for_task_completion(__job_id)
-		__job_id = -1
-
-
-func _notification(what: int) -> void:
-	if what == NOTIFICATION_PREDELETE and __job_id >= 0:   # no method of its own can be called here
-		WorkerThreadPool.wait_for_task_completion(__job_id)
+## The draft holds what the thread made: it waits for `take`.
+func __on_drawn(_made: Variant) -> void: pass
 
 
 ## One sheet's relief: the measures are set on the main thread, the arrays by
-## `work` on the worker.
-class Draft extends RefCounted:
+## `work` on the thread.
+class Draft extends FrameLabour:
 	var key := ""
 	var nx := 2
 	var nz := 2
@@ -71,7 +73,7 @@ class Draft extends RefCounted:
 		nz = WarRoomTable.rows_for(__rect, nx)
 		y_scale = WarRoomTable.table_y(repo, __rect, __table_w, 1.0)
 
-	func work() -> void:
+	func work() -> Variant:
 		# the build's own heights (WarBake: what Terrain3D was built from), else the
 		# pack's relief bitmap, else flat
 		var raw := __bake.heights(__rect, nx, nz) if __bake != null \
@@ -83,6 +85,7 @@ class Draft extends RefCounted:
 		__arrays = WarRoomTable.mesh_arrays(WarRoomTable.clamp_sea(raw), nx, nz, __table_w, __depth, y_scale, raw, shore, heights)
 		if __bake != null:
 			__bake.read_woods()
+		return null
 
 	func mesh() -> ArrayMesh:
 		return WarRoomTable.mesh_of(__arrays)

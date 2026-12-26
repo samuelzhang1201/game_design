@@ -77,8 +77,8 @@ var _nx := 2
 var _nz := 2
 var _y_scale := 0.0
 var _relief: Image
-var __relief_work := WarRelief.new()   # the relief being worked out for the next lay
-var __pictures := WarPictures.new()   # the wall map and the chart, painted at the first lay
+var __relief_work: WarRelief   # the relief being worked out for the next lay
+var __pictures: WarPictures   # the wall map and the chart, painted at the first lay
 var _inks := WarRoomInk.new()
 var _dwell := WarHoverDwell.new()
 var _detail_state: Dictionary = {}   # the near-zoom patch drawn now: {level, rect, key}
@@ -131,8 +131,11 @@ func _ready() -> void:
 
 ## `drawn_fn` gives where the 3D map DRAWS each regiment, pack px 
 ## (the room's pieces stand exactly where the map shows them); a
-## regiment it does not name stands at WarRoom.believed_position.
-func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_fn := Callable()) -> void:
+## regiment it does not name stands at WarRoom.believed_position. `share`
+## is the frame's (Session.frame_share), null for a room whose work is done at once.
+func bind(repo: DataRepository, state_fn: Callable, paused_fn: Callable, drawn_fn := Callable(), share: FrameShare = null) -> void:
+	__relief_work = WarRelief.new(share)
+	__pictures = WarPictures.new(share)
 	st.repo = repo
 	_state_fn = state_fn
 	_paused_fn = paused_fn
@@ -376,7 +379,7 @@ func lay_sheet(index: int) -> void:
 	if _selected != "" and not _selected in _plan_input.sel:
 		_selected = ""
 		selection_cleared.emit()
-	__pictures.hang()   # last, so the workers paint while the sheet is laid
+	__pictures.hang()   # last, so the threads paint while the sheet is laid
 	sheet_laid.emit(index)
 	await _paint_ink(mat)
 	await _paint_intel(mat)
