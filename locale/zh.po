@@ -20739,7 +20739,7 @@ msgid "siege.walls.crumbling"
 msgstr "城墙快要垮了。"
 
 msgid "siege.walls.none"
-msgstr "城外没有城墙。"
+msgstr "此城没有城墙。"
 
 msgid "siege.walls.whole"
 msgstr "城墙完好。"
