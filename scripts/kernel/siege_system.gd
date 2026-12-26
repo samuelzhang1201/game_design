@@ -174,6 +174,27 @@ static func news(events: Array) -> Array:
 			or k.begins_with("defeat_") or (k == "militia_stood_down" and bool(e.get("ours", false))))
 
 
+const __HEADLINES: Array[String] = ["siege_begin", "siege_repulsed", "siege_lifted", "siege_fallen", "siege_liberated"]
+const __CAPITAL_HEADLINES: Array[String] = ["siege_begin", "siege_fallen"]
+
+
+## The day's siege headlines for the news bar, one a message each: a town of the crown's besieged, a
+## storm thrown back, a siege lifted, a town fallen, a town free again. In the events' order, those of
+## the capital last, for the bar shows the last one said first.
+static func headlines(repo: DataRepository, state: GameState, events: Array) -> Array:
+	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
+	var out: Array = []
+	var of_the_capital: Array = []
+	for e: Dictionary in events:
+		var kind := String(e.get("kind", ""))
+		if not kind in __HEADLINES:
+			continue
+		var here: bool = capital != null and e["town"] == capital.code
+		var key := "news.siege." + kind.trim_prefix("siege_") + ("_capital" if here and kind in __CAPITAL_HEADLINES else "")
+		(of_the_capital if here else out).append(Msg.make(MissiveLog.told_of(state, String(e["host"]), key), {"town": e["town"]}))
+	return out + of_the_capital
+
+
 ## The crown's sieges (records with `units` and the player's realm as
 ## attacker, id order) after the hosts': each active one runs the shared day
 ## (siege_day, no lead host); one whose units are all gone is lifted. Then

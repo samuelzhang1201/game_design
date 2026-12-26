@@ -17445,6 +17445,48 @@ msgstr "{raider_realm}的劫掠者正在搜刮{place}。"
 msgid "news.raid.spoils"
 msgstr "{place}的战利品：{spoils} 战略物资收入储备。"
 
+msgid "news.siege.begin"
+msgstr "{raider_realm}大军围攻{town}。"
+
+msgid "news.siege.begin_capital"
+msgstr "都城被围：{raider_realm}大军兵临{town}城下。"
+
+msgid "news.siege.begin_capital_rebels"
+msgstr "都城被围：叛军兵临{town}城下。"
+
+msgid "news.siege.begin_rebels"
+msgstr "叛军围攻{town}。"
+
+msgid "news.siege.fallen"
+msgstr "{town}陷落，落入{raider_realm}大军之手。"
+
+msgid "news.siege.fallen_capital"
+msgstr "都城陷落：{town}落入{raider_realm}大军之手。"
+
+msgid "news.siege.fallen_capital_rebels"
+msgstr "都城陷落：{town}落入叛军之手。"
+
+msgid "news.siege.fallen_rebels"
+msgstr "{town}陷落，落入叛军之手。"
+
+msgid "news.siege.liberated"
+msgstr "{town}重获自由。"
+
+msgid "news.siege.liberated_rebels"
+msgstr "{town}重获自由。"
+
+msgid "news.siege.lifted"
+msgstr "{town}之围已解。"
+
+msgid "news.siege.lifted_rebels"
+msgstr "{town}之围已解。"
+
+msgid "news.siege.repulsed"
+msgstr "{town}守军击退了攻城。"
+
+msgid "news.siege.repulsed_rebels"
+msgstr "{town}守军击退了攻城。"
+
 msgid "opinion.reason.audited"
 msgstr "王室的书记官查了他的{flow_lower}账目"
 
