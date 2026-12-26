@@ -1,7 +1,7 @@
 code,axis,tier,gold,days,other_score,label,says,notes
-bombard,renaissance,1,3000,120,-40,The Bombard,Your guns can break a town's walls in a siege.,"#1638 (tune): gold from the treasury with the order, days of work, and what the choice takes from the realm's other score"
-masons_school,renaissance,1,3000,120,-40,The Masons' School,"Walling a town costs 2,800 gold and 60 days, not 4,000 and 90.",
-printing_house,renaissance,1,3000,120,-40,The Printing House,Legitimacy +0.5 a month. The church -0.5 a month.,
-couched_lance,chivalry,1,3000,120,-40,The Couched Lance,A charge of your horse strikes 15% harder.,
-college_of_arms,chivalry,1,3000,120,-40,The College of Arms,"Every house's regard +10, so more of its men come when you summon them.",
-knights_oath,chivalry,1,3000,120,-40,The Knights' Oath,"Your men break and flee at morale 14, not at 20.",
+bombard,renaissance,1,3000,120,-20,The Bombard,Your guns can break a town's walls in a siege.,"#1638 (tune): gold from the treasury with the order, days of work, and what the choice takes from the realm's other score"
+masons_school,renaissance,1,3000,120,-20,The Masons' School,"Walling a town costs 2,800 gold and 60 days, not 4,000 and 90.",
+printing_house,renaissance,1,3000,120,-20,The Printing House,Legitimacy +0.5 a month. The church -0.5 a month.,
+couched_lance,chivalry,1,3000,120,-20,The Couched Lance,A charge of your horse strikes 15% harder.,
+college_of_arms,chivalry,1,3000,120,-20,The College of Arms,"Every house's regard +10, so more of its men come when you summon them.",
+knights_oath,chivalry,1,3000,120,-20,The Knights' Oath,"Your men break and flee at morale 14, not at 20.",
