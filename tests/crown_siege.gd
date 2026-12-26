@@ -22,29 +22,43 @@ func _init(works := "town", data: DataRepository = null) -> void:
 	state.foes.clear()
 	state.battles.clear()
 	engine = TickEngine.new(repo)
-	town = __enemy_town(works)
-	report(town)
 	var kings := Play.land_regiments(repo, 200).filter(func(c: String) -> bool: return HouseMen.is_kings(repo, state, c))
 	near = kings[0]
 	far = kings[1]
+	__stand_before(__enemy_town(func(code: String) -> bool:
+		return repo.burgs[code].works() == works and __garrison(code).is_empty() \
+			and not SiegeSystem.taken_cells(repo, state, code).is_empty()))
+	repo.balance["king_command_radius_m"] = 100000.0
+	state.metrics["treasury"] = 1000
+
+
+## The same, but before a town that a regiment of its realm stands by.
+func at_a_garrisoned_town() -> void:
+	__stand_before(__enemy_town(func(code: String) -> bool: return not __garrison(code).is_empty()))
+
+
+func __garrison(code: String) -> Array:
+	return TownMilitia.standing_at(repo, state, code, repo.resolve_realm("raider_realm"))
+
+
+func __stand_before(code: String) -> void:
+	town = code
+	report(town)
 	var at := Play.town_m(repo, town)
 	Play.park_army(repo, state, at)
 	Play.place(repo, state, near, at + Vector2i(26000, 0), ArmySystem.ORDER_GARRISON)
 	Play.place(repo, state, far, at + Vector2i(60000, 0), ArmySystem.ORDER_GARRISON)
 	state.king_state.x_m = at.x + 40000
 	state.king_state.y_m = at.y
-	repo.balance["king_command_radius_m"] = 100000.0
-	state.metrics["treasury"] = 1000
 
 
-func __enemy_town(works: String) -> String:
+## The first town of the raiders, in code order, that is `wanted`.
+func __enemy_town(wanted: Callable) -> String:
 	var raider := repo.resolve_realm("raider_realm")
 	var codes := repo.burgs.keys()
 	codes.sort()
 	for code: String in codes:
-		if MapOwnership.town_holder(repo, state, code) == raider and repo.burgs[code].works() == works \
-				and TownMilitia.standing_at(repo, state, code, raider).is_empty() \
-				and not SiegeSystem.taken_cells(repo, state, code).is_empty():
+		if MapOwnership.town_holder(repo, state, code) == raider and wanted.call(code):
 			return code
 	return ""
 
