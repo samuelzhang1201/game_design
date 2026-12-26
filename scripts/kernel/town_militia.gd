@@ -19,7 +19,7 @@ extends RefCounted
 
 const FIELD := "urban_population"
 ## The figure a militia is drawn with: its roster row's `figure`, an
-## army_art.csv row. Its piece (MapRegiments.army_piece: card, footprint, bodies)
+## army_art.csv row. Its piece (Units.piece_of: card, footprint, bodies)
 ## stays its first arm's.
 const FIGURE := "militia"
 
@@ -39,7 +39,7 @@ static func works_rule(repo: DataRepository, town: String) -> TownWorks:
 ## `regiments`) on `town`'s seat or camped by it (`camp_town`), in code order:
 ## the town's standing garrison.
 static func standing_at(repo: DataRepository, state: GameState, town: String, k: String) -> Array:
-	var seat := ArmyGround.seat_of(repo, state, town)
+	var seat := ArmySeats.seat_of(repo, state, town)
 	var out: Array = []
 	for c: String in state.army_roster:
 		var r: Unit = state.army_roster[c]
@@ -95,7 +95,7 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 	for code: String in codes:
 		var town: String = state.foes[code].garrison_of
 		if MilitaryRoster.living(state, code) > 0 and at_post(repo, state, code, town) \
-				and SiegeSystem.holder_of(repo, state, town) == ArmySystem.realm_of(repo, code, state):
+				and MapOwnership.town_holder(repo, state, town) == ArmySystem.realm_of(repo, code, state):
 			state.foes.erase(code)
 			events.append({"kind": "garrison_returned", "unit": code, "town": town, "day": state.absolute_day()})
 		else:
@@ -106,7 +106,7 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 ## True when woken unit `code` stands at its post for `town`: woken for it
 ## (`garrison_of`), not on the march, and at the town (SiegeSystem.at_town) or
 ## within battle_contact_km of its own camp spot (its roster row's point) — a
-## camp is invested with its town, as a crown camp is (ArmyGround.camped_by).
+## camp is invested with its town, as a crown camp is (ArmySeats.camped_by).
 static func at_post(repo: DataRepository, state: GameState, code: String, town: String) -> bool:
 	var e: Regiment = state.foes.get(code)
 	if e == null or e.garrison_of != town or e.order == ArmySystem.ORDER_MARCH:
@@ -175,7 +175,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 	var rec: Siege = state.sieges.get(id)
 	var town := rec.town if rec != null else ""
 	if town == "" or not SiegeSystem.defenders_of(repo, state, town).is_empty() \
-			or ArmyGround.seat_of(repo, state, town) != "":
+			or ArmySeats.seat_of(repo, state, town) != "":
 		return ""
 	var arms := size(repo, state, town)
 	if arms.is_empty():
@@ -228,14 +228,14 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 ## rule on the nearest free slot round it (a host column may already stand on
 ## the point: the record opens as it arrives), as EnemyAi.spawn places a host.
 static func _stand(repo: DataRepository, state: GameState, code: String, town: String, arm: String) -> Vector2i:
-	var at := ArmyGround.town_point_m(repo, town)
-	if not ArmyGround.clearance_on(repo):
+	var at := MapManors.town_point_m(repo, town)
+	if not CampSlots.clearance_on(repo):
 		return at
 	var taken := ArmyGround.held_taken(repo, state, code)
-	var slot := ArmyGround.free_slot(repo, at, arm, taken, "")
-	if slot == ArmyGround.NONE:
-		slot = ArmyGround.free_slot(repo, at, arm, taken, "", true)
-	return at if slot == ArmyGround.NONE else slot
+	var slot := CampSlots.free_slot(repo, at, arm, taken, "")
+	if slot == CampSlots.NONE:
+		slot = CampSlots.free_slot(repo, at, arm, taken, "", true)
+	return at if slot == CampSlots.NONE else slot
 
 
 ## A militia beaten in battle breaks up into its town instead of withdrawing
@@ -338,7 +338,7 @@ static func stand_down(repo: DataRepository, state: GameState, besieged := {}) -
 		var prisoners := PrisonerSystem.given_up(state, code)
 		var crown := repo.resolve_realm("player_realm")
 		var ours := ArmySystem.realm_of(repo, code, state) == crown \
-			and (SiegeSystem.holder_of(repo, state, town) == crown or prisoners.count > 0)
+			and (MapOwnership.town_holder(repo, state, town) == crown or prisoners.count > 0)
 		var gone := __release(repo, state, code, code + ":stood_down", Msg.make("army.personnel.militia_stood_down", {"town": town}))
 		if not gone.is_ok():
 			continue

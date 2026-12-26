@@ -29,7 +29,7 @@ func _skies(kind: String) -> void:
 
 
 func _marcher() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r.regiment_code
 	return ""
@@ -46,7 +46,7 @@ func test_a_courier_rides_from_the_capital_to_the_regiment() -> void:
 	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	var home := MapCoords.pack_to_metres(repo, _capital_px())
 	assert_eq(c.at(), home, "he sets out from the capital")
-	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code)))
 	var last: Array = c.path.back()
 	assert_eq(Vector2i(int(last[0]), int(last[1])), at, "his road ends at the column")
 	assert_eq(c.id, 1)

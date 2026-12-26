@@ -86,11 +86,11 @@ func refresh() -> void:
 		readings[code] = reading
 		if reading == null:
 			unknown += 1
-			unknown_arms[MapRegiments.regiment_arm(data, row)] = true
+			unknown_arms[Units.arm_of(data, row)] = true
 			continue
 		dated = dated or BattlePresentation.awaits_report(data, state, code)
 		var count := reading.fit + reading.wounded
-		counts[MapRegiments.regiment_arm(data, row)] += count
+		counts[Units.arm_of(data, row)] += count
 		total += count
 	for u: String in units:
 		top = maxf(top, float(counts[u]))
@@ -118,7 +118,7 @@ func refresh() -> void:
 		var r := Units.row(data, code, state)
 		var reading: KingReport.UnitReading = readings[code]
 		var reg_size := 0 if reading == null else reading.fit + reading.wounded
-		var main_arm := MapRegiments.regiment_arm(data, r)
+		var main_arm := Units.arm_of(data, r)
 		reg_top = maxf(reg_top, reg_size)
 		var said := Words.say(data, state, "ui.military.awaiting")
 		if reading != null:
@@ -168,7 +168,7 @@ func refresh() -> void:
 	_officers.text = "\n".join(lines)
 
 func _regiments_of(kingdom_code: String) -> Array[Unit]:
-	return MapRegiments.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
+	return Units.regiments_of(session.kernel.data, kingdom_code, session.kernel.state)
 
 ## A plain text row for the neighbours block.
 func _row(text: String) -> Label:

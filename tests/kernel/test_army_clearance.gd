@@ -33,8 +33,8 @@ func _pace(km: int) -> void:
 ## pair of them clears at 2 x 1140).
 func _mine() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
-		if not r.is_naval and MapRegiments.regiment_arm(repo, r) == "infantry" \
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
+		if not r.is_naval and Units.arm_of(repo, r) == "infantry" \
 				and ArmySystem.headcount(repo, r) >= 400:
 			out.append(r.regiment_code)
 	out.sort()
@@ -54,7 +54,7 @@ func _foe_codes() -> Array:
 
 ## The pair clearance of two units: the sum of their arms' radii.
 func _d(a: String, b: String) -> int:
-	return ArmyGround.unit_radius(repo, Units.row(repo, a)) + ArmyGround.unit_radius(repo, Units.row(repo, b))
+	return CampSlots.unit_radius(repo, Units.row(repo, a)) + CampSlots.unit_radius(repo, Units.row(repo, b))
 
 
 ## A campaign with only `keep` in the world: every other unit leaves the roster
@@ -271,7 +271,7 @@ func test_a_regiment_marches_out_from_among_its_own_sides_camps() -> void:
 		var dest := Units.at_m(repo2, s, code) + Vector2i(0, -30000)
 		var to := MapCoords.metres_to_pack(repo2, dest)
 		var promised := ArmyRoute.march_days_between(repo2, s, code,
-			ArmyRoute.position_of(repo2, s, Units.row(repo2, code, s)), to)
+			Units.position_of(repo2, s, Units.row(repo2, code, s)), to)
 		ArmyRoute.set_march(repo2, s, code, to)
 		var days := 0
 		while days < 20:
@@ -378,7 +378,7 @@ func test_the_raiders_standing_units_are_enemies_too() -> void:
 		pending("the pack has no standing raider unit outside its hosts")
 		return
 	var s := _alone([r, q])
-	var qp := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, q, s)))
+	var qp := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, q, s)))
 	var d := _d(r, q)
 	_stand(s, r, qp - Vector2i(20000, 0))
 	_march(s, r, qp + Vector2i(20000, 0))        # past it: it would be gone round were it not an enemy
@@ -413,7 +413,7 @@ func test_a_foe_column_halts_before_a_crown_unit_and_faces_it() -> void:
 	_day(s)
 	assert_eq(_at(s, f), o + Vector2i(14000 - d - 1, 0))
 	assert_eq(s.foes[f].march.halted_by, r)
-	assert_eq(ArmyRoute.facing_of(s, f), WarFront.facing_vector(0), "facing_of reads a foe's too")
+	assert_eq(ArmyRoute.facing_of(s, f), MapCoords.facing_vector(0), "facing_of reads a foe's too")
 
 
 func test_a_foe_standoff_survives_the_hosts_daily_reaim() -> void:
@@ -528,8 +528,8 @@ func test_a_village_is_touched_a_few_metres_past_clearance() -> void:
 	repo.army_town_reach["village"] = 1.0
 	var f: String = _foe_codes()[0]
 	var s := _alone([f])
-	var at := ArmyGround.town_point_m(repo, village)
-	var limit := ArmyGround.max_radius(repo) + ArmyGround.unit_radius(repo, Units.row(repo, f)) \
+	var at := MapManors.town_point_m(repo, village)
+	var limit := CampSlots.max_radius(repo) + CampSlots.unit_radius(repo, Units.row(repo, f)) \
 		+ int(repo.bal("army_clearance_touch_m"))
 	_foe(s, f, at + Vector2i(limit, 0))
 	assert_eq(BattleContacts.town_contact(repo, s, village, f), village, "within the radii + touch")
@@ -540,7 +540,7 @@ func test_a_village_is_touched_a_few_metres_past_clearance() -> void:
 
 
 func test_battle_contact_still_holds_two_adjacent_cavalry() -> void:
-	assert_lte(2 * ArmyGround.arm_radius(repo, "cavalry") + 1, int(round(repo.bal("battle_contact_km") * 1000.0)),
+	assert_lte(2 * CampSlots.arm_radius(repo, "cavalry") + 1, int(round(repo.bal("battle_contact_km") * 1000.0)),
 		"two cavalry halted face to face stand inside battle_contact_km")
 
 
@@ -721,14 +721,14 @@ func test_a_besieging_host_stands_at_the_town_within_days_of_sitting_down() -> v
 		return
 	var cavalry: Array = []
 	for code: String in ArmySystem.host_units(repo, null, definition):
-		if MapRegiments.regiment_arm(repo, Units.row(repo, code)) == "cavalry":
+		if Units.arm_of(repo, Units.row(repo, code)) == "cavalry":
 			cavalry.append(code)
 	cavalry.sort()
 	assert_false(cavalry.is_empty())
 	if cavalry.is_empty():
 		return
 	var reach := int(repo.bal("army_spread_reach_m"))
-	var radius := ArmyGround.unit_radius(repo, Units.row(repo, cavalry[0]))
+	var radius := CampSlots.unit_radius(repo, Units.row(repo, cavalry[0]))
 	var pitch := radius * 2 + 1
 	@warning_ignore("integer_division")
 	var needed := reach / pitch + 2
@@ -800,9 +800,9 @@ func test_a_column_halted_by_its_own_side_camps_round_the_town_it_was_bound_for(
 	_foe(state, codes[0], centre)
 	_foe(state, codes[1], centre + Vector2i(30000, 0))
 	Regiment.edit_of(state, codes[1]).host = host
-	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, codes[1]))
+	var arm := Units.arm_of(repo, Units.row(repo, codes[1]))
 	var halt := centre + Vector2i(_d(codes[0], codes[1]) + 1, 0)
-	var slot := ArmyGround.free_slot(repo, centre, arm, ArmyGround.held_taken(repo, state, codes[1]), "", false,
+	var slot := CampSlots.free_slot(repo, centre, arm, ArmyGround.held_taken(repo, state, codes[1]), "", false,
 		halt, 1, int(repo.bal("army_spread_reach_m")))
 	assert_ne(slot, halt)
 	EnemyAi.march_host(repo, state, host)
@@ -832,7 +832,7 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 ## inner camp slot. Historical halt metadata alone grants no displacement.
 func test_spreading_accepts_actual_boundary_contact_but_not_a_remote_old_halt() -> void:
 	var codes: Array = _foe_codes().filter(func(c: String) -> bool:
-		return MapRegiments.regiment_arm(repo, Units.row(repo, c)) == "infantry").slice(0, 3)
+		return Units.arm_of(repo, Units.row(repo, c)) == "infantry").slice(0, 3)
 	assert_eq(codes.size(), 3)
 	var s := _alone(codes)
 	var o := _o()

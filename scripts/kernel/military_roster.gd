@@ -163,9 +163,9 @@ static func transfer_units(repo: DataRepository, state: GameState, event_id: Str
 				return Answer.refused(Msg.diag("military_roster.not_enough_personnel", {"detail": code + ":" + from}))
 			# Apportion the combined loss first, then split its destinations.
 			# This prevents independent wound/death rounding claiming one head twice.
-			var remaining := BattleRounds.apportion(weights, total)
+			var remaining := apportion(weights, total)
 			for to: String in destinations:
-				var shares := BattleRounds.apportion(remaining, int(groups[code][from][to]))
+				var shares := apportion(remaining, int(groups[code][from][to]))
 				for i: int in ids.size():
 					var count := int(shares[i])
 					if count > 0:
@@ -395,3 +395,32 @@ static func cohort_error(repo: DataRepository, cohort: MilitaryCohort) -> Varian
 	if cohort.initial < 0 or total != cohort.initial:
 		return Msg.diag("military_roster.original_personnel_does_not_conserve")
 	return ""
+
+
+## `total` shared out over `weights` by largest remainder (the method of
+## MapManors.apportion, in whole numbers only): each gets the floor of its
+## share, the units left go to the largest remainders, ties to the earlier
+## index. All zeros when there is nothing to give or no weight to give by.
+static func apportion(weights: Array, total: int) -> Array:
+	var out: Array = []
+	var sum := 0
+	for w: Variant in weights:
+		sum += maxi(0, int(w))
+	out.resize(weights.size())
+	out.fill(0)
+	if total <= 0 or sum <= 0:
+		return out
+	var rem: Array = []
+	var given := 0
+	for i in weights.size():
+		var share := total * maxi(0, int(weights[i]))
+		@warning_ignore("integer_division")  # the floor of the share
+		out[i] = share / sum
+		rem.append(share % sum)
+		given += int(out[i])
+	var order: Array = range(weights.size())
+	order.sort_custom(func(a: int, b: int) -> bool:
+		return a < b if rem[a] == rem[b] else rem[a] > rem[b])
+	for k in total - given:
+		out[order[k]] += 1
+	return out

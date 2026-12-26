@@ -22,7 +22,7 @@ static func men_of(repo: DataRepository, state: GameState, unit: String) -> int:
 ## The points the crown sees from, whole metres: each land unit of the
 ## player's realm with men under arms (code order; a fleet sees nothing), then
 ## each town the crown holds (TownStores.realm_towns, an occupied one not:
-## ArmyGround.holds).
+## ArmySeats.holds).
 static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	var realm := repo.resolve_realm("player_realm")
@@ -38,8 +38,8 @@ static func viewers_m(repo: DataRepository, state: GameState) -> Array:
 		var e: Regiment = state.regiments[unit]
 		out.append(e.at())
 	for t: String in TownStores.realm_towns(repo, state):
-		if ArmyGround.holds(repo, state, realm, t):
-			out.append(ArmyGround.town_point_m(repo, t))
+		if ArmySeats.holds(repo, state, realm, t):
+			out.append(MapManors.town_point_m(repo, t))
 	return out
 
 
@@ -92,7 +92,7 @@ static func scout_shape(repo: DataRepository, state: GameState, unit: String) ->
 	if reg == null or reg.kingdom_code != repo.resolve_realm("player_realm") \
 			or reg.is_naval or men_of(repo, state, unit) <= 0:
 		return {}
-	var rule: ArmRule = repo.arm_rules.get(MapRegiments.regiment_arm(repo, reg))
+	var rule: ArmRule = repo.arm_rules.get(Units.arm_of(repo, reg))
 	if rule == null or rule.scout_km <= 0 or rule.arc_deg <= 0:
 		return {}
 	return {"r_m": rule.scout_km * 1000, "arc_deg": rule.arc_deg}
@@ -184,7 +184,7 @@ static func hostile_units(repo: DataRepository, state: GameState) -> Array:
 static func unit_at_m(repo: DataRepository, state: GameState, unit: String) -> Vector2i:
 	if state.foes.has(unit):
 		return state.foes[unit].at()
-	return MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, unit, state)))
+	return MapCoords.pack_to_metres(repo, Units.position_of(repo, state, Units.row(repo, unit, state)))
 
 
 ## The foe units in CONTACT — within battle_contact_km of a land unit of the
@@ -393,7 +393,7 @@ static func line_of(_repo: DataRepository, state: GameState, g: Sighting) -> Dic
 ## The sighting line on a foe unit's card: "Seen today" (with the seers'
 ## estimate) while it is SEEN, else its ghost's line (messages), else "".
 static func card_line(repo: DataRepository, state: GameState, unit: String) -> Variant:
-	if state == null or not ArmySystem.is_foe(state, unit):
+	if state == null or not Units.is_foe(state, unit):
 		return ""
 	if unit in seen_foes(repo, state):
 		var q := int(repo.bal("player_sight_estimate_quality"))
@@ -419,7 +419,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	# a host's name opens with its kingdom's: the initial is the kingdom's then
 	var card := FactCard.Army.new("army", Sighting.GHOST_CODE + key, label, kingdom, kingdom_label if label is Dictionary else String(label))
 	card.subtitle = Msg.make("sighting.card.host_of" if g.kind == Sighting.KIND_HOST else "sighting.card.regiment_of", {"kingdom_label": kingdom_label})
-	card.piece = MapRegiments.army_piece(repo, reg) if reg != null else ""
+	card.piece = Units.piece_of(repo, reg) if reg != null else ""
 	card.stats.append(FactCard.Stat.new("army_total", men_text, Msg.make("sighting.card.headcount", {"men_text": men_text}), "headcount"))
 	card.say("under_arms", men_text)
 	card.say("last_known_near", Intel.place_label(repo, state, at))

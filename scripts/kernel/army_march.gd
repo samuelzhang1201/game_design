@@ -52,7 +52,7 @@ static func march_day(repo: DataRepository, state: GameState, pace_divisor := 1,
 			if BattleSystem.battle_of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
 				# a column halted before a unit it is not at war with camps on the
 				# side it came from; before an enemy it stands where it halted
-				ArmyGround.settle(repo, state, code, entry.at() if halted_by != "" else ArmyGround.NONE)
+				ArmyGround.settle(repo, state, code, entry.at() if halted_by != "" else CampSlots.NONE)
 			var before := ground.unit(halted_by)
 			if before != null:
 				entry.facing_deg = ArmyRoute.facing_to(entry.at(), before.at)
@@ -122,7 +122,7 @@ static func resume_departure(repo: DataRepository, state: GameState, code: Strin
 
 ## A host column halted by a FRIENDLY unit near its target does not queue down the
 ## road: it takes the nearest free camp-lattice slot round the target
-## (ArmyGround.free_slot from ring 1, `near_m` its halt point, held_taken), so the
+## (CampSlots.free_slot from ring 1, `near_m` its halt point, held_taken), so the
 ## whole host stands at the town. Further than army_spread_reach_m from the target
 ## it stays where it halted unless its actual friendly blocker is inside that
 ## circle and touching within the two clearance radii plus army_clearance_touch_m.
@@ -133,7 +133,7 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 	if ground.units.is_empty():
 		return
 	var reach := int(repo.bal("army_spread_reach_m"))
-	if MarchClearance.dist2(at, aim) > reach * reach:
+	if MapCoords.dist2(at, aim) > reach * reach:
 		var me := ground.unit(code)
 		var blocker := ground.unit(entry.march.halted_by)
 		var old_aim: Array = entry.march.halt_aim_m
@@ -141,14 +141,14 @@ static func spread_foe(repo: DataRepository, state: GameState, code: String, ent
 				or me == null or blocker == null or ground.enemies(code, blocker.code):
 			return
 		var touch := me.radius + blocker.radius + int(repo.bal("army_clearance_touch_m"))
-		if MarchClearance.dist2(blocker.at, aim) > reach * reach or MarchClearance.dist2(at, blocker.at) > touch * touch:
+		if MapCoords.dist2(blocker.at, aim) > reach * reach or MapCoords.dist2(at, blocker.at) > touch * touch:
 			return
-	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
+	var arm := Units.arm_of(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
-	var slot := ArmyGround.free_slot(repo, aim, arm, taken, "", false, at, 1, reach)
-	if slot == ArmyGround.NONE:
-		slot = ArmyGround.free_slot(repo, aim, arm, taken, "", true, at, 1, reach)
-	if slot == ArmyGround.NONE or MarchClearance.dist2(slot, aim) > reach * reach:
+	var slot := CampSlots.free_slot(repo, aim, arm, taken, "", false, at, 1, reach)
+	if slot == CampSlots.NONE:
+		slot = CampSlots.free_slot(repo, aim, arm, taken, "", true, at, 1, reach)
+	if slot == CampSlots.NONE or MapCoords.dist2(slot, aim) > reach * reach:
 		return
 	entry.x_m = slot.x
 	entry.y_m = slot.y
@@ -169,7 +169,7 @@ static func untold_arrivals(repo: DataRepository, state: GameState, arrivals: Ar
 		var before := march.road_blocked_by if march.road_blocked_by != "" else march.halted_by
 		var told := march.arrival_told
 		if told != null and told.order_id == entry.order_given() and told.before == before \
-				and Units.within(Vector2i(told.x_m, told.y_m), entry.at(), reach):
+				and MapCoords.within_m(Vector2i(told.x_m, told.y_m), entry.at(), reach):
 			return false
 		Regiment.edit_of(state, code).march.arrival_told = Regiment.ArrivalTold.new(entry.order_given(), before, entry.at())
 		return true)
@@ -187,16 +187,16 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 	if blocked != "":
 		return Msg.make("news.army.road_blocked", {"regiment": code,
 			"blocker": Units.label_of(repo, blocked, state, blocked),
-			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
+			"place": Intel.place_label(repo, state, Units.position_of(repo, state, reg))})
 	if ArmyAttack.foe_of(state, code) != "":
 		return ""   # its foe may have moved on, and it is sent on in the morning: the attack says itself how it ends
 	var halted_by := own.march.halted_by if own != null else ""
 	if halted_by != "":
 		return Msg.make("news.army.halt_short", {"regiment": code,
 			"blocker": Units.label_of(repo, halted_by, state, halted_by),
-			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
+			"place": Intel.place_label(repo, state, Units.position_of(repo, state, reg))})
 	return Msg.make("news.army.arrived", {"regiment": code,
-		"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, reg))})
+		"place": Intel.place_label(repo, state, Units.position_of(repo, state, reg))})
 
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`
@@ -209,7 +209,7 @@ static func march_ahead(repo: DataRepository, state: GameState, code: String, en
 	if entry != null:
 		return march_one(repo, state, code, entry, state.absolute_day(), ground)
 	var stands := MarchWalk.new()
-	stands.at = MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+	stands.at = MapCoords.pack_to_metres(repo, Units.position_of(repo, state, Units.row(repo, code, state)))
 	return stands
 
 
@@ -317,7 +317,7 @@ static func march_day_saved(repo: DataRepository, state: GameState, pace_divisor
 					else:
 						_publish_march_state(current, saved)
 						if BattleSystem.battle_of(state, code) == null and (halted_by == "" or not ground.enemies(code, halted_by)):
-							ArmyGround.settle(repo, state, code, saved.at() if halted_by != "" else ArmyGround.NONE)
+							ArmyGround.settle(repo, state, code, saved.at() if halted_by != "" else CampSlots.NONE)
 						var before := ground.unit(halted_by)
 						if before != null:
 							current.facing_deg = ArmyRoute.facing_to(saved.at(), before.at)

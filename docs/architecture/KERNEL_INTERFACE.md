@@ -115,7 +115,7 @@ not. One that brings something back is a small class that extends it, in its giv
 | `order_cost(req: ActionRequest)` | what the order would take now, as an `EventSystem.Cost`; null when it would be refused. A what-if: it is run on a copy |
 | `review_drafts()` | the war room's resolutions as they would be sealed now: a what-if |
 
-Static reads (`Units.row`, `ArmyRoute.position_of`, …) stay what they are: section 6.
+Static reads (`Units.row`, `Units.position_of`, …) stay what they are: section 6.
 
 ### 2.4 Events
 
@@ -336,9 +336,9 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 | Need | Call |
 |---|---|
 | A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
-| The player's or a realm's units | `MapRegiments.regiments_of(repo, realm, state)`, `MapRegiments.army_piece`, `MapRegiments.regiment_arm` |
+| The player's or a realm's units | `Units.regiments_of(repo, realm, state)`, `Units.piece_of`, `Units.arm_of` |
 | One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `same_as`; what the map knows of it now, `MapTargets`: `on_map`, `label`, `province_in`, `realm_in`; a letter's is `Missive.subject`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
-| Positions | `ArmyRoute.position_of`, `MapCoords.metres_to_pack`, `MapCoords.pack_to_metres`, `MapCoords.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
+| Positions | `Units.position_of`, `MapCoords.metres_to_pack`, `MapCoords.pack_to_metres`, `MapCoords.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
 | Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot`; a unit's strength as the crown knows it: `KnownStrength.of(repo, state, battle, code)`, and of a foe in a battle that is over: `KnownStrength.of_record(repo, record, side)` |

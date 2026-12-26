@@ -28,7 +28,7 @@ static func stands(repo: DataRepository, state: GameState, battle: Battle, code:
 ## provinces the order names, or because the whole other side leaves.
 static func chases(repo: DataRepository, state: GameState, battle: Battle, code: String) -> bool:
 	if battle.town != "" or battle.ground.reserves.has(code) \
-			or not stands(repo, state, battle, code) or ArmyGround.seated_in(repo, state, code) != "" \
+			or not stands(repo, state, battle, code) or ArmySeats.seated_in(repo, state, code) != "" \
 			or not Msg.is_blank(BattleDeployment.standing_off(repo, state, battle, code)):
 		return false
 	var action := BattleRounds.unit_action(repo, state, battle, code)
@@ -56,7 +56,7 @@ static func reach_m(repo: DataRepository, state: GameState, code: String) -> int
 
 
 static func reaches(repo: DataRepository, state: GameState, code: String, foe: String) -> bool:
-	return Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), reach_m(repo, state, code))
+	return MapCoords.within_m(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), reach_m(repo, state, code))
 
 
 ## The day's fights, in the order they are drawn: the lines' by file, then each foe who leaves with

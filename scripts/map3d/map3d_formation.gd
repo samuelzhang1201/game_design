@@ -163,10 +163,10 @@ static func piece(repo: DataRepository, scene: PackedScene, art: FigureArt, code
 
 ## The figure a regiment is drawn with, an army_models.tres / army_art.csv key:
 ## its roster row's `figure` when the art has that row (a town militia's,
-## TownMilitia.FIGURE), else its piece (MapRegiments.army_piece).
+## TownMilitia.FIGURE), else its piece (Units.piece_of).
 static func figure_of(repo: DataRepository, reg: Unit) -> String:
 	var figure := reg.figure
-	return figure if repo.army_art.has(figure) else MapRegiments.army_piece(repo, reg)
+	return figure if repo.army_art.has(figure) else Units.piece_of(repo, reg)
 
 
 ## A regiment's piece (piece) from its figure's model (army_models.tres, loaded once
@@ -187,7 +187,7 @@ static func of_regiment(repo: DataRepository, reg: Unit, figures: int, gap: floa
 		return null
 	var b := built.build
 	b.model = model  # keys its march's sound (Map3DUnitSound)
-	b.footprint = MapRegiments.army_piece(repo, reg)
+	b.footprint = Units.piece_of(repo, reg)
 	if b.exact_pace:  # each man his own height and cadence (Map3DMarchLag.stature)
 		var spread := repo.bal("map3d_march_stature_spread")
 		b.statures = range(b.figs.size()).map(func(i: int) -> float:

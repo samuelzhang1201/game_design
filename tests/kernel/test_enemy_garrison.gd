@@ -33,7 +33,7 @@ func _taken() -> GameState:
 	s.day = 20
 	var depot := TownStores.depot(repo, s)
 	for c: String in Play.land_regiments(repo):
-		var seat := ArmyGround.seated_in(repo, s, c)
+		var seat := ArmySeats.seated_in(repo, s, c)
 		if seat != "" and seat != depot:
 			town = seat
 			break

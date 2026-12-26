@@ -15,7 +15,7 @@ var figs: Array = []
 var slots: Array = []
 ## Its figure's army_models.tres / army_art.csv key (Map3DFormation.figure_of).
 var model := ""
-## Its arm's piece (MapRegiments.army_piece), whatever figure draws it: its march's dust goes by it.
+## Its arm's piece (Units.piece_of), whatever figure draws it: its march's dust goes by it.
 var footprint := ""
 var figures := 0
 var height_m := 0.0  ## the whole model's height

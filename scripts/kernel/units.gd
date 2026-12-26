@@ -13,10 +13,10 @@ extends RefCounted
 ##   record_or_start(repo, state, code)  the stored record, or for a crown unit
 ##                                       without one the record it would start
 ##                                       with — a FRESH dict: read it, never write it
-##   at_m(repo, state, code)             where it stands, in whole metres
+##   position_of, at_m                   where it stands, in pack pixels, in whole metres
+##   arm_of, piece_of                    its chief arm, the piece it is drawn with
+##   regiments_of(repo, realm, state)    every unit of a realm
 ##   can_fight(repo, state, code)        a live land unit with men fit to fight
-##
-## within(a, b, metres) is the whole-metre distance test the battle rules use.
 
 static func row(repo: DataRepository, code: String, state: GameState = null) -> Unit:
 	return ArmySystem.roster(repo, state).get(code)
@@ -56,7 +56,7 @@ static func record(state: GameState, code: String) -> Regiment:
 ## crown's stored one, else what a crown unit would start with. Never writes.
 ## null for a unit that is neither a foe's nor the crown's.
 static func record_or_start(repo: DataRepository, state: GameState, code: String) -> Regiment:
-	if ArmySystem.is_foe(state, code):
+	if is_foe(state, code):
 		return state.foes[code]
 	var reg := row(repo, code, state)
 	if reg == null or reg.kingdom_code != repo.resolve_realm("player_realm"):
@@ -71,7 +71,7 @@ static func at_m(repo: DataRepository, state: GameState, code: String) -> Vector
 	var e := record(state, code)
 	if e != null:
 		return e.at()
-	return MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, row(repo, code, state)))
+	return MapCoords.pack_to_metres(repo, position_of(repo, state, row(repo, code, state)))
 
 ## Every live land unit can be contacted, including a withdrawing host: a
 ## row that is not a fleet, a record, and men fit to fight.
@@ -83,8 +83,65 @@ static func can_fight(repo: DataRepository, state: GameState, code: String) -> b
 		return false
 	return ArmySystem.fit_count(repo, state, code) > 0
 
-## True when two points are no more than `metres` apart (whole numbers).
-static func within(a: Vector2i, b: Vector2i, metres: int) -> bool:
-	var dx := int(b.x) - int(a.x)
-	var dy := int(b.y) - int(a.y)
-	return dx * dx + dy * dy <= metres * metres
+
+## Where a regiment IS, in pack pixels: its marched position when it has one,
+## else the pack's own row. Everything that draws or measures a regiment goes
+## through this — the counters, the 3D pieces, the terrain it fights on — so
+## a regiment on the road is somewhere else on every one of them at once.
+## No unit (a code with no row) stands at the origin.
+static func position_of(repo: DataRepository, state: GameState, reg: Unit) -> Vector2:
+	if reg == null:
+		return Vector2.ZERO
+	var home := Vector2(float(reg.x), float(reg.y))
+	if state == null:
+		return home
+	var code := reg.regiment_code
+	var entry := Regiment.of(state, code)   # a foe's live place is its own
+	if entry == null:
+		return home
+	return MapCoords.metres_to_pack(repo, entry.at())
+
+
+## The arm a regiment is mostly made of — what its map marker wears. Ties go
+## to the earlier arm in unit_types, so the choice is data-ordered.
+static func arm_of(repo: DataRepository, regiment: Unit) -> String:
+	var assigned := regiment.organization_arm
+	if repo.arms.has(assigned):
+		return assigned
+	var best := ""
+	var most := -1.0
+	for unit: String in repo.arms:
+		var n := float(regiment.men(unit))
+		if n > most:
+			most = n
+			best = unit
+	return best
+
+
+## The painted piece a regiment is drawn with, whose painting heads its card
+## (data/screens/map3d/army_art.csv): the fleet for a naval regiment, the
+## royal piece for the crown's household (the roster's `is_royal`), else its
+## chief arm.
+static func piece_of(repo: DataRepository, regiment: Unit) -> String:
+	if regiment.is_naval:
+		return "fleet"
+	if regiment.is_royal:
+		return "royal"
+	return arm_of(repo, regiment)
+
+
+## Every unit of a kingdom (ArmySystem.roster), in code order.
+static func regiments_of(repo: DataRepository, kingdom_code: String, state: GameState = null) -> Array[Unit]:
+	var out: Array[Unit] = []
+	var all := ArmySystem.roster(repo, state)
+	var codes := all.keys()
+	codes.sort()
+	for c: String in codes:
+		if all[c].kingdom_code == kingdom_code:
+			out.append(all[c])
+	return out
+
+
+## True for a regiment of the raider realm in the field (GameState.foes).
+static func is_foe(state: GameState, code: String) -> bool:
+	return state != null and state.foes.has(code)

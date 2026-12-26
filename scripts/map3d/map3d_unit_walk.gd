@@ -70,7 +70,7 @@ func forget(code: String) -> void:
 
 ## Where the KERNEL has a regiment today, world XZ.
 static func target_xz(ctx: Map3DContext, game: Map3DGameView, reg: Unit) -> Vector2:
-	return ctx.to_world(ArmyRoute.position_of(ctx.repo, game.state(), reg))
+	return ctx.to_world(Units.position_of(ctx.repo, game.state(), reg))
 
 
 ## Asks for the open ground units stand on (Map3DUnitStands); once it is there the pieces that march
@@ -244,4 +244,4 @@ func __advanced(code: String) -> Vector2:
 
 ## A battle piece faces its front: its yaw follows the battle's facing.
 func face_front(code: String, piece: Map3DPiece) -> void:
-	_yaw[code] = Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg))
+	_yaw[code] = Map3DUnits.facing_yaw(MapCoords.facing_vector(piece.battle.facing_deg))

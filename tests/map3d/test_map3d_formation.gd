@@ -105,7 +105,7 @@ func test_the_tin_tiers_have_a_slot_a_figure() -> void:
 func test_strength_is_fit_men_per_mille_of_the_headcount() -> void:
 	var state := SuiteData.campaign(repo, 7)
 	var code := ""
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if ArmySystem.headcount(repo, reg) > 0:
 			code = reg.regiment_code
 			break

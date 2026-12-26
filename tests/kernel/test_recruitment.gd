@@ -242,7 +242,7 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 	ports.sort()
 	for burg: String in ports:
 		if repo.burgs[burg].is_port \
-				and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
+				and ArmySeats.holds(repo, state, repo.resolve_realm("player_realm"), burg):
 			town = burg
 			break
 	province = repo.burgs[town].province_code
@@ -264,7 +264,7 @@ func test_fleet_crews_assemble_at_real_water_and_can_receive_port_reinforcements
 	RecruitmentSystem.step_day(repo, state)
 	assert_eq(MilitaryRoster.fit(state, code), 200)
 	assert_eq(int(state.army_roster[code].fleet), 2, "200 people are two ships, not 200 ships")
-	var here := ArmyRoute.position_of(repo, state, state.army_roster[code])
+	var here := Units.position_of(repo, state, state.army_roster[code])
 	var afloat := false
 	for cell: Dictionary in repo.cells.values():
 		if MapTerrain.is_sea(cell) and Geometry2D.is_point_in_polygon(here, MapEconomy.cell_polygon(repo, cell)):
@@ -392,7 +392,7 @@ func test_all_arms_reserve_living_headroom_before_payment() -> void:
 		if choices.is_empty(): continue
 		if arm == "fleet":
 			for burg: String in repo.burgs:
-				if repo.burgs[burg].is_port and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
+				if repo.burgs[burg].is_port and ArmySeats.holds(repo, state, repo.resolve_realm("player_realm"), burg):
 					town = burg
 					break
 			province = repo.burgs[town].province_code
@@ -461,7 +461,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 	state = SuiteData.campaign(repo, 42)
 	state.metrics.treasury = 1000000
 	for burg: String in repo.burgs:
-		if repo.burgs[burg].is_port and ArmyGround.holds(repo, state, repo.resolve_realm("player_realm"), burg):
+		if repo.burgs[burg].is_port and ArmySeats.holds(repo, state, repo.resolve_realm("player_realm"), burg):
 			town = burg
 			break
 	province = String(repo.burgs[town].province_code)
@@ -538,7 +538,7 @@ func test_legacy_paid_new_fleet_is_partitioned_and_completes_once() -> void:
 			assert_eq(part.regiment_code, "recruit:" + request.request_id)
 			source_parts += int(part.equipment_count)
 		assert_eq(int(state.regiments[code].supplies if state.regiments.has(code) else -1), 0)
-		assert_false(MapEconomy.contains_land(repo, ArmyRoute.position_of(repo, state, state.army_roster[code])))
+		assert_false(MapEconomy.contains_land(repo, Units.position_of(repo, state, state.army_roster[code])))
 		if state.military_rosters[code].commander_id != "": officers += 1
 	assert_eq(people, 2500)
 	assert_eq(ships, 25)
@@ -613,7 +613,7 @@ func _house_province() -> String:
 	for code: String in repo.burgs:
 		var holder := MapManors.controller_of(repo, state, repo.burgs[code].province_code)
 		if repo.burgs[code].kingdom_code == realm and holder != "" and holder != MapManors.crown(state) \
-				and state.houses.has(holder) and ArmyGround.holds(repo, state, realm, code):
+				and state.houses.has(holder) and ArmySeats.holds(repo, state, realm, code):
 			province = repo.burgs[code].province_code
 			town = code
 			request.source_province = province

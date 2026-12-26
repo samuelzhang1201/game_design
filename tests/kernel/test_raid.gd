@@ -59,7 +59,7 @@ func _near_mine(s: GameState, at: Vector2i, km: float) -> bool:
 		var e: Regiment = s.regiments[c]
 		var p := Vector2i(int(e.x_m), int(e.y_m))
 		if not e.holds("x_m"):
-			p = MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, String(c))))
+			p = MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, String(c))))
 		if (p - at).length_squared() <= r * r:
 			return true
 	return false

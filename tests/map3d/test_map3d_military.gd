@@ -46,11 +46,11 @@ func _view() -> Map3DView:
 
 
 func _first_regiment() -> Unit:
-	return MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]
+	return Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state)[0]
 
 
 func _fleet() -> Unit:
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		if r.is_naval:
 			return r
 	return null
@@ -105,7 +105,7 @@ func test_a_fleet_keeps_its_counter() -> void:
 	assert_false(v._units.has_piece(f.regiment_code), "a fleet has no 3D piece")
 	var mine := _marker(v, f.regiment_code) as ArmyCounter
 	assert_not_null(mine, "the fleet under the camera has its counter")
-	assert_eq(mine.text, str(int(MapRegiments.regiment_size(session.kernel.data, f))))
+	assert_eq(mine.text, str(ArmySystem.headcount(session.kernel.data, f)))
 
 
 func test_a_counters_size_is_held_between_its_bounds() -> void:
@@ -410,8 +410,8 @@ func _capital() -> String:
 
 func _capital_units() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if ArmyGround.camped_by(session.kernel.data, session.kernel.state, r.regiment_code) == _capital():
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if ArmySeats.camped_by(session.kernel.data, session.kernel.state, r.regiment_code) == _capital():
 			out.append(r.regiment_code)
 	return out
 
@@ -443,7 +443,7 @@ func test_every_unit_round_a_town_is_in_one_symbol() -> void:
 
 func test_only_the_household_wears_the_crown() -> void:
 	var points: Array[ArmyCounters.Point] = []
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
 		points.append(ArmyCounters.Point.at(r, Vector2(40.0 * points.size(), 0.0)))
 	var crowned: Array = []
 	for m: ArmyCounter in ArmyCounters.layout(session.kernel.data, points, 20.0, []):
@@ -460,7 +460,7 @@ func test_only_the_household_wears_the_crown() -> void:
 func test_the_seated_unit_stands_as_its_own_piece() -> void:
 	var v := _view()
 	v.set_military(true)
-	var seat := ArmyGround.seat_of(session.kernel.data, session.kernel.state, _capital())
+	var seat := ArmySeats.seat_of(session.kernel.data, session.kernel.state, _capital())
 	assert_ne(seat, "", "the capital's seat is held")
 	v.look_at_pack(_capital_xy(), 2500.0)
 	await wait_process_frames(2)
@@ -470,7 +470,7 @@ func test_the_seated_unit_stands_as_its_own_piece() -> void:
 func test_a_click_on_a_units_piece_selects_that_unit() -> void:
 	var v := _view()
 	v.set_military(true)
-	var seat := ArmyGround.seat_of(session.kernel.data, session.kernel.state, _capital())
+	var seat := ArmySeats.seat_of(session.kernel.data, session.kernel.state, _capital())
 	v.look_at_pack(_capital_xy(), 2500.0)
 	var at := (v._hud.armies().unit_rects()[seat] as Rect2).get_center()
 	assert_eq(str(v.pick_at(at)), str(MapTarget.regiment(seat)))
@@ -487,7 +487,7 @@ func test_a_click_on_a_units_piece_selects_that_unit() -> void:
 func test_a_piece_walks_on_while_the_day_settles() -> void:
 	var reg := _first_regiment()
 	var code := reg.regiment_code
-	var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state, reg)
+	var here := Units.position_of(session.kernel.data, session.kernel.state, reg)
 	session.run(&"fixture", [func(st: GameState) -> void:
 		ArmyRoute.set_march(session.kernel.data, st, code, here + Vector2(60.0, 0.0))
 		var stored := Regiment.edit_of(st, code)

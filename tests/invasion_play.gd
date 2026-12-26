@@ -118,7 +118,7 @@ static func letters(s: GameState, kind: String) -> Array:
 static func land_regiments(repo: DataRepository, min_heads: int = 1) -> Array:
 	var out: Array = []
 	var state := SuiteData.campaign(repo, 42)
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval and MilitaryRoster.living(state, r.regiment_code) >= min_heads \
 				and MilitaryCommanders.eligible_for_unit(repo, state, r.regiment_code, UnitRoster.commander_of(state, r.regiment_code)):
 			out.append(r.regiment_code)
@@ -149,9 +149,9 @@ static func regiment_units(repo: DataRepository, smallest: bool, n: int) -> Arra
 	var men: Dictionary = {}
 	var units: Dictionary = {}
 	var state := SuiteData.campaign(repo, 42)
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		var parent := r.parent_code
-		if parent == "" or r.is_naval or MapRegiments.regiment_arm(repo, r) == "militia":
+		if parent == "" or r.is_naval or Units.arm_of(repo, r) == "militia":
 			continue
 		men[parent] = int(men.get(parent, 0)) + MilitaryRoster.living(state, r.regiment_code)
 		if not units.has(parent):
@@ -226,7 +226,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 	e.dest_x_m = at.x
 	e.dest_y_m = at.y
 	e.order = order
-	if ArmySystem.is_foe(s, code) or not s.regiments.has(code):
+	if Units.is_foe(s, code) or not s.regiments.has(code):
 		return
 	e.camp_town = ""
 	for t: Variant in s.town_seat.keys():
@@ -236,7 +236,7 @@ static func place(repo: DataRepository, s: GameState, code: String, at: Vector2i
 		return
 	var town := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, at))
 	var k := Units.realm_of(repo, code, s)
-	if town != "" and ArmyGround.holds(repo, s, k, town) and ArmyGround.seat_of(repo, s, town) == "":
+	if town != "" and ArmySeats.holds(repo, s, k, town) and ArmySeats.seat_of(repo, s, town) == "":
 		s.town_seat[town] = code
 		e.camp_town = town
 

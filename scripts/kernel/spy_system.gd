@@ -155,7 +155,7 @@ static func report(repo: DataRepository, state: GameState, at: Vector2, q: int, 
 
 
 ## Men under arms within spy_radius_km of a point (PACK px), each regiment at
-## its live place (ArmyRoute.position_of: a foe where its host has marched
+## its live place (Units.position_of: a foe where its host has marched
 ## it): ours and foreign — ArmySystem.living_count, the fit and the wounded,
 ## so beside an enemy host troops_foreign and foe_troops count the same men.
 static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> Dictionary:
@@ -168,7 +168,7 @@ static func troops_near(repo: DataRepository, state: GameState, at: Vector2) -> 
 	codes.sort()
 	for code: String in codes:
 		var reg: Unit = all[code]
-		if ArmyRoute.position_of(repo, state, reg).distance_to(at) > reach:
+		if Units.position_of(repo, state, reg).distance_to(at) > reach:
 			continue
 		var men := ArmySystem.living_count(repo, state, code)
 		if reg.kingdom_code == realm:
@@ -217,7 +217,7 @@ static func reported_near(repo: DataRepository, state: GameState, at: Vector2i) 
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	return state.missives.any(func(letter: Missive) -> bool:
 		return letter.kind == "spy" and state.absolute_day() - letter.day <= int(repo.bal("ghost_keep_days")) \
-			and Units.within(at, MapCoords.pack_to_metres(repo, Vector2(letter.subject.at)), reach))
+			and MapCoords.within_m(at, MapCoords.pack_to_metres(repo, Vector2(letter.subject.at)), reach))
 
 
 ## A spy has arrived: draw his rolls (quality, then — for a rumour — the

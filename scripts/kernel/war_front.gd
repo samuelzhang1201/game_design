@@ -53,7 +53,7 @@ static func split(path_m: Array, flip: int, n: int) -> Array[Post]:
 		var mid := at_length(path_m, total * (float(k) + 0.5) / float(n))
 		var post := Post.new()
 		post.dest_m = Vector2i(mid.round())
-		post.facing_deg = facing_deg(normal_of(a, b, flip))
+		post.facing_deg = MapCoords.facing_deg(normal_of(a, b, flip))
 		out.append(post)
 	return out
 
@@ -64,16 +64,6 @@ static func normal_of(a: Vector2, b: Vector2, flip: int) -> Vector2:
 	var dir := (b - a).normalized()
 	var right := Vector2(-dir.y, dir.x)
 	return right if flip == 0 else -right
-
-
-## A direction as a whole degree 0..359 (0 along +x, 90 along +y).
-static func facing_deg(normal: Vector2) -> int:
-	return posmod(int(round(rad_to_deg(atan2(normal.y, normal.x)))), 360)
-
-
-## A facing back as a unit direction in the same frame.
-static func facing_vector(deg: int) -> Vector2:
-	return Vector2.from_angle(deg_to_rad(float(deg)))
 
 
 ## How far along `path_m` (metres) the point `p_m` projects, nearest first
@@ -141,10 +131,10 @@ static func plant(repo: DataRepository, state: GameState, actions: ActionSystem,
 	var positions := {}
 	for c: Variant in codes:
 		var reg := Units.row(repo, String(c), state)
-		positions[String(c)] = Vector2(MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
+		positions[String(c)] = Vector2(MapCoords.pack_to_metres(repo, Units.position_of(repo, state, reg)))
 	for post in assign(repo, stroke, codes, positions):
 		var px := MapCoords.metres_to_pack(repo, post.dest_m)
-		var here := ArmyRoute.position_of(repo, state, Units.row(repo, post.code, state))
+		var here := Units.position_of(repo, state, Units.row(repo, post.code, state))
 		if here.distance_to(px) <= 1.0:
 			__pencil(state, post, WarDraft.halt(), stroke_id)
 			out.done.append(post.code)

@@ -94,7 +94,7 @@ func test_the_map_is_told_each_battle_of_the_crowns_once() -> void:
 	assert_true(String(battle.def.units[0]) in fields[0].units)
 	var seen: Array = Sight.seen_foes(repo, state)
 	for code: String in fields[0].units:
-		assert_true(not ArmySystem.is_foe(state, code) or code in seen, "a foe out of sight is not told")
+		assert_true(not Units.is_foe(state, code) or code in seen, "a foe out of sight is not told")
 	battle.def.units.assign([])
 	assert_eq(presentation.map_snapshot(repo, state, realm).fields.size(), 0, "a battle with no unit of the crown's is not its battle")
 

@@ -1,75 +1,7 @@
 class_name MapRegiments
 extends RefCounted
-## The regiments as the map shows them: a realm's regiments, a regiment's
-## size, equipment, personnel and chief arm, its piece, the grouping of pieces
-## and the army card. Read only.
+## A regiment's card, as the map shows it. Read only.
 
-## --- Regiments -------------------------------
-## The military layer draws the realm's own regiments where the pack puts
-## them. The counts per arm live in data/maps/<id>/military/regiments.csv;
-## these read them so the map and the MILITARY panel agree on every number.
-
-## Every unit of a kingdom (ArmySystem.roster), in code order.
-static func regiments_of(repo: DataRepository, kingdom_code: String, state: GameState = null) -> Array[Unit]:
-	var out: Array[Unit] = []
-	var all := ArmySystem.roster(repo, state)
-	var codes := all.keys()
-	codes.sort()
-	for c: String in codes:
-		if all[c].kingdom_code == kingdom_code:
-			out.append(all[c])
-	return out
-
-## Compatibility name: a regiment's size is persons, never equipment elements.
-static func regiment_size(repo: DataRepository, regiment: Unit) -> float:
-	return float(regiment_personnel(repo, regiment))
-
-
-static func regiment_equipment_count(repo: DataRepository, regiment: Unit) -> int:
-	var total := 0
-	for arm: String in repo.arms:
-		total += regiment.men(arm)
-	return total
-
-
-static func regiment_personnel(repo: DataRepository, regiment: Unit) -> int:
-	return MilitaryRoster.unit_capacity(repo, regiment)
-
-
-## The arm a regiment is mostly made of — what its map marker wears. Ties go
-## to the earlier arm in unit_types, so the choice is data-ordered.
-static func regiment_arm(repo: DataRepository, regiment: Unit) -> String:
-	var assigned := regiment.organization_arm
-	if repo.arms.has(assigned):
-		return assigned
-	var best := ""
-	var most := -1.0
-	for unit: String in repo.arms:
-		var n := float(regiment.men(unit))
-		if n > most:
-			most = n
-			best = unit
-	return best
-
-## The painted piece a regiment is drawn with, whose painting heads its card
-## (data/screens/map3d/army_art.csv): the fleet for a naval regiment, the
-## royal piece for the crown's household (the roster's `is_royal`), else its
-## chief arm.
-static func army_piece(repo: DataRepository, regiment: Unit) -> String:
-	if regiment.is_naval:
-		return "fleet"
-	if regiment.is_royal:
-		return "royal"
-	return regiment_arm(repo, regiment)
-
-## A whole number with its thousands grouped: 1240 → "1,240", -5000 → "-5,000".
-static func grouped(n: int) -> String:
-	var digits := str(absi(n))
-	var out := ""
-	while digits.length() > 3:
-		out = "," + digits.substr(digits.length() - 3) + out
-		digits = digits.substr(0, digits.length() - 3)
-	return ("-" if n < 0 else "") + digits + out
 
 ## A regiment's fact card, painted in the 2D style:
 ## its piece's painting over the card, and its facts as icons — each arm it
@@ -90,7 +22,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 	var total := ArmySystem.headcount(repo, r)
 	var card := FactCard.Army.new("army", code, label, kingdom, label)
 	card.subtitle = Msg.make("card.army.fleet_of" if naval else "card.army.regiment_of", {"kingdom": kingdom})
-	card.piece = army_piece(repo, r)
+	card.piece = Units.piece_of(repo, r)
 	card.ask = Msg.make("card.ask.army_state", {"name": label})
 	# Only a regiment Intel.level calls "full" — the player's own, and any
 	# regiment under dev mode (Intel.dev_all) — gets its arms told apart at a glance; everything else
@@ -113,7 +45,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				continue
 			var icon_row: ResourceName = repo.resource_icons.get(unit)
 			var unit_label: Variant = icon_row.named() if icon_row != null else unit.capitalize()
-			card.stats.append(FactCard.Stat.new(unit, grouped(n), Msg.make("card.tip.named", {"name": unit_label, "value": grouped(n)})))
+			card.stats.append(FactCard.Stat.new(unit, Msg.grouped(n), Msg.make("card.tip.named", {"name": unit_label, "value": Msg.grouped(n)})))
 	else:
 		card.stats.append(FactCard.Stat.new("army_total", total_text, Msg.make("card.tip.headcount", {"value": total_text}), "headcount"))
 	# Only a viewer who knows the regiment "full" reads its state (a foe's
@@ -127,8 +59,8 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		card.stats.append(FactCard.Stat.new("army", total_text, Msg.make("card.tip.under_arms", {"value": total_text}), "under_arms"))
 	else:
 		var wounded := ArmySystem.wounded_count(repo, state, code)
-		card.stats.append(FactCard.Stat.new("army", grouped(under) if wounded == 0 else Msg.make("card.army.wounded_short", {"men": grouped(under), "wounded": grouped(wounded)}),
-			Msg.make("card.tip.under_arms_wounded", {"men": grouped(under), "wounded": grouped(wounded)}), "under_arms"))
+		card.stats.append(FactCard.Stat.new("army", Msg.grouped(under) if wounded == 0 else Msg.make("card.army.wounded_short", {"men": Msg.grouped(under), "wounded": Msg.grouped(wounded)}),
+			Msg.make("card.tip.under_arms_wounded", {"men": Msg.grouped(under), "wounded": Msg.grouped(wounded)}), "under_arms"))
 	card.say("under_arms", str(under) if reg_known == "full" and st != null else total_text)
 	if province != "":
 		var where := repo.province_label(province)
@@ -154,7 +86,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 		var mult := float(tier.supply_permille) / 1000.0
 		@warning_ignore("integer_division")  # whole percent from per-mille
 		# the metres alone; the supply multiplier is the tooltip's (no ×1.0 on the card)
-		card.stats.append(FactCard.Stat.new("army_height", "%s m" % grouped(metres),
+		card.stats.append(FactCard.Stat.new("army_height", "%s m" % Msg.grouped(metres),
 			Msg.make("card.tip.height", {
 				"metres": metres, "tier_lower": ArmyTerrain.word(tier.tier), "times": "%.1f" % mult,
 				"pct": int(repo.bal("army_height_bonus_permille_per_100m")) / 10,
@@ -206,11 +138,11 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 				Msg.make("army.card.morale_tip", {"morale": st.morale, "band": band})))
 		var back := ArmySystem.wound_recovery(repo, ArmySystem.wounded_count(repo, state, code))
 		if ArmySystem.wounded_count(repo, state, code) > 0:   # nothing to say while all are fit
-			card.stats.append(FactCard.Stat.new("army_wounded", Msg.make("card.army.a_month", {"count": grouped(back)}),
+			card.stats.append(FactCard.Stat.new("army_wounded", Msg.make("card.army.a_month", {"count": Msg.grouped(back)}),
 				Msg.make("card.tip.wound_return", {"count": back})))
 		var in_hand := mini(ArmyStores.days_in_hand(st.supplies, use), 999)
 		var carry := ArmyStores.carry_of(repo, st)
-		var held := grouped(st.supplies)
+		var held := Msg.grouped(st.supplies)
 		var living: Variant = ""
 		for row: Dictionary in WarFolio.conduct_rows(repo, state, code):
 			card.tell(row["label"], row["text"])
@@ -242,7 +174,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 			card.stats.append(FactCard.Stat.new("army_march", Msg.make("card.army.km_day", {"km": roundi(km)}),
 				Msg.make("card.tip.march", {"km": "%.1f" % km, "ground_lower": ArmyTerrain.ground_word(repo, state, r)})))
 		# the base pace above is weather-free; the weather is its own line
-		var wx := Weather.at(repo, state, ArmyRoute.position_of(repo, state, r), state.absolute_day())
+		var wx := Weather.at(repo, state, Units.position_of(repo, state, r), state.absolute_day())
 		# the word alone; its tooltip says what it does to the roads (no ×0.85 on the card)
 		card.stats.append(FactCard.Stat.new("army_weather", Weather.label_of(repo, wx),
 			Msg.make("card.tip.weather_here", {"what": Weather.describe_kind(repo, wx)})))
@@ -257,7 +189,7 @@ static func army_card(repo: DataRepository, code: String, state: GameState = nul
 ## page and brings the summons of this regiment. Nothing for any other regiment.
 static func __say_house(card: FactCard.Army, repo: DataRepository, state: GameState) -> void:
 	var code := card.code
-	if state == null or not state.regiments.has(code) or ArmySystem.is_foe(state, code) \
+	if state == null or not state.regiments.has(code) or Units.is_foe(state, code) \
 			or Units.is_naval(repo, code, state) \
 			or ArmySystem.realm_of(repo, code, state) != repo.resolve_realm("player_realm"):
 		return

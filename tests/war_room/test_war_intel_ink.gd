@@ -81,7 +81,7 @@ func test_a_spy_ring_names_its_source() -> void:
 func test_a_known_hazard_is_hatched_and_named_and_an_unknown_is_not() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
-	var home := ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[0])))
+	var home := Units.position_of(repo, state, Units.row(repo, String(codes[0])))
 	var s: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, home)]
 	var r: Rect2 = s["rect"]
 	var cells: Array = []
@@ -105,7 +105,7 @@ func test_a_known_hazard_is_hatched_and_named_and_an_unknown_is_not() -> void:
 func test_a_hazards_name_sits_inside_one_of_its_cells_and_on_the_sheet() -> void:
 	var codes: Array = state.regiments.keys()
 	codes.sort()
-	var home := ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[0])))
+	var home := Units.position_of(repo, state, Units.row(repo, String(codes[0])))
 	var s: Dictionary = WarSheets.series(repo)[WarSheets.sheet_of(repo, home)]
 	var r: Rect2 = s["rect"]
 	# two land cells at opposite corners of the sheet: their mean lies between them, in neither

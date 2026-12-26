@@ -141,7 +141,7 @@ func __field(mix: String, crown: String, seed_value: int) -> GameState:
 		column.extra["battle_plan"] = "attack" if crown == "def" else "hold"
 		column.host = ""   # of no host: nobody weighs the fight each morning and draws off (EnemyAnswer)
 	state.ai_hosts.clear()
-	state.town_seat.clear()   # a unit that keeps its town's seat would fight in the field as if behind its walls (ArmyGround.seated_in)
+	state.town_seat.clear()   # a unit that keeps its town's seat would fight in the field as if behind its walls (ArmySeats.seated_in)
 	if not "--no-king" in __args:
 		var king := King.edit_of(state)
 		king.stand(__spot + Vector2i(west * 4000, 0))
@@ -182,7 +182,7 @@ func __stand(state: GameState, codes: Array, arms: Array, way: int, marches: boo
 
 func __row(state: GameState, battle: Battle, side: String, code: String) -> Dictionary:
 	var person: Character = state.characters.get(UnitRoster.commander_of(state, code)) as Character
-	var row := {"code": code, "side": side, "crown": not ArmySystem.is_foe(state, code), "arm": BattleTacticUse.arm_of(__repo, state, code),
+	var row := {"code": code, "side": side, "crown": not Units.is_foe(state, code), "arm": BattleTacticUse.arm_of(__repo, state, code),
 		"tactic": BattleTacticUse.of(battle, code), "boldness": person.attributes.get("boldness", 50) if person != null else -1,
 		"training": Units.record(state, code).training}
 	var foe := BattleLines.opposite(battle, code)

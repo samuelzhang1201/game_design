@@ -175,7 +175,7 @@ static func _days(repo: DataRepository, state: GameState, anchor: String, c: Dic
 		return 0
 	var to := MapManors.target_point_m(repo, String(c["kind"]), String(c["id"]))
 	return ArmyRoute.march_days_between(repo, state, anchor,
-		ArmyRoute.position_of(repo, state, Units.row(repo, anchor, state)), MapCoords.metres_to_pack(repo, to),
+		Units.position_of(repo, state, Units.row(repo, anchor, state)), MapCoords.metres_to_pack(repo, to),
 		-1, [], -1, max_days)
 
 

@@ -140,7 +140,7 @@ static func __pay_ransom(repo: DataRepository, work: GameState, proposal: Prison
 	effects.append(debit.effect)
 	var codes := proposal.frozen.holder_codes()
 	var weights: Array = codes.map(func(code: String) -> int: return proposal.frozen.holders[code].count)
-	var gross := BattleRounds.apportion(weights, terms.money)
+	var gross := MilitaryRoster.apportion(weights, terms.money)
 	for i in codes.size():
 		var holder := proposal.frozen.holders[codes[i]]
 		var payment := PrisonerProposal.Payment.new()

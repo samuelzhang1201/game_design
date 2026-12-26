@@ -288,8 +288,8 @@ func test_a_draw_makes_no_contact_for_its_days() -> void:
 ## A place of the pack with dry land for 15 km round it.
 func _dry_place(f: Dictionary) -> Vector2i:
 	for town: String in f.repo.burgs:
-		var at := ArmyGround.town_point_m(f.repo, town)
-		if [5000, 10000, 15000].all(func(radius: int) -> bool: return ArmyGround.is_dry_disc(f.repo, at, radius)):
+		var at := MapManors.town_point_m(f.repo, town)
+		if [5000, 10000, 15000].all(func(radius: int) -> bool: return CampSlots.is_dry_disc(f.repo, at, radius)):
 			return at
 	fail_test("the pack has such a place")
 	return Vector2i.ZERO
@@ -311,9 +311,9 @@ func test_units_a_battle_left_on_one_another_open_out() -> void:
 		_stand(f, code, place - Vector2i(1550, 0))
 	BattleSystem.step_battle(f.repo, f.state, f.battle.id)
 	assert_eq(f.state.battles, [], "a draw")
-	var apart := 2 * ArmyGround.arm_radius(f.repo, "infantry")
+	var apart := 2 * CampSlots.arm_radius(f.repo, "infantry")
 	for pair: Array in [[f.a, f.b], [f.enemy, friend]]:
-		assert_false(Units.within(_at(f, pair[0]), _at(f, pair[1]), apart - 1), "each stands clear of the other")
+		assert_false(MapCoords.within_m(_at(f, pair[0]), _at(f, pair[1]), apart - 1), "each stands clear of the other")
 	for code: String in [f.a, f.b]:
 		var entry: Regiment = Units.record(f.state, code)
 		assert_eq(entry.order, ArmySystem.ORDER_MARCH, "a unit on the march sets out again")
@@ -329,7 +329,7 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 	var towns: Array = f.repo.burgs.keys()
 	towns.sort()
 	for town: String in towns:
-		if SiegeSystem.holder_of(f.repo, f.state, town) != (crown if ours else raiders): continue
+		if MapOwnership.town_holder(f.repo, f.state, town) != (crown if ours else raiders): continue
 		var px := MapCoords.metres_to_pack(f.repo, at)
 		f.repo.burgs[town].at.x = px.x
 		f.repo.burgs[town].at.y = px.y
@@ -434,14 +434,14 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 	assert_true(BattleContacts.join(f.repo, f.state, f.battle.id, f.b, "att"))
 	_last_round(f)
 	var roster := ArmySystem.roster(f.repo, f.state)
-	var place := ArmyGround.NONE   # dry ground with nobody on it
+	var place := CampSlots.NONE   # dry ground with nobody on it
 	for town: String in f.repo.burgs:
-		var at := ArmyGround.town_point_m(f.repo, town) + Vector2i(0, 25000)
-		if [5000, 10000, 15000].all(func(r: int) -> bool: return ArmyGround.is_dry_disc(f.repo, at, r)) \
-				and not roster.keys().any(func(c: String) -> bool: return Units.within(at, Units.at_m(f.repo, f.state, c), 20000)):
+		var at := MapManors.town_point_m(f.repo, town) + Vector2i(0, 25000)
+		if [5000, 10000, 15000].all(func(r: int) -> bool: return CampSlots.is_dry_disc(f.repo, at, r)) \
+				and not roster.keys().any(func(c: String) -> bool: return MapCoords.within_m(at, Units.at_m(f.repo, f.state, c), 20000)):
 			place = at
 			break
-	assert_ne(place, ArmyGround.NONE)
+	assert_ne(place, CampSlots.NONE)
 	f.battle.spot.place_x_m = place.x
 	f.battle.spot.place_y_m = place.y
 	_stand(f, f.enemy, place + Vector2i(2000, 0))

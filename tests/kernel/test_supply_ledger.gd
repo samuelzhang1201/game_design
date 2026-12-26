@@ -137,9 +137,9 @@ func test_sells_to_counts_a_retired_lines_and_a_towns_topups() -> void:
 	# a regiment with no line: its entry's top-ups sell from the town it camps by
 	var held := ""
 	for c in s.regiments.keys():
-		if ArmyGround.camped_by(repo, s, String(c)) != "":
+		if ArmySeats.camped_by(repo, s, String(c)) != "":
 			code = String(c)
-			held = ArmyGround.camped_by(repo, s, String(c))
+			held = ArmySeats.camped_by(repo, s, String(c))
 			break
 	assert_ne(held, "", "a land regiment stands in a town the realm holds")
 	s.supply_lines.erase(code)
@@ -163,13 +163,13 @@ func test_sells_to_skips_a_regiment_in_the_open_with_no_line() -> void:
 	codes.sort()
 	var out := ""
 	for c in codes:
-		if ArmyGround.camped_by(repo, s, String(c)) != "":
+		if ArmySeats.camped_by(repo, s, String(c)) != "":
 			out = String(c)
 			break
 	assert_ne(out, "")
-	var here := ArmyRoute.position_of(repo, s, Units.row(repo, out, s))
+	var here := Units.position_of(repo, s, Units.row(repo, out, s))
 	ArmyRoute.set_march(repo, s, out, here + Vector2(40.0, 0.0))
-	assert_eq(ArmyGround.camped_by(repo, s, out), "", "on the march, in the open")
+	assert_eq(ArmySeats.camped_by(repo, s, out), "", "on the march, in the open")
 	Regiment.edit_of(s, out).provisions.month.m_bought = {fam: 50}
 	assert_eq(_run("sells_to", "house:" + fam), [])
 

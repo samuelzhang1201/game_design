@@ -132,7 +132,7 @@ func __result(state: GameState, event: Dictionary) -> String:
 	var winner := String(event["winner"])
 	if winner == "":
 		return "drawn"
-	return "lost" if event[winner].any(func(c: String) -> bool: return ArmySystem.is_foe(state, c)) else "won"
+	return "lost" if event[winner].any(func(c: String) -> bool: return Units.is_foe(state, c)) else "won"
 
 
 func __over(state: GameState) -> bool:
@@ -156,7 +156,7 @@ func __raise(state: GameState) -> Array:
 	SuiteData.summoned(__repo, state)
 	var home := HostMind.home_m(__repo, state, HostMind.hosts_in(__repo, state, __roles)[0])
 	var towns: Array = TownStores.realm_towns(__repo, state).map(func(town: String) -> Array:
-		return [MarchClearance.dist2(Play.town_m(__repo, town), home), town])
+		return [MapCoords.dist2(Play.town_m(__repo, town), home), town])
 	towns.sort()
 	__muster = Play.town_m(__repo, towns[0][1])
 	var units: Array = state.regiments.keys().filter(func(c: String) -> bool:
@@ -181,12 +181,12 @@ func __strike(state: GameState, army: Array) -> void:
 		return
 	var body: Array = []
 	for first: String in free:
-		var near: Array = free.filter(func(c: String) -> bool: return Units.within(Units.at_m(__repo, state, c), Units.at_m(__repo, state, first), BODY_M))
+		var near: Array = free.filter(func(c: String) -> bool: return MapCoords.within_m(Units.at_m(__repo, state, c), Units.at_m(__repo, state, first), BODY_M))
 		if near.size() > body.size():
 			body = near
 	var foes: Array = Sight.seen_foes(__repo, state).filter(func(f: String) -> bool:
 		return Units.can_fight(__repo, state, f) and not BattleRetreat.homeward(state, f)).map(func(f: String) -> Array:
-			return [MarchClearance.dist2(Units.at_m(__repo, state, f), Units.at_m(__repo, state, body[0])), f])
+			return [MapCoords.dist2(Units.at_m(__repo, state, f), Units.at_m(__repo, state, body[0])), f])
 	foes.sort()
 	if body.size() >= BODY and not foes.is_empty() and foes[0][0] <= REACH_M * REACH_M:
 		for code: String in body:
@@ -194,5 +194,5 @@ func __strike(state: GameState, army: Array) -> void:
 			Regiment.edit_of(state, code).follow_foe = foes[0][1]
 		return
 	for code: String in free:
-		if not Units.within(Units.at_m(__repo, state, code), __muster, BODY_M) and state.regiments[code].order != ArmySystem.ORDER_MARCH:
+		if not MapCoords.within_m(Units.at_m(__repo, state, code), __muster, BODY_M) and state.regiments[code].order != ArmySystem.ORDER_MARCH:
 			ArmyRoute.set_march_m(__repo, state, code, __muster)

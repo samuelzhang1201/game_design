@@ -125,8 +125,8 @@ func test_host_names_ships_separately_from_real_living_crews() -> void:
 	add_child_autofree(host)
 	host.refresh()
 	var found := false
-	for unit: Unit in MapRegiments.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
-		if MapRegiments.regiment_arm(session.kernel.data, unit) != "fleet":
+	for unit: Unit in Units.regiments_of(session.kernel.data, session.kernel.data.resolve_realm("player_realm"), session.kernel.state):
+		if Units.arm_of(session.kernel.data, unit) != "fleet":
 			continue
 		for row in host.regiments_chart().rows:
 			if row.label == MilitaryPanel.short(unit.label):

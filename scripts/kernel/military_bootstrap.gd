@@ -159,13 +159,13 @@ static func _plan(repo: DataRepository, state: GameState) -> Plan:
 		var composition := Roster.composition(total, int(repo.bal("army_noble_start_permille")), int(repo.bal("army_noble_cap_permille")))
 		if not Msg.is_ok(composition.error):
 			return Plan.none(code + ": " + Msg.key_of(composition.error))
-		var person := Commanders.pick(repo, state, unit.kingdom_code, MapRegiments.regiment_arm(repo, unit), assigned)
+		var person := Commanders.pick(repo, state, unit.kingdom_code, Units.arm_of(repo, unit), assigned)
 		if person.is_empty():
 			return Plan.none(Msg.diag("military_bootstrap.no_eligible_unassigned_commander", {"detail": code}))
 		assigned[person] = true
 		plan.appointments[code] = person
 		var family := (state.characters[person] as Character).family_name
-		var nobles := BattleRounds.apportion(weights, composition.nobles())
+		var nobles := MilitaryRoster.apportion(weights, composition.nobles())
 		var officer_placed := false
 		for i: int in origins.places.size():
 			var origin := origins.places[i]
@@ -202,7 +202,7 @@ static func _origins(repo: DataRepository, state: GameState, unit: Unit) -> Orig
 			weights.append(int(people) * roundi(repo.arms[arm].rate_of(field) * RATE_SCALE))
 		if int(weights[0]) + int(weights[1]) == 0:
 			return Origins.unknown(Msg.diag("military_bootstrap.no_supported_population_origin", {"detail": arm + " in " + province}))
-		var shares := BattleRounds.apportion(weights, count * crew)
+		var shares := MilitaryRoster.apportion(weights, count * crew)
 		for i: int in Population.FIELDS.size():
 			if int(shares[i]) <= 0:
 				continue
@@ -311,7 +311,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 		var fit := total - lost
 		var person := ""
 		if fit > 0:
-			person = Commanders.pick(repo, candidate, unit.kingdom_code, MapRegiments.regiment_arm(repo, unit), assigned)
+			person = Commanders.pick(repo, candidate, unit.kingdom_code, Units.arm_of(repo, unit), assigned)
 			if person.is_empty():
 				return Answer.refused(Msg.diag("military_bootstrap.no_eligible_commander_saved_survivors", {"detail": code}))
 			assigned[person] = true
@@ -321,7 +321,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 		for origin in places:
 			remaining.append(origin.count)
 		for status: String in statuses:
-			var allocation := BattleRounds.apportion(remaining, int(statuses[status]))
+			var allocation := MilitaryRoster.apportion(remaining, int(statuses[status]))
 			for i: int in places.size():
 				var count := int(allocation[i])
 				if count > 0:
@@ -333,7 +333,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 			if share < 0 or share > cap or cap <= 0 or cap > 1000:
 				return Answer.refused(Msg.diag("military_bootstrap.invalid_noble_share_saved_survivors"))
 			@warning_ignore("integer_division")
-			var nobles := BattleRounds.apportion(remaining, maxi(1, fit * share / 1000))
+			var nobles := MilitaryRoster.apportion(remaining, maxi(1, fit * share / 1000))
 			var family := (candidate.characters[person] as Character).family_name
 			var placed := false
 			for i: int in places.size():
@@ -440,7 +440,7 @@ static func _migration_integrity_error(repo: DataRepository, state: GameState) -
 				or cohort.stage != "active" or character == null \
 				or not Msg.is_ok(Commanders.candidate_error(repo, state, person)) \
 				or character.kingdom != unit.kingdom_code \
-				or not MapRegiments.regiment_arm(repo, unit) in repo.commissions[person].arms:
+				or not Units.arm_of(repo, unit) in repo.commissions[person].arms:
 			return Msg.diag("military_bootstrap.invalid_saved_commander_appointment", {"detail": code})
 		commanders[person] = true
 	return ""

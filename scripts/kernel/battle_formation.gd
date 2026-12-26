@@ -37,18 +37,18 @@ static func context(repo: DataRepository, state: GameState, battle: Battle, side
 		var terrain := ArmyTerrain.terrain_of(repo, reg, state)
 		if out["terrain"] == "" or (line != null and terrain in line.narrow_terrains):
 			out["terrain"] = terrain
-		out["arms"].append(MapRegiments.regiment_arm(repo, reg))
+		out["arms"].append(Units.arm_of(repo, reg))
 		out["morale"] = mini(int(out["morale"]), entry.morale if entry != null else 0)
 		out["training"] = mini(int(out["training"]), entry.training if entry != null else 0)
 		if ArmySystem.wounded_count(repo, state, code) > 0:
 			out["centre"] = "wounded:" + code
-		if not ArmySystem.is_foe(state, code) and KingSystem.attends(repo, state, battle):
+		if not Units.is_foe(state, code) and KingSystem.attends(repo, state, battle):
 			out["centre"] = "king"
 	var other := "def" if side == "att" else "att"
 	out["flanked"] = BattleEngagement.flanked(repo, state, battle, members)
 	for code: String in battle.side(other).units:
 		var reg := Units.row(repo, code, state)
-		if MapRegiments.regiment_arm(repo, reg) in ["archers", "artillery"]:
+		if Units.arm_of(repo, reg) in ["archers", "artillery"]:
 			out["missiles"] = true
 	return out
 

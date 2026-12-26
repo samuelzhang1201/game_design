@@ -12,14 +12,14 @@ func before_each() -> void:
 	repo = SuiteData.repo()
 	state = SuiteData.summoned(repo, SuiteData.campaign(repo, 42))
 	code = ""
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval and ArmyRoute.base_pace_km(repo, r) > 0:
 			code = r.regiment_code
 			break
 
 
 func _somewhere() -> Vector2:
-	return ArmyRoute.position_of(repo, state, Units.row(repo, code, state)) + Vector2(20, 0)
+	return Units.position_of(repo, state, Units.row(repo, code, state)) + Vector2(20, 0)
 
 
 func test_a_draft_is_planted_in_whole_metres_and_replaces_the_last() -> void:

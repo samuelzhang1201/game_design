@@ -38,7 +38,7 @@ static func refusal(session: Session, drafting: bool, action_code: String, code:
 		return paused_reason(session)
 	var req := ActionRequest.make(action_code, params.merged({"regiment": code}, true))
 	if action_code == "ARMY_MARCH":
-		var here := ArmyRoute.position_of(session.kernel.data, session.kernel.state,
+		var here := Units.position_of(session.kernel.data, session.kernel.state,
 			Units.row(session.kernel.data, code, session.kernel.state))
 		req.params["x"] = here.x
 		req.params["y"] = here.y   # where it stands: "already there" is no reason against a march

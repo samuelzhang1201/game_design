@@ -88,9 +88,9 @@ static func build(report: TickReport, state: GameState, data: DataRepository) ->
 		if id == "":
 			continue
 		# a concern that carries a date (treasury_months) names it as {day}
-		var vars := {"value": MapRegiments.grouped(int(c["value"]))}
+		var vars := {"value": Msg.grouped(int(c["value"]))}
 		if c.has("line"):   # one past a line names it as {line}
-			vars["line"] = MapRegiments.grouped(int(c["line"]))
+			vars["line"] = Msg.grouped(int(c["line"]))
 		if c.has("day"):
 			vars["day"] = c["day"]
 		if c.has("faction"):   # and one about a faction names it as {faction}

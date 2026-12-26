@@ -60,14 +60,14 @@ static func __open(repo: DataRepository, place: Vector2i, axis: Vector2, gap_m: 
 ## Where two sides that meet draw up: `{place, axis_deg, files}`. The middle between them, straight
 ## across the way from one to the other, unless another place or a turned line has more open files.
 static func ground(repo: DataRepository, att_at: Vector2i, def_at: Vector2i, gap_m: int) -> Dictionary:
-	var straight := WarFront.facing_deg(Vector2(att_at - def_at)) if att_at != def_at else 0
+	var straight := MapCoords.facing_deg(Vector2(att_at - def_at)) if att_at != def_at else 0
 	var middle := Vector2i((Vector2(att_at + def_at) / 2.0).round())
 	var best := {}
 	var most := -1
 	for place: Vector2i in [middle, def_at, att_at]:
 		for turn: int in TURNS_DEG:
 			var deg := posmod(straight + turn, 360)
-			var open := __open(repo, place, WarFront.facing_vector(deg), gap_m)
+			var open := __open(repo, place, MapCoords.facing_vector(deg), gap_m)
 			if open.size() > most:
 				most = open.size()
 				best = {"place": place, "axis_deg": deg, "files": open}
@@ -80,7 +80,7 @@ static func ground(repo: DataRepository, att_at: Vector2i, def_at: Vector2i, gap
 
 ## Whether two blocks with these centres stand in contact.
 static func touch(repo: DataRepository, a: Vector2i, b: Vector2i) -> bool:
-	return Units.within(a, b, cell_m(repo) + int(repo.bal("battle_group_contact_m")))
+	return MapCoords.within_m(a, b, cell_m(repo) + int(repo.bal("battle_group_contact_m")))
 
 
 ## Where a block at `from` stands after a straight step of at most `budget` metres toward `to`.

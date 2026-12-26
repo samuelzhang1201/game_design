@@ -156,7 +156,7 @@ static func trade_flows(repo: DataRepository) -> Dictionary:
 static func _node_of(repo: DataRepository, g: RoadGraph, town: String, reach: float, memo: Dictionary) -> int:
 	if memo.has(town):
 		return int(memo[town])
-	var at := ArmyGround.town_point_m(repo, town)
+	var at := MapManors.town_point_m(repo, town)
 	var node := g.nearest(at)
 	if node >= 0 and Vector2(at).distance_to(Vector2(g.nodes[node])) > reach:
 		node = -1

@@ -33,7 +33,7 @@ func before_each() -> void:
 	codes.sort()
 	for c in codes:
 		var reg := Units.row(repo, String(c))
-		if not reg.is_naval and ArmyGround.seated_in(repo, s, String(c)) == "" \
+		if not reg.is_naval and ArmySeats.seated_in(repo, s, String(c)) == "" \
 				and ArmyStores.supply_use(repo, reg, s) >= Calendar.DAYS_PER_TICK:
 			code = String(c)
 			break
@@ -151,7 +151,7 @@ func test_the_home_town_refill_is_not_touched() -> void:
 		var held := SupplyLines.home_town(repo, s, String(c))
 		if held == "" or Units.is_naval(repo, String(c)):
 			continue
-		var at := ArmyRoute.position_of(repo, s, Units.row(repo, String(c), s))
+		var at := Units.position_of(repo, s, Units.row(repo, String(c), s))
 		var ahead := ""
 		var towns: Array = TownStores.realm_towns(repo, s)
 		towns.sort()

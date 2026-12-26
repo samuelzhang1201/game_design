@@ -19,7 +19,7 @@ static func on_map(repo: DataRepository, target: MapTarget, state: GameState = n
 			if repo.burgs.has(target.code):
 				target.placed(repo.burgs[target.code].at)
 		MapTarget.Kind.REGIMENT:
-			target.placed(ArmyRoute.position_of(repo, state, Units.row(repo, target.code, state)))
+			target.placed(Units.position_of(repo, state, Units.row(repo, target.code, state)))
 	return target
 
 

@@ -79,7 +79,7 @@ static func combat_action(repo: DataRepository, state: GameState, battle: Battle
 			or Units.record(state, unit).tie.captured:
 		result.reason = Msg.make("battle.reason.task_barred")
 		return result
-	if request.source == "player" and (ArmySystem.is_foe(state, unit) \
+	if request.source == "player" and (Units.is_foe(state, unit) \
 			or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm")):
 		result.reason = Msg.make("battle.reason.task_not_ours")
 		return result
@@ -119,7 +119,7 @@ static func _interceptors(repo: DataRepository, state: GameState, battle: Battle
 	var near: Array = [BattleLines.opposite(battle, unit)]
 	if Battle.canonical(state, request.battle_id) != battle.id:
 		near = battle.side("def" if side == "att" else "att").units.filter(func(enemy: String) -> bool:
-			return Units.within(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy), int(repo.bal("battle_contact_km") * 1000)))
+			return MapCoords.within_m(Units.at_m(repo, state, unit), Units.at_m(repo, state, enemy), int(repo.bal("battle_contact_km") * 1000)))
 	var out := near.filter(func(enemy: String) -> bool:
 		return enemy != "" and enemy != target and BattleEngagement.stands(repo, state, battle, enemy))
 	out.sort()
@@ -227,7 +227,7 @@ static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.R
 	if not Units.can_fight(repo, state, unit) or entry.tie.captured:
 		return Msg.make("order.refused.unit_task_unit_cannot_fight")
 	if request.task == "cancel":
-		if request.source != "player" or not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
+		if request.source != "player" or not state.regiments.has(unit) or Units.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm"):
 			return Msg.make("order.refused.unit_task_cancel_not_crown")
 		if request.formation != "" or request.target_unit != "" or request.issuer != "" \
@@ -250,7 +250,7 @@ static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.R
 			return Msg.make("order.refused.unit_task_unknown_region_province", {"code": code})
 	var source := request.source
 	if source == "player":
-		if not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
+		if not state.regiments.has(unit) or Units.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm"):
 			return Msg.make("order.refused.unit_task_not_crowns_unit")
 	elif source == "general":
@@ -501,7 +501,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 	var codes: Array = state.unit_tasks.keys()
 	codes.sort()
 	for unit: String in codes:
-		if not _tracks(repo, current(state, unit)) or not state.regiments.has(unit) or ArmySystem.is_foe(state, unit) \
+		if not _tracks(repo, current(state, unit)) or not state.regiments.has(unit) or Units.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm") \
 				or BattleSystem.battle_of(state, unit) != null:
 			continue
@@ -577,7 +577,7 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 	if entry.facing_deg < 0 and battle == null and previous != null:
 		var observed := there - previous.at()
 		if observed != Vector2i.ZERO:
-			facing = WarFront.facing_deg(Vector2(observed))
+			facing = MapCoords.facing_deg(Vector2(observed))
 	@warning_ignore("integer_division")
 	var half := BattleCells.cell_m(repo) / 2
 	task.flank.sight(UnitTask.Foe.new(there, maxi(facing, 0), half))
@@ -587,7 +587,7 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 ## unreachable straight-line fallback and shortcuts through the known enemy.
 static func flank_route(repo: DataRepository, here: Vector2i, known: UnitTask.Foe) -> Array:
 	var centre := known.at()
-	var face := WarFront.facing_vector(known.facing_deg)
+	var face := MapCoords.facing_vector(known.facing_deg)
 	var across := Vector2(-face.y, face.x)
 	var radius := known.radius_m + known.own_radius_m + int(repo.bal("battle_group_contact_m"))
 	var forward := Vector2(here - centre).dot(face)

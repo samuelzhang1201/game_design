@@ -20,7 +20,7 @@ func _fixture() -> Dictionary:
 	codes.sort()
 	var a := ""
 	for code: String in codes:
-		if MapRegiments.regiment_arm(repo, Units.row(repo, code, state)) == "infantry":
+		if Units.arm_of(repo, Units.row(repo, code, state)) == "infantry":
 			a = code
 			break
 	assert_ne(a, "")

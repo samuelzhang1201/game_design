@@ -67,7 +67,7 @@ static func burg_card(repo: DataRepository, state: GameState, code: String) -> F
 	card.say("type", __town_word("map.town_type.", b.type))
 	card.say("culture", culture.label if culture != null else b.culture_code)
 	if card.is_full():
-		card.say("population", MapRegiments.grouped(b.population))
+		card.say("population", Msg.grouped(b.population))
 		card.production = production_of(repo, [code])
 		card.wealth = b.product
 		card.treasury = b.treasury
@@ -105,8 +105,8 @@ static func __say_stores(card: FactCard.Land, repo: DataRepository, state: GameS
 	for p in TownStock.POOLS:
 		if stock.held(p) > 0:
 			owners.append(Msg.make("card.store." + p))
-			parts.append(Msg.make("card.store.part", {"whose": Msg.make("card.store." + p), "amount": MapRegiments.grouped(stock.held(p))}))
-	var whole := MapRegiments.grouped(stock.total())
+			parts.append(Msg.make("card.store.part", {"whose": Msg.make("card.store." + p), "amount": Msg.grouped(stock.held(p))}))
+	var whole := Msg.grouped(stock.total())
 	card.say("in_store", Msg.make("card.store.whole", {"amount": whole}) if owners.is_empty() \
 		else (Msg.make("card.store.whole_one", {"amount": whole, "whose": owners[0]}) if owners.size() == 1
 			else Msg.make("card.store.whole_parts", {"amount": whole, "items": parts})))
@@ -169,11 +169,11 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	card.say("controlled_by", _holder(state, controller), house_page(repo, state, controller))
 	card.say("stance", Intel.stance_word(Intel.stance_of(repo, state, owner)), RealmCards.page_of(repo, state, owner))
 	if urban != null and rural != null:
-		card.say("population", Msg.make("card.population_towns", {"people": MapRegiments.grouped(int(urban) + int(rural)), "in_towns": MapRegiments.grouped(int(urban))}))
+		card.say("population", Msg.make("card.population_towns", {"people": Msg.grouped(int(urban) + int(rural)), "in_towns": Msg.grouped(int(urban))}))
 	else:
 		card.say("population", str(prov.population))
 	var scale := float(repo.map_info.get("distance_scale", "1"))
-	card.say("area", "%s %s²" % [MapRegiments.grouped(roundi(float(prov.area) * scale * scale)),
+	card.say("area", "%s %s²" % [Msg.grouped(roundi(float(prov.area) * scale * scale)),
 		String(repo.map_info.get("distance_unit", "px"))])
 	var biome: Biome = repo.biomes.get(prov.biome_id)
 	if biome != null:
@@ -648,9 +648,9 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		else Msg.make("card.purse.report", {"figure": known.fact.told(),
 			"change_signed": month.change, "date": Calendar.date_of_day(known.letter.day),
 			"column": known.letter.column}))
-	card.say("dues_month", Msg.make("card.gold", {"gold": MapRegiments.grouped(month.dues)}))
-	card.say("owes_you", Msg.make("card.gold", {"gold": MapRegiments.grouped(book.unpaid)}))
-	card.say("you_owe", Msg.make("card.gold", {"gold": MapRegiments.grouped(CrownLoans.owed_to(state, family))}))
+	card.say("dues_month", Msg.make("card.gold", {"gold": Msg.grouped(month.dues)}))
+	card.say("owes_you", Msg.make("card.gold", {"gold": Msg.grouped(book.unpaid)}))
+	card.say("you_owe", Msg.make("card.gold", {"gold": Msg.grouped(CrownLoans.owed_to(state, family))}))
 	var loan := RealmCards.oldest_loan(state, family)
 	if loan != null:
 		card.say("due", Msg.make("card.loan_due", {"date": Calendar.date(loan.due_tick)}))
@@ -729,7 +729,7 @@ static func __say_men(card: FactCard, repo: DataRepository, state: GameState, fa
 		var service := state.regiments[code].house_service
 		var left := service.free_days if service.free_days >= 0 else int(repo.bal("house_free_days"))
 		free = left if free < 0 else mini(free, left)
-	card.say("men", Msg.make("card.men", {"men": MapRegiments.grouped(men), "n": own.size()}))
+	card.say("men", Msg.make("card.men", {"men": Msg.grouped(men), "n": own.size()}))
 	card.say("serving", Msg.make("card.serving", {"n": HouseLevies.serving(repo, state, family).size()}))
 	card.say("free_days", Msg.make("card.free_days", {"n": free}) if free >= 0 else Msg.make("card.none"))
 

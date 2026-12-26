@@ -366,7 +366,7 @@ func __shut(places: Dictionary) -> Array[Vector2i]:
 		for y in range(low.y, high.y + 1):
 			for x in range(low.x, high.x + 1):
 				var c := Vector2i(x, y)
-				if not is_closed(c) and Units.within(centre_m(c), place, reach):
+				if not is_closed(c) and MapCoords.within_m(centre_m(c), place, reach):
 					closed[y * cols + x] = 1
 					_astar.set_point_solid(c)
 					out.append(c)

@@ -150,7 +150,7 @@ static func clump(first: int, centres: Array, ds: Array, limit_m := 1 << 30) -> 
 	while grew:
 		grew = false
 		for i in centres.size():
-			if members.has(i) or dist2(centres[i], centres[first]) > cap2:
+			if members.has(i) or MapCoords.dist2(centres[i], centres[first]) > cap2:
 				continue
 			for m: int in members:
 				var reach := r8(int(ds[i])) + r8(int(ds[m]))
@@ -162,12 +162,6 @@ static func clump(first: int, centres: Array, ds: Array, limit_m := 1 << 30) -> 
 	var out := members.keys()
 	out.sort()
 	return out
-
-
-## Squared distance in whole numbers.
-static func dist2(a: Vector2i, b: Vector2i) -> int:
-	var d := a - b
-	return d.x * d.x + d.y * d.y
 
 
 ## Where the segment a->b first comes within D + 1 of `q`: the smaller root of
@@ -186,7 +180,7 @@ static func halt_point(a: Vector2i, b: Vector2i, q: Vector2i, pair: int) -> Vect
 	var along := t * span_m
 	var p := Vector2i(int(round(float(a.x) + way.x * along)), int(round(float(a.y) + way.y * along)))
 	var back := 0.0
-	while dist2(p, q) < c * c and along - back > 0.0:
+	while MapCoords.dist2(p, q) < c * c and along - back > 0.0:
 		back += 1.0
 		var s := maxf(along - back, 0.0)
 		p = Vector2i(int(round(float(a.x) + way.x * s)), int(round(float(a.y) + way.y * s)))
@@ -198,7 +192,7 @@ static func halt_point(a: Vector2i, b: Vector2i, q: Vector2i, pair: int) -> Vect
 ## the leg closes on the centre (it is stopped on the spot), -1.0 when it only
 ## walks away from it.
 static func _entry_t(a: Vector2i, b: Vector2i, q: Vector2i, c: int) -> float:
-	if dist2(a, q) < c * c:
+	if MapCoords.dist2(a, q) < c * c:
 		return 0.0 if (b.x - a.x) * (q.x - a.x) + (b.y - a.y) * (q.y - a.y) > 0 else -1.0
 	# 64-bit scalars (a Vector2 is 32-bit and loses the tangent)
 	var dx := float(b.x - a.x)
@@ -447,7 +441,7 @@ static func clearance(repo: DataRepository, state: GameState, code: String, entr
 	var halt := Verdict.new(Verdict.Kind.HALT, blocker)
 	halt.at = hit.at
 	halt.leg = hit.leg
-	if (ground.enemies(code, blocker) and not withdrawing) or dist2(dest, near[bi].at) < dm * dm:
+	if (ground.enemies(code, blocker) and not withdrawing) or MapCoords.dist2(dest, near[bi].at) < dm * dm:
 		return halt
 	# go round: the units not at war with it whose octagons touch the first's, and each other's
 	var friends: Array[MarchGround.Holder] = []

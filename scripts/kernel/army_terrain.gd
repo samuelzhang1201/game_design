@@ -13,7 +13,7 @@ extends RefCounted
 static func terrain_of(repo: DataRepository, reg: Unit, state: GameState = null) -> String:
 	if reg.is_naval:
 		return "sea"
-	return terrain_at(repo, ArmyRoute.position_of(repo, state, reg))
+	return terrain_at(repo, Units.position_of(repo, state, reg))
 
 ## The land's terrain at a pack point, as terrain_of reads it for a regiment
 ## standing there: plains off every land cell.
@@ -89,7 +89,7 @@ static func town_at(repo: DataRepository, at: Vector2) -> String:
 static func town_of(repo: DataRepository, reg: Unit, state: GameState = null) -> String:
 	if reg.is_naval:
 		return ""
-	return town_at(repo, ArmyRoute.position_of(repo, state, reg))
+	return town_at(repo, Units.position_of(repo, state, reg))
 
 ## town_of, but only a town the regiment's own kingdom holds (its province's
 ## owner, MapOwnership.owner_of): a column in a foreign town is in the field.
@@ -102,9 +102,9 @@ static func held_town_of(repo: DataRepository, reg: Unit, state: GameState = nul
 	return town
 
 ## The works a unit fights from: "citadel", "walls" or "town" for the best the
-## town whose SEAT it holds has (ArmyGround.seated_in, Burg.works), "" in the field and in a camp round a town.
+## town whose SEAT it holds has (ArmySeats.seated_in, Burg.works), "" in the field and in a camp round a town.
 static func works_of(repo: DataRepository, reg: Unit, state: GameState = null) -> String:
-	var town := ArmyGround.seated_in(repo, state, reg.regiment_code)
+	var town := ArmySeats.seated_in(repo, state, reg.regiment_code)
 	return repo.burgs[town].works() if town != "" else ""
 
 ## An arm's modifier on a terrain, per mille (1000 when the table has no
@@ -131,7 +131,7 @@ static func terrain_label(repo: DataRepository, reg: Unit, state: GameState = nu
 	var works := works_of(repo, reg, state)
 	if works == "":
 		return text
-	var seat := ArmyGround.seated_in(repo, state, reg.regiment_code)
+	var seat := ArmySeats.seated_in(repo, state, reg.regiment_code)
 	match works:
 		"citadel":
 			return Msg.make("army.ground.citadel", {"terrain": text, "town": seat})
@@ -155,7 +155,7 @@ static func province_of(repo: DataRepository, state: GameState, reg: Unit) -> St
 static func _cell_of(repo: DataRepository, reg: Unit, state: GameState = null) -> int:
 	if reg.is_naval:
 		return -1
-	return MapEconomy.cell_at(repo, ArmyRoute.position_of(repo, state, reg))
+	return MapEconomy.cell_at(repo, Units.position_of(repo, state, reg))
 
 ## Whole metres the regiment stands at; 0 for a fleet or off the land.
 static func elevation_of(repo: DataRepository, reg: Unit, state: GameState = null) -> int:
@@ -255,7 +255,7 @@ static func ground_permille(repo: DataRepository, reg: Unit, at: Vector2, state:
 ## The ground a regiment's pace reads now and the share of its base pace it goes at
 ## there (the card and the folio), a message: "On a road: 125%", "Forest: 75%".
 static func ground_word(repo: DataRepository, state: GameState, reg: Unit) -> Dictionary:
-	var at := ArmyRoute.position_of(repo, state, reg)
+	var at := Units.position_of(repo, state, reg)
 	var road := road_at(repo, at)
 	var what := word(terrain_at(repo, at))
 	match road:

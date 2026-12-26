@@ -154,7 +154,7 @@ func _places_signature() -> String:
 	var repo := session.kernel.data
 	var realm := repo.resolve_realm("player_realm")
 	var land := 0
-	for r: Unit in MapRegiments.regiments_of(repo, realm, session.kernel.state):
+	for r: Unit in Units.regiments_of(repo, realm, session.kernel.state):
 		if not r.is_naval:
 			land += 1
 	return "%d|%d" % [MapOwnership.provinces_of(repo, session.kernel.state, realm).size(), land]

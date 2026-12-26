@@ -141,7 +141,7 @@ func __standing(observations: Dictionary) -> Array[Map3DSymbolPoint]:
 		var realm := reg.kingdom_code
 		if not hues.has(realm): hues[realm] = symbols.hue_of(ctx.repo, realm)
 		var point := symbols.point_of(ctx.repo, reg, Vector2.ZERO, hues[realm])
-		point.world = ctx.ground_of_pack(ArmyRoute.position_of(ctx.repo, src.game.state(), reg))
+		point.world = ctx.ground_of_pack(Units.position_of(ctx.repo, src.game.state(), reg))
 		out.append(point)
 	for ghost: Dictionary in observations["ghosts"]:
 		var point := symbols.ghost_of(Sighting.GHOST_CODE + String(ghost["key"]), Vector2.ZERO)
@@ -200,7 +200,7 @@ func _cut() -> Array:
 	for r: Unit in src.game.regiments():
 		if src.units.has_piece(r.regiment_code):
 			continue  # the piece is the unit: nothing over it
-		var ground := ctx.pack_ground(ArmyRoute.position_of(repo, src.game.state(), r))
+		var ground := ctx.pack_ground(Units.position_of(repo, src.game.state(), r))
 		if camera.is_position_behind(ground):
 			continue
 		var sp := camera.unproject_position(ground) / s
@@ -342,7 +342,7 @@ func _draw_routes(regiments: Array[Unit]) -> void:
 		if route.is_empty():
 			continue
 		kept[code] = _road_on_screen(code, route)
-		var pts := draped(shown.get(code, ctx.to_world(ArmyRoute.position_of(repo, st, r))), ctx.to_world(route[0]))
+		var pts := draped(shown.get(code, ctx.to_world(Units.position_of(repo, st, r))), ctx.to_world(route[0]))
 		var rest: PackedVector2Array = kept[code][1]
 		pts.append_array(rest if pts.is_empty() else rest.slice(1))
 		if pts.size() < 2:

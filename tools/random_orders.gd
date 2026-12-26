@@ -39,7 +39,7 @@ func look_round(state: GameState) -> void:
 		return MapManors.is_manor(repo, c) and MapManors.is_crowns(repo, state, c))
 	towns = repo.burgs.keys().filter(func(t: String) -> bool:
 		return MapOwnership.owner_of(repo, state, repo.burgs[t].province_code) == realm \
-			and ArmyGround.holds(repo, state, realm, t))
+			and ArmySeats.holds(repo, state, realm, t))
 
 
 ## An order, mostly one `actions` accepts in `state`.

@@ -25,7 +25,7 @@ extends RefCounted
 ## it: its attacker besieges with the hosts' stationed columns and the
 ## record's own `units` (a crown besieger), its defender holds the town with
 ## defenders_of. A town taken is OCCUPIED (GameState.occupations[town],
-## either side's); its holder (holder_of) is the occupier until it is freed.
+## either side's); its holder (MapOwnership.town_holder) is the occupier until it is freed.
 
 ## The prefix of a crown besieger's events (siege_ours_begin, _day, _repulsed,
 ## _taken, _lifted, _liberated).
@@ -105,27 +105,19 @@ static func occupier_of(state: GameState, cell: int) -> String:
 
 
 ## True while the player's realm holds the target: a town's holder
-## (holder_of: its occupier while occupied, else its province's
+## (MapOwnership.town_holder: its occupier while occupied, else its province's
 ## owner), a manor's province as it stands now (MapManors.province_of) — and no
 ## one OCCUPIES that manor (occupier_of: a town taken by a siege
 ## and its manors around it are no target while the occupier holds them).
 static func target_held(repo: DataRepository, state: GameState, kind: String, id: String) -> bool:
 	var player := repo.resolve_realm("player_realm")
 	if kind == HostMind.KIND_TOWN:
-		return repo.burgs.has(id) and holder_of(repo, state, id) == player
+		return repo.burgs.has(id) and MapOwnership.town_holder(repo, state, id) == player
 	var cell := int(id)
 	if not repo.manors.has(cell):
 		return false
 	return MapOwnership.owner_of(repo, state, MapManors.province_of(repo, cell, state)) == player \
 		and occupier_of(state, cell) == ""
-
-
-## The kingdom holding `town` now: its occupier (GameState.occupations), else
-## its province's owner; "" for no such town.
-static func holder_of(repo: DataRepository, state: GameState, town: String) -> String:
-	if state != null and state.occupations.has(town):
-		return state.occupations[town].occupier
-	return MapOwnership.owner_of(repo, state, repo.burgs[town].province_code) if repo.burgs.has(town) else ""
 
 
 ## The occupation the host `host` took (GameState.occupations, its `host`), null
@@ -142,7 +134,7 @@ static func occupation_of_host(state: GameState, host: String) -> Occupation:
 ## a woken unit at its post, TownMilitia.at_post, its camp's too) with fit men,
 ## in code order — a town's militia and woken units (TownMilitia) among them.
 static func defenders_of(repo: DataRepository, state: GameState, town: String) -> Array:
-	var holder := holder_of(repo, state, town)
+	var holder := MapOwnership.town_holder(repo, state, town)
 	if holder == repo.resolve_realm("player_realm"):
 		return ArmyGround.garrison_of(repo, state, town)
 	var out: Array = []
@@ -228,8 +220,8 @@ static func at_town(repo: DataRepository, state: GameState, code: String, town: 
 		return false
 	var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 	var reach := maxi(int(round(repo.bal("battle_contact_km") * 1000.0)),
-		int(round(ArmyGround.town_reach_m(repo, town))))
-	if ArmyGround.clearance_on(repo):
+		int(round(CampSlots.town_reach_m(repo, town))))
+	if CampSlots.clearance_on(repo):
 		reach = maxi(reach, int(repo.bal("army_spread_reach_m")))
 	var m := Units.at_m(repo, state, code)
 	var dx := m.x - at.x
@@ -319,7 +311,7 @@ static func defend_power(repo: DataRepository, state: GameState, town: String) -
 ## no garrison does not. A town the crown does not hold starves when its
 ## record's stores (SiegeBlockade) are spent and defenders stand in it.
 static func starving(repo: DataRepository, state: GameState, town: String) -> bool:
-	if holder_of(repo, state, town) != repo.resolve_realm("player_realm"):
+	if MapOwnership.town_holder(repo, state, town) != repo.resolve_realm("player_realm"):
 		var rec := Siege.at_town(state, town)
 		return rec != null and rec.has_blockade() and rec.stores <= 0 and not defenders_of(repo, state, town).is_empty()
 	if TownStores.stock_of(state, town).total() > 0:
@@ -635,7 +627,7 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 	var units: Array = rec.units.duplicate() if crown else []
 	var today := state.absolute_day()
 	if crown:
-		if holder_of(repo, state, town) != rec.defender:
+		if MapOwnership.town_holder(repo, state, town) != rec.defender:
 			_crown_lifted(repo, state, id, "lost", events)
 			return []
 	elif mind.target_kind != HostMind.KIND_TOWN \

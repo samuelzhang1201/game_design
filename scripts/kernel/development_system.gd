@@ -394,7 +394,7 @@ static func unlocked(repo: DataRepository, state: GameState, realm: String) -> A
 ## The cavalry heads of the player realm's regiments.
 static func cavalry_heads(repo: DataRepository, state: GameState) -> int:
 	var heads := 0
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		heads += reg.cavalry
 	return heads
 

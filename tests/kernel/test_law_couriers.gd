@@ -30,7 +30,7 @@ func _ride_all() -> Array:
 
 func _land_units() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm, s):
+	for r: Unit in Units.regiments_of(repo, realm, s):
 		if not r.is_naval:
 			out.append(r.regiment_code)
 	return out
@@ -51,7 +51,7 @@ func _march_one() -> String:
 		var reg := Units.row(repo, code, s)
 		if ArmyRoute.base_pace_km(repo, reg) <= 0:
 			continue
-		var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
+		var home: Vector2 = Units.position_of(repo, s, reg)
 		for i in range(20, 200, 5):
 			var probe := home + Vector2(float(i), 0.0)
 			if MapEconomy.cell_at(repo, probe) >= 0:
@@ -100,7 +100,7 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 	var towns := {}
 	var field: Array = []
 	for code: String in _land_units():
-		var town := ArmyGround.camped_by(repo, s, code)
+		var town := ArmySeats.camped_by(repo, s, code)
 		if town != "":
 			towns[town] = true
 		else:
@@ -128,7 +128,7 @@ func test_a_camp_law_sends_one_per_camp_and_one_per_field_unit() -> void:
 
 func test_fleets_get_no_courier() -> void:
 	var fleets: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, realm, s):
+	for r: Unit in Units.regiments_of(repo, realm, s):
 		if r.is_naval:
 			fleets.append(r.regiment_code)
 	assert_gt(fleets.size(), 0, "the realm has a fleet in its roster, or this test proves nothing")

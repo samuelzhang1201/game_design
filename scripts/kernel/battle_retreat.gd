@@ -60,7 +60,7 @@ static func may_withdraw(state: GameState, code: String) -> bool:
 static func separated(repo: DataRepository, state: GameState, code: String, enemies: Array) -> bool:
 	var reach := int(repo.bal("battle_contact_km") * 1000)
 	return not enemies.any(func(enemy: String) -> bool:
-		return Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, enemy), reach))
+		return MapCoords.within_m(Units.at_m(repo, state, code), Units.at_m(repo, state, enemy), reach))
 
 
 static func start_retreat(repo: DataRepository, state: GameState, code: String, battle: Battle) -> bool:
@@ -124,7 +124,7 @@ static func at_refuge(repo: DataRepository, state: GameState, code: String) -> b
 	var before := entry.march.halted_by
 	if before != "":
 		var ahead := Units.record(state, before)
-		return (ArmySystem.is_foe(state, before) == ArmySystem.is_foe(state, code) \
+		return (Units.is_foe(state, before) == Units.is_foe(state, code) \
 				or ArmySystem.realm_of(repo, before, state) == ArmySystem.realm_of(repo, code, state)) \
 			and (ahead == null or (ahead.order != ArmySystem.ORDER_MARCH and not ahead.tie.battle_retreat))
 	return entry.x_m == entry.dest_x_m and entry.y_m == entry.dest_y_m
@@ -195,13 +195,13 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: B
 	for town: String in repo.burgs:
 		if MapOwnership.owner_of(repo, state, repo.burgs[town].province_code) != kingdom:
 			continue
-		var m := ArmyGround.town_point_m(repo, town)
-		if Units.within(place, m, reach):
+		var m := MapManors.town_point_m(repo, town)
+		if MapCoords.within_m(place, m, reach):
 			continue
 		var side := BattleRules.side_of(b, code)
 		if side != "":
 			var other := "def" if side == "att" else "att"
-			if (b.side(other).units as Array).any(func(enemy: String) -> bool: return Units.within(m, Units.at_m(repo, state, enemy), reach)):
+			if (b.side(other).units as Array).any(func(enemy: String) -> bool: return MapCoords.within_m(m, Units.at_m(repo, state, enemy), reach)):
 				continue
 		var dx := int(m.x) - int(here.x)
 		var dy := int(m.y) - int(here.y)
@@ -229,7 +229,7 @@ static func fall_back(repo: DataRepository, state: GameState, code: String, b: B
 	CampSystem.ensure_legacy(repo, state, code)
 	CampSystem.request_departure(state, code, state.absolute_day(), true)
 	ArmyRoute.aim_entry(repo, Regiment.edit_of(state, code), best_m, ArmyRoute.is_naval(repo, state, code), BattleWayRound.waypoints(repo, state, b, code, best_m))
-	if not ArmySystem.is_foe(state, code) and CampSystem.can_march(state, code, state.absolute_day()):
+	if not Units.is_foe(state, code) and CampSystem.can_march(state, code, state.absolute_day()):
 		# a unit of the crown's leaves its camp and, holding a seat, empties it
 		ArmyGround.leave(repo, state, code)
 	return true

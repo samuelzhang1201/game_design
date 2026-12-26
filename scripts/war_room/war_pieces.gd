@@ -2,7 +2,7 @@ class_name WarPieces
 extends Node3D
 ## The crown's units on the table, one
 ## piece a unit, never merged: a land unit is ONE solid wooden piece of its art
-## key (MapRegiments.army_piece: its chief arm, the household (the roster's
+## key (Units.piece_of: its chief arm, the household (the roster's
 ## `is_royal`) the royal piece, artillery the trebuchet —
 ## GameArt.WAR_PIECES), its round plinth war_piece_plinth_mm across with the
 ## lacquer in the realm's colour, the whole piece turned to its heading; a
@@ -249,7 +249,7 @@ func _spread(state: GameState, entries: Array) -> Dictionary:
 		var reg := Units.row(_repo, code, state)
 		rows.append({"code": code, "half": half, "at": at,
 			"royal": reg.is_royal,
-			"men": MapRegiments.regiment_personnel(_repo, reg)})
+			"men": ArmySystem.headcount(_repo, reg)})
 	rows.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		if bool(a["royal"]) != bool(b["royal"]):
 			return bool(a["royal"])
@@ -292,7 +292,7 @@ func _half(state: GameState, code: String, naval: bool) -> Vector2:
 ## The wooden piece a regiment stands as (GameArt.WAR_PIECES by its art key),
 ## or "" — a fleet, or an arm with no piece yet — for the base and figures.
 func _wood_scene(state: GameState, code: String) -> String:
-	var path := GameArt.path(GameArt.WAR_PIECES, MapRegiments.army_piece(_repo, Units.row(_repo, code, state)))
+	var path := GameArt.path(GameArt.WAR_PIECES, Units.piece_of(_repo, Units.row(_repo, code, state)))
 	return path if path != "" and ResourceLoader.exists(path) else ""
 
 
@@ -340,7 +340,7 @@ func _face(state: GameState, node: Node3D, code: String, heading: Vector2) -> vo
 		figures = node.get_node_or_null("Figures") as Node3D
 	if figures == null:
 		return
-	var art: FigureArt = _repo.figure_art(MapRegiments.army_piece(_repo, Units.row(_repo, code, state)))
+	var art: FigureArt = _repo.figure_art(Units.piece_of(_repo, Units.row(_repo, code, state)))
 	var at := Vector2(node.position.x, node.position.z)
 	figures.rotation.y = Map3DUnits.yaw_for(heading, at + Vector2(0.0, 1.0), at, art.stand_deg)
 
@@ -444,7 +444,7 @@ func _fill_wood(reg: Unit, path: String, into: Node3D) -> float:
 
 
 func _fill_figures(state: GameState, code: String, reg: Unit, into: Node3D) -> void:
-	var arm := MapRegiments.regiment_arm(_repo, reg)
+	var arm := Units.arm_of(_repo, reg)
 	var art: FigureArt = _repo.figure_art(arm)
 	var model := GameArt.path(GameArt.ARMY_MODELS, arm)
 	if model == "" or not ResourceLoader.exists(model):

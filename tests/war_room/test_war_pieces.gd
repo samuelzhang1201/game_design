@@ -121,7 +121,7 @@ func test_two_units_within_a_plinth_stand_apart() -> void:
 	var spot := rect.get_center()
 	_move_to(String(codes[0]), spot)
 	_move_to(String(codes[1]), spot + Vector2(plinth_px * 0.3, plinth_px * 0.2))
-	var engine := ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[1]), state))
+	var engine := Units.position_of(repo, state, Units.row(repo, String(codes[1]), state))
 	view.lay_sheet(_home_sheet())
 	await wait_process_frames(2)
 	var pieces: WarPieces = view.get_node("%Pieces")
@@ -131,7 +131,7 @@ func test_two_units_within_a_plinth_stand_apart() -> void:
 	view.refresh()
 	pieces.settle()
 	_assert_apart(pieces)
-	assert_eq(ArmyRoute.position_of(repo, state, Units.row(repo, String(codes[1]), state)), engine,
+	assert_eq(Units.position_of(repo, state, Units.row(repo, String(codes[1]), state)), engine,
 		"the spread is the table's only")
 
 
@@ -145,7 +145,7 @@ func test_a_land_piece_is_its_arms_wooden_piece_with_its_tag() -> void:
 			continue
 		var code := String(p["code"])
 		var node := pieces.piece(code)
-		var key := MapRegiments.army_piece(repo, Units.row(repo, code))
+		var key := Units.piece_of(repo, Units.row(repo, code))
 		var piece := node.get_node("Piece") as Node3D
 		assert_eq(piece.scene_file_path, GameArt.path(GameArt.WAR_PIECES, key), "%s stands as its %s piece" % [code, key])
 		assert_null(node.get_node_or_null("Figures"), "no tin figures")
@@ -165,7 +165,7 @@ func test_the_war_pieces_table_draws_artillery_as_the_trebuchet_and_has_no_fleet
 ## The crown's piece is the household's (the roster's `is_royal`).
 func test_the_household_stands_as_the_royal_piece() -> void:
 	var royal := ""
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if r.is_royal:
 			royal = r.regiment_code
 	assert_ne(royal, "", "the crown has a household")
@@ -266,7 +266,7 @@ func test_a_click_on_a_piece_picks_it_and_a_right_click_asks_for_nothing() -> vo
 	_stand_alone(mover)
 	ArmySystem.ensure(repo, state)
 	ArmyRoute.set_march(repo, state, mover,
-		ArmyRoute.position_of(repo, state, Units.row(repo, mover, state)) + Vector2(10.0, 0.0))
+		Units.position_of(repo, state, Units.row(repo, mover, state)) + Vector2(10.0, 0.0))
 	view.lay_sheet(_home_sheet())
 	await wait_process_frames(2)
 	var pieces: WarPieces = view.get_node("%Pieces")

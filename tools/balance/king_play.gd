@@ -459,7 +459,7 @@ func __together(ours: Array) -> Array:
 	var best: Array = []
 	for first: String in ours:
 		var near := ours.filter(func(c: String) -> bool:
-			return Units.within(Units.at_m(repo, __state(), c), Units.at_m(repo, __state(), first), TOGETHER_M))
+			return MapCoords.within_m(Units.at_m(repo, __state(), c), Units.at_m(repo, __state(), first), TOGETHER_M))
 		if near.size() > best.size():
 			best = near
 			best.erase(first)
@@ -474,7 +474,7 @@ func __muster_place(at: Vector2i) -> Vector2i:
 	for town: String in TownStores.realm_towns(repo, __state()):
 		var there := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)
 		var far := Vector2(there).distance_to(Vector2(at))
-		if far < best_d and ArmyGround.holds(repo, __state(), __realm, town) and __foes_near(there).is_empty():
+		if far < best_d and ArmySeats.holds(repo, __state(), __realm, town) and __foes_near(there).is_empty():
 			best = there
 			best_d = far
 	return best
@@ -568,16 +568,16 @@ func __power(codes: Array, stance: String) -> int:
 ## The foes a march on `at` would meet: those within a host's sight of it.
 func __foes_near(at: Vector2i) -> Array:
 	var reach := int(repo.bal("ai_sight_km") * 1000.0)
-	return __state().foes.keys().filter(func(c: String) -> bool: return Units.within(Units.at_m(repo, __state(), c), at, reach))
+	return __state().foes.keys().filter(func(c: String) -> bool: return MapCoords.within_m(Units.at_m(repo, __state(), c), at, reach))
 
 
 ## Marches `code` to `at` unless it is there or on its way.
 func __send(code: String, at: Vector2i) -> void:
 	var unit: Regiment = __state().regiments[code]
 	var reach := int(repo.bal("battle_contact_km") * 1000.0)
-	if Units.within(unit.at(), at, reach) or unit.order == ArmySystem.ORDER_MARCH and Units.within(Vector2i(unit.dest_x_m, unit.dest_y_m), at, reach):
+	if MapCoords.within_m(unit.at(), at, reach) or unit.order == ArmySystem.ORDER_MARCH and MapCoords.within_m(Vector2i(unit.dest_x_m, unit.dest_y_m), at, reach):
 		return
-	if unit.camp_town != "" and Units.within(MapManors.target_point_m(repo, HostMind.KIND_TOWN, unit.camp_town), at, reach):
+	if unit.camp_town != "" and MapCoords.within_m(MapManors.target_point_m(repo, HostMind.KIND_TOWN, unit.camp_town), at, reach):
 		return   # camped round the town, however far out its place is
 	var pack := MapCoords.metres_to_pack(repo, at)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": pack.x, "y": pack.y})

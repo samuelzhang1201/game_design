@@ -51,7 +51,7 @@ func _field(gap_m := 3000) -> Dictionary:
 	BattleDeployment.deploy_day(repo, state, state.battles[0])
 	assert_eq((state.battles[0].ground.formed_day as Dictionary).size(), 2, "both are drawn up")
 	var ctx := _ctx(repo, state)
-	var at := ctx.to_world(ArmyRoute.position_of(repo, state, Units.row(repo, own, state)))
+	var at := ctx.to_world(Units.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
 	ctx.cam.camera.look_at(Vector3(at.x, 0.0, at.y))
 	return {"repo": repo, "state": state, "ctx": ctx, "layer": _layer(ctx), "own": own, "foe": foe}
@@ -75,7 +75,7 @@ func _show(layer: Map3DLayerUnits) -> Map3DDuelShow:
 
 ## A block's first-rank front (its middle) and its half width, where its figures stand.
 func _block(ctx: Map3DContext, piece: Map3DPiece) -> Dictionary:
-	var face := WarFront.facing_vector(piece.battle.facing_deg)
+	var face := MapCoords.facing_vector(piece.battle.facing_deg)
 	var across := Vector2(-face.y, face.x)
 	var points := PackedVector2Array()
 	var reaches := PackedFloat32Array()
@@ -482,7 +482,7 @@ func test_the_king_stands_behind_the_line_he_rides_with() -> void:
 	with_it.travel_state = King.FOLLOWING
 	king.apply_snapshot(Map3DSnapshot.new(with_it))
 	king.step(STEP)
-	var face := WarFront.facing_vector(block.battle.facing_deg)
+	var face := MapCoords.facing_vector(block.battle.facing_deg)
 	for group: Map3DPiece.Group in block.battle.groups:
 		assert_lt(_xz(king).dot(face), _xz(group.figure.build.node).dot(face), "behind every man of it")
 	assert_almost_eq(king.scale.y * ctx.repo.bal("map3d_piece_size"), tall, 0.01, "and a man among them")

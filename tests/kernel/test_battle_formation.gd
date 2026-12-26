@@ -35,7 +35,7 @@ func _unit_fixture() -> Dictionary:
 
 func test_every_formation_order_is_refused_without_mutation() -> void:
 	var f := _unit_fixture()
-	var at := MapCoords.pack_to_metres(f.repo, ArmyRoute.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
+	var at := MapCoords.pack_to_metres(f.repo, Units.position_of(f.repo, f.state, Units.row(f.repo, f.a, f.state)))
 	f.state.king_state.x_m = at.x
 	f.state.king_state.y_m = at.y
 	f.state.metrics["treasury"] = 10000.0

@@ -102,7 +102,7 @@ static func fulfill(repo: DataRepository, state: GameState, id: String) -> Priso
 	letters.fulfillment = word
 	letters.tell("fulfilling", Msg.make("prisoner.fulfillment_riding"))
 	for holder in remote:
-		var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, holder, state)))
+		var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, state, Units.row(repo, holder, state)))
 		__send(repo, state, holder, at, CourierOrder.Letter.new(id, "fulfill"), done)
 		if not done.is_ok():
 			return done

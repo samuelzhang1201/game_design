@@ -118,7 +118,7 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 static func leave(layer: Node3D, leaving: Array[Leaver], piece: Map3DPiece, code: String, dead: bool, repo: DataRepository,
 		duels: Map3DDuelDriver) -> void:
 	var art := repo.figure_art(piece.build.model)
-	var away := Map3DUnits.facing_yaw(-WarFront.facing_vector(piece.battle.facing_deg))
+	var away := Map3DUnits.facing_yaw(-MapCoords.facing_vector(piece.battle.facing_deg))
 	var hurry := repo.bal("map3d_leave_pace")
 	var action := Map3DAnimator.row_of(repo.map3d_animation, Map3DSituations.LEAVING_FIELD).action
 	var fallen: Array[Map3DPiece] = []

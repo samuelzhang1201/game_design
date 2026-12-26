@@ -44,7 +44,7 @@ static func __eligibility(repo: DataRepository, state: GameState, code: String, 
 	var realm := unit.kingdom_code
 	if character.kingdom != realm or commission == null or repo.resolve_realm(commission.realm_slot) != realm:
 		return Eligible.not_for(Msg.diag("military_commanders.other_realm"))
-	if not MapRegiments.regiment_arm(repo, unit) in commission.arms:
+	if not Units.arm_of(repo, unit) in commission.arms:
 		return Eligible.not_for(Msg.diag("military_commanders.not_qualified"))
 	for other: String in state.military_rosters:
 		if other != code and state.military_rosters[other].commander_id == person:

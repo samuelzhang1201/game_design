@@ -19,7 +19,7 @@ func before_each() -> void:
 	state = Scenario.contact(repo, 10)
 	foe = String(state.foes.keys()[0])
 	for code: String in state.regiments:
-		if Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), 2000):
+		if MapCoords.within_m(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), 2000):
 			own = code
 
 

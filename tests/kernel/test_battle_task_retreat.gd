@@ -335,7 +335,7 @@ func _fall_back_reference(repo: DataRepository, state: GameState, code: String, 
 		if MapOwnership.owner_of(repo, state, bu.province_code) != kingdom:
 			continue
 		var m := MapCoords.pack_to_metres(repo, bu.at)
-		if Units.within(place, m, reach):
+		if MapCoords.within_m(place, m, reach):
 			continue
 		if grid != null and not grid.clear(here, m, [grid.cell_of(here), grid.cell_of(m)]):
 			var start := grid.nearest_open(grid.cell_of(here))

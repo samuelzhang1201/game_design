@@ -10,7 +10,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 func _look(repo: DataRepository, s: GameState) -> void:
 	RealmEconomy.realm(repo, s)
 	Sight.seen_foes(repo, s)
-	MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s)
+	Units.regiments_of(repo, repo.resolve_realm("player_realm"), s)
 
 
 func _run_day(engine: TickEngine, s: GameState, repo: DataRepository) -> int:

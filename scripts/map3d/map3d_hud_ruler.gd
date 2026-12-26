@@ -31,7 +31,7 @@ func _courier_eta(code: String) -> int:
 	var reg := Units.row(ctx.repo, code, src.game.state())
 	if st == null or reg == null or not CourierSystem.carries_orders(reg):
 		return 0
-	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
+	var key := "%s|%s|%d" % [code, Units.position_of(ctx.repo, st, reg), st.absolute_day()]
 	if key != _eta_key:
 		_eta_key = key
 		_eta = CourierSystem.eta_days(ctx.repo, st, CourierKind.ORDINARY, code)
@@ -99,7 +99,7 @@ func _draw_aim() -> void:
 	if st != null and ArmyRoute.day_march_m(repo, st, code) > 0:
 		var ride := _courier_eta(code)
 		days = ride + ArmyRoute.march_days_between(repo, st, code,
-			ArmyRoute.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
+			Units.position_of(repo, st, reg), to_px, st.absolute_day() + ride, Array(wps))
 	var text := MapRuler.reading(total, Map3DGeometry.map_unit(ctx.repo.map_info, ctx.meta))
 	if days > 0:
 		text += " · " + Words.say(repo, null, "words.days", {"n": days})
@@ -121,7 +121,7 @@ func _draw_places() -> void:
 		var ink := MapPalette.color_of(ctx.repo, reg.kingdom_code)
 		var place := src.aim.places[code]
 		_draw_way(code, place, Color(ink, way_opacity))
-		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(MapCoords.metres_per_pack_px(ctx.repo))
+		var reach := float(CampSlots.unit_radius(ctx.repo, reg)) / float(MapCoords.metres_per_pack_px(ctx.repo))
 		var ring := PackedVector2Array()
 		for i: int in RING_POINTS:
 			var at: Variant = on_ground(ctx.to_world(place + Vector2.from_angle(TAU * float(i) / float(RING_POINTS)) * reach))

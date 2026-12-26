@@ -17,7 +17,7 @@ func before_all() -> void:
 
 
 func _marcher() -> Unit:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval and _dry_east(r):
 			return r
 	return null
@@ -26,7 +26,7 @@ func _marcher() -> Unit:
 ## The marches here walk east from where it stands: that road must be dry
 ## land (a land column never stands on the sea, MapEconomy.is_dry).
 func _dry_east(r: Unit) -> bool:
-	var at := ArmyRoute.position_of(repo, SuiteData.campaign(repo, 7), r)
+	var at := Units.position_of(repo, SuiteData.campaign(repo, 7), r)
 	var per_km := 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	for km in range(0, 101):
 		if not MapEconomy.is_dry(repo, at + Vector2(km * per_km, 0.0)):

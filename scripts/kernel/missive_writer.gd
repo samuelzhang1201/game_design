@@ -14,7 +14,7 @@ const MILITIA_HOME := "militia_stood_down"
 static func receipt(repo: DataRepository, state: GameState, code: String, said: Array) -> Missive:
 	var reg := Units.row(repo, code, state)
 	var label := reg.label if reg != null else code
-	var at := ArmyRoute.position_of(repo, state, reg) if reg != null else Vector2.ZERO
+	var at := Units.position_of(repo, state, reg) if reg != null else Vector2.ZERO
 	var st := Units.record_or_start(repo, state, code)
 	# a line an order: the first keyed `orders`, the next `orders_2`, …
 	var facts: Array[Missive.Fact] = []
@@ -233,7 +233,7 @@ static func cut_off(repo: DataRepository, state: GameState, family: String, cut:
 	for one: Dictionary in cut:
 		var code := String(one["regiment"])
 		var words := {"regiment": code, "foe": ArmyAttack.name_of(repo, state, String(one["foe"])),
-			"place": Intel.place_label(repo, state, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))}
+			"place": Intel.place_label(repo, state, Units.position_of(repo, state, Units.row(repo, code, state)))}
 		var text := Msg.make("letter.cut_off.waits_here" if one.has("town") else "letter.cut_off.goes_round", words)
 		if String(one.get("town", "")) != "":
 			words["town"] = String(one["town"])
@@ -703,7 +703,7 @@ static func _militia_fact(repo: DataRepository, state: GameState, e: Dictionary)
 	var town := String(e["town"])
 	var crown := repo.resolve_realm("player_realm")
 	var to := String(e["to"])
-	var key := "militia_home" if SiegeSystem.holder_of(repo, state, town) == crown else "militia_fallen"
+	var key := "militia_home" if MapOwnership.town_holder(repo, state, town) == crown else "militia_fallen"
 	if int(e["prisoners"]) > 0:
 		key += "_freed" if to == "" else ("_handed" if ArmySystem.realm_of(repo, to, state) == crown else "_lost")
 	return Missive.Said.new("%s@%s.%d" % [MILITIA_HOME, town, int(e.get("day", 0))], Msg.make("letter.label.siege"),
@@ -762,7 +762,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 			var heading := ArmyRoute.heading_of(repo, state, foe)
 			if heading != Vector2.ZERO:
 				doing = letter_words("scout_doing_march",
-					{"compass": WarFront.compass_words(WarFront.facing_deg(heading))})
+					{"compass": WarFront.compass_words(MapCoords.facing_deg(heading))})
 		facts.append(Missive.Said.new("%s@%s" % [kind, foe], label, letter_words(kind + "_line", {
 			"unit": _unit_label(repo, state, unit),
 			"foe": _unit_label(repo, state, foe), "foe_arm": _arm_word(repo, state, foe), "realm": _realm_word(repo, state, foe),
@@ -782,7 +782,7 @@ static func _realm_word(repo: DataRepository, state: GameState, code: String) ->
 
 ## A unit's arm as a word ("foot", "horse", "guns"), a message.
 static func _arm_word(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	return Msg.make("army.arm." + MapRegiments.regiment_arm(repo, Units.row(repo, code, state)))
+	return Msg.make("army.arm." + Units.arm_of(repo, Units.row(repo, code, state)))
 
 
 ## --- Word of the enemy ---------------
@@ -1005,7 +1005,7 @@ static func _fighter_label(repo: DataRepository, state: GameState, e: Dictionary
 ## Whether a unit in battle event `e` is the enemy's: in the field against us now, or
 ## off the roster since and another realm's when it fought.
 static func _is_theirs(repo: DataRepository, state: GameState, e: Dictionary, code: String) -> bool:
-	if ArmySystem.is_foe(state, code):
+	if Units.is_foe(state, code):
 		return true
 	if Units.row(repo, code, state) != null:
 		return false

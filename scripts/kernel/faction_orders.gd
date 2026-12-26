@@ -173,7 +173,7 @@ static func offers(repo: DataRepository, state: GameState, faction: String) -> A
 static func split_offer(repo: DataRepository, state: GameState, faction: String, who: String) -> OrderOffer:
 	return OrderOffer.make(SPLIT, {"faction": faction, "character": who},
 		Msg.make("card.order.faction_split", {"character_upper": who,
-			"gold": MapRegiments.grouped(price_of(repo, state, faction, who))}))
+			"gold": Msg.grouped(price_of(repo, state, faction, who))}))
 
 
 ## The members of a house whom the king sees in a faction he can deal with, but its leader:

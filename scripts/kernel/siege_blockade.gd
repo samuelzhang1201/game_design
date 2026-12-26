@@ -15,7 +15,7 @@ const SEA := "searoutes"
 ## route siege_entry_km from its end nearest the town, and the countryside at
 ## the town's point. Raw shares (siege_entries.csv by group) normalised to 1000.
 static func entries_of(repo: DataRepository, town: String) -> Dictionary[String, Siege.Entry]:
-	var home := ArmyGround.town_point_m(repo, town)
+	var home := MapManors.town_point_m(repo, town)
 	var town_px := repo.burgs[town].at
 	var raw := {COUNTRYSIDE: int(repo.siege_entries.get(COUNTRYSIDE, 0))}
 	var points := {COUNTRYSIDE: [COUNTRYSIDE, home]}
@@ -163,12 +163,12 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 	if entry.group == COUNTRYSIDE:
 		return true
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	return MarchClearance.dist2(Units.at_m(repo, state, code), Vector2i(int(entry.x_m), int(entry.y_m))) \
+	return MapCoords.dist2(Units.at_m(repo, state, code), Vector2i(int(entry.x_m), int(entry.y_m))) \
 		<= reach * reach
 
 
 ## A closing unit not yet at its entry camps on its point when the ground is
-## free (ArmyGround.free_slot, as a host's columns spread round their target),
+## free (CampSlots.free_slot, as a host's columns spread round their target),
 ## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
@@ -178,14 +178,14 @@ static func _camp(repo: DataRepository, state: GameState, code: String, entry: S
 	if e == null:
 		return
 	var point := Vector2i(int(entry.x_m), int(entry.y_m))
-	var arm := MapRegiments.regiment_arm(repo, Units.row(repo, code, state))
+	var arm := Units.arm_of(repo, Units.row(repo, code, state))
 	var taken := ArmyGround.held_taken(repo, state, code)
 	var reach := int(repo.bal("siege_entry_reach_m"))
 	var at := e.at()
-	var slot := ArmyGround.free_slot(repo, point, arm, taken, "", false, at, 0, reach)
-	if slot == ArmyGround.NONE:
-		slot = ArmyGround.free_slot(repo, point, arm, taken, "", true, at, 0, reach)
-	if slot == ArmyGround.NONE:
+	var slot := CampSlots.free_slot(repo, point, arm, taken, "", false, at, 0, reach)
+	if slot == CampSlots.NONE:
+		slot = CampSlots.free_slot(repo, point, arm, taken, "", true, at, 0, reach)
+	if slot == CampSlots.NONE:
 		return
 	e = Regiment.edit_of(state, code)
 	e.x_m = slot.x

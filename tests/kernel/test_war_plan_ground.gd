@@ -29,7 +29,7 @@ func _open(terrain: String) -> Vector2:
 
 
 func _land_code() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if not r.is_naval:
 			return r.regiment_code
 	return ""

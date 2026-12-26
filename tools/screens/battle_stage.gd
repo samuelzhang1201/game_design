@@ -30,7 +30,7 @@ static func answer_pending(session: Session) -> void:
 static func raise(session: Session, arm: String, suffix: String) -> String:
 	var realm := session.kernel.data.resolve_realm("player_realm")
 	var towns := session.kernel.data.burgs.keys().filter(func(t: String) -> bool:
-		return session.kernel.data.burgs[t].kingdom_code == realm and ArmyGround.holds(session.kernel.data, session.kernel.state, realm, t))
+		return session.kernel.data.burgs[t].kingdom_code == realm and ArmySeats.holds(session.kernel.data, session.kernel.state, realm, t))
 	towns.sort()
 	var officers := RecruitmentSystem.available_commanders(session.kernel.data, session.kernel.state, arm)
 	if towns.is_empty() or officers.is_empty():
@@ -142,7 +142,7 @@ static func reinforce(session: Session, own: String, arm: String) -> Array:
 		var mine := String(battle.side(side).units[0])
 		var at: Vector2 = where.call(mine)
 		var them: Vector2 = where.call(String(battle.side("def" if side == "att" else "att").units[0]))
-		var hostile := ArmySystem.is_foe(session.kernel.state, mine)
+		var hostile := Units.is_foe(session.kernel.state, mine)
 		var pool: Array = (session.kernel.state.foes if hostile else session.kernel.state.regiments).keys().filter(func(c: String) -> bool:
 			return BattleSystem.battle_of(session.kernel.state, c) == null and not ArmyRoute.is_naval(session.kernel.data, session.kernel.state, c))
 		pool.sort_custom(func(p: String, q: String) -> bool:
@@ -183,7 +183,7 @@ static func _fits(session: Session, at: Vector2i, foe_at: Vector2i) -> bool:
 	var ground := BattleCells.ground(repo, foe_at, at, gap)
 	var grid := MarchPath.of_pack(repo)
 	return BattleSystem.SIDES.all(func(side: String) -> bool:
-		var spot := BattleCells.centre(repo, ground["place"], WarFront.facing_vector(int(ground["axis_deg"])), side,
+		var spot := BattleCells.centre(repo, ground["place"], MapCoords.facing_vector(int(ground["axis_deg"])), side,
 			BattleCells.FRONT, BattleCells.FILES[0], gap)
 		return grid.clear(spot, spot) and not grid.is_water(grid.cell_of(spot)))
 
@@ -206,8 +206,8 @@ static func stage_militia(session: Session, fight := false) -> String:
 	var towns: Array = repo.burgs.keys()
 	towns.sort()
 	for town: String in towns:
-		if SiegeSystem.holder_of(repo, s, town) != repo.resolve_realm("player_realm") \
-				or ArmyGround.seat_of(repo, s, town) != "" or repo.burgs[town].is_capital \
+		if MapOwnership.town_holder(repo, s, town) != repo.resolve_realm("player_realm") \
+				or ArmySeats.seat_of(repo, s, town) != "" or repo.burgs[town].is_capital \
 				or not SiegeSystem.defenders_of(repo, s, town).is_empty() or not s.ai_hosts.has(main):
 			continue
 		var at := MapManors.target_point_m(repo, HostMind.KIND_TOWN, town)

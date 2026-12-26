@@ -84,7 +84,7 @@ func step() -> bool:
 		var codes := __session.kernel.state.regiments.keys()
 		var code := String(codes[__rng.randi() % codes.size()])
 		var row := Units.row(__session.kernel.data, code, __session.kernel.state)
-		v.look_at_pack(ArmyRoute.position_of(__session.kernel.data, __session.kernel.state, row), __rng.randf_range(300.0, 6000.0))
+		v.look_at_pack(Units.position_of(__session.kernel.data, __session.kernel.state, row), __rng.randf_range(300.0, 6000.0))
 	elif roll < 0.70:
 		__note.call("click %s %s" % [v.pick_at(at - v.get_global_rect().position), at])
 		__press(at, MOUSE_BUTTON_LEFT, __rng.randf() < 0.15)
@@ -113,7 +113,7 @@ func __march(v: Map3DView) -> void:
 	if codes.is_empty():
 		return
 	var code := String(codes[__rng.randi() % codes.size()])
-	var stands := ArmyRoute.position_of(__session.kernel.data, state, Units.row(__session.kernel.data, code, state))
+	var stands := Units.position_of(__session.kernel.data, state, Units.row(__session.kernel.data, code, state))
 	var on: Variant = null
 	for metres: float in [3000.0, 8000.0, 20000.0]:
 		v.look_at_pack(stands, metres)
@@ -318,7 +318,7 @@ func __aim(v: Map3DView) -> Vector2:
 	if roll < 0.3:
 		for code: String in __session.kernel.state.regiments:
 			var row := Units.row(__session.kernel.data, code, __session.kernel.state)
-			var on_screen: Variant = v.screen_pos_of_px(ArmyRoute.position_of(__session.kernel.data, __session.kernel.state, row)) if row != null else null
+			var on_screen: Variant = v.screen_pos_of_px(Units.position_of(__session.kernel.data, __session.kernel.state, row)) if row != null else null
 			if on_screen != null:
 				spots.append(on_screen)
 	elif roll < 0.4:

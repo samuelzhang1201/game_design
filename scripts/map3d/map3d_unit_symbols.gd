@@ -23,7 +23,7 @@ const MAX_CARDS := 4
 
 
 func arm_of(repo: DataRepository, reg: Unit) -> String:
-	var arm := "fleet" if reg.is_naval else (reg.organization_arm if reg.organization_arm != "" else MapRegiments.regiment_arm(repo, reg))
+	var arm := "fleet" if reg.is_naval else (reg.organization_arm if reg.organization_arm != "" else Units.arm_of(repo, reg))
 	return arm if glyphs.has(arm) else "unknown"
 
 

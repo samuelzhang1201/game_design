@@ -35,7 +35,7 @@ func _foreign_regiment() -> String:
 	codes.sort()
 	for code: String in codes:
 		var r: Unit = army[code]
-		if r.kingdom_code != realm and int(MapRegiments.regiment_size(repo, r)) >= 100:
+		if r.kingdom_code != realm and ArmySystem.headcount(repo, r) >= 100:
 			return code
 	return ""
 
@@ -105,7 +105,7 @@ func test_a_foreign_regiments_army_card_carries_no_exact_headcount() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _foreign_regiment()
 	var r: Unit = Units.row(repo, code, s)
-	var total := int(MapRegiments.regiment_size(repo, r))
+	var total := ArmySystem.headcount(repo, r)
 	var card := MapRegiments.army_card(repo, code, s)
 	assert_false(_leaks(_texts(s, card), total), "headcount")
 
@@ -114,7 +114,7 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
 	var r: Unit = Units.row(repo, code, s)
-	var total := int(MapRegiments.regiment_size(repo, r))
+	var total := ArmySystem.headcount(repo, r)
 	assert_true(s.foes.has(code), "a spawned foe")
 	assert_true(People.move(repo, s, code, "fit", "dead", 123, "fog_dead").is_ok())
 	assert_true(People.move(repo, s, code, "fit", "wounded", 321, "fog_wounded").is_ok())
@@ -130,7 +130,7 @@ func test_a_foes_army_card_shows_words_not_figures() -> void:
 	assert_false(text.contains("123"), "no exact dead")
 	Intel.dev_all = true
 	var seen := MapRegiments.army_card(repo, code, s)
-	assert_eq(Words.text(repo, s, seen.stat("army").text), "%s (321 wounded)" % MapRegiments.grouped(total - 123), "dev mode still sees it all")
+	assert_eq(Words.text(repo, s, seen.stat("army").text), "%s (321 wounded)" % Msg.grouped(total - 123), "dev mode still sees it all")
 
 
 func test_a_report_shows_up_on_the_card_with_its_tag() -> void:

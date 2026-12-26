@@ -101,7 +101,7 @@ func __start() -> void:
 			Map3DWorldLoader.warn_once("commander", "map3d units: no model at " + Map3DCommanderFigure.SCENE)
 			continue
 		__meetings[row.key] = __meet([__rider(scene, row.crown_realm), __rider(scene, row.enemy_realm)],
-			Map3DDuelShow.front(__ctx, crown), Map3DDuelShow.front(__ctx, enemy), WarFront.facing_vector(crown.battle.facing_deg))
+			Map3DDuelShow.front(__ctx, crown), Map3DDuelShow.front(__ctx, enemy), MapCoords.facing_vector(crown.battle.facing_deg))
 
 
 ## The meeting of two riders who set out from `ours` and `theirs`; `facing`: our line's, for two

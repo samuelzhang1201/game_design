@@ -35,7 +35,7 @@ func _empty_town(s: GameState, realm: String) -> String:
 	var towns: Array = repo.burgs.keys()
 	towns.sort()
 	for t: String in towns:
-		if SiegeSystem.holder_of(repo, s, t) != realm or ArmyGround.seat_of(repo, s, t) != "" \
+		if MapOwnership.town_holder(repo, s, t) != realm or ArmySeats.seat_of(repo, s, t) != "" \
 				or repo.burgs[t].is_capital:
 			continue
 		if SiegeSystem.defenders_of(repo, s, t).is_empty():
@@ -138,14 +138,14 @@ func test_empty_foreign_town_raises_militia() -> void:
 	assert_eq(String(s.foes[code].host), "", "in no host")
 	assert_eq(TownMilitia.town_of(s, code), town)
 	assert_eq(ArmySystem.realm_of(repo, code, s), repo.resolve_realm("raider_realm"), "the defender's")
-	assert_eq(ArmyGround.seat_of(repo, s, town), code, "on the seat")
-	assert_eq(ArmyGround.seated_in(repo, s, code), town, "it fights from the works")
+	assert_eq(ArmySeats.seat_of(repo, s, town), code, "on the seat")
+	assert_eq(ArmySeats.seated_in(repo, s, code), town, "it fights from the works")
 	assert_eq(SiegeSystem.defenders_of(repo, s, town), [code], "the town's defender")
 	var row: Unit = s.army_roster[code]
 	for arm: String in f.want:
 		assert_eq(int(row[arm]), int(f.want[arm]), "%s by the table" % arm)
 	assert_eq(String(row["figure"]), TownMilitia.FIGURE, "drawn with the militia's own figure")
-	assert_eq(MapRegiments.army_piece(repo, row), row.organization_arm, "its piece stays its first arm's")
+	assert_eq(Units.piece_of(repo, row), row.organization_arm, "its piece stays its first arm's")
 	assert_eq(ArmySystem.fit_count(repo, s, code), _total(f.want), "every man fit")
 	assert_eq(_urban(s, f.prov), int(f.urban), "no population debit for the levy")
 	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held) + _total(f.want),
@@ -174,7 +174,7 @@ func test_a_garrison_raises_none() -> void:
 	repo = SuiteData.no_clearance(repo)
 	var town := ""
 	for c: String in Play.land_regiments(repo):
-		town = ArmyGround.seated_in(repo, s, c)
+		town = ArmySeats.seated_in(repo, s, c)
 		if town != "":
 			break
 	assert_ne(town, "", "a garrisoned crown town")
@@ -222,7 +222,7 @@ func test_people_conserved_raise_dead_stand_down() -> void:
 	assert_eq(int(events[0]["released"]), total - 10, "the living released")
 	assert_false(s.foes.has(code) or s.army_roster.has(code) or s.military_rosters.has(code), "the unit is gone")
 	assert_false(s.military_cohorts.has(code + ":commoner"), "and its people's record")
-	assert_eq(ArmyGround.seat_of(repo, s, f.town), "", "the seat empty again")
+	assert_eq(ArmySeats.seat_of(repo, s, f.town), "", "the seat empty again")
 	assert_eq(_urban(s, f.prov), int(f.urban) - 10, "release adds no one")
 	assert_eq(MilitaryPopulation.occupied(s, f.prov, TownMilitia.FIELD), int(f.held), "nobody still reserved")
 	assert_eq(s.military_events[code + ":stood_down"].reason,
@@ -287,7 +287,7 @@ func test_militia_never_march() -> void:
 	var s: GameState = f.s
 	var code := (f.rec as Siege).militia[0]
 	var actions := ActionSystem.new(repo)
-	var home: Vector2 = ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+	var home: Vector2 = Units.position_of(repo, s, Units.row(repo, code, s))
 	for kind: String in ["ARMY_MARCH", "ARMY_SEAT"]:
 		var req := ActionRequest.new()
 		req.action_code = kind
@@ -443,7 +443,7 @@ func test_a_fallen_towns_prisoners_are_told_of() -> void:
 			Play.place(repo, s, keeper, Play.town_m(repo, f.town), ArmySystem.ORDER_GARRISON)
 		Siege.edit_of(s, Siege.of_town(s, f.town)).set_progress(1000)
 		var told := _told(s, HostSieges.settle_day(repo, s, []))
-		assert_ne(SiegeSystem.holder_of(repo, s, f.town), repo.resolve_realm("player_realm"), "the town is lost")
+		assert_ne(MapOwnership.town_holder(repo, s, f.town), repo.resolve_realm("player_realm"), "the town is lost")
 		assert_has(told.keys, "militia_fallen_handed" if beside else "militia_fallen_freed")
 		assert_string_contains(told.text, "40 in all")
 		if beside:

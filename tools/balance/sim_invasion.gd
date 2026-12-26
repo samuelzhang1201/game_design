@@ -141,7 +141,7 @@ func _init() -> void:
 				sums["town"] = town
 				sums["garrison"] = _garrison(repo, s, town, defence, walls)
 				lines.append("  DEFENCE %s sends %s to %s; its garrison %s (the seat %s)" % [defence, sums["garrison"],
-					town, ArmyGround.garrison_of(repo, s, town), ArmyGround.seat_of(repo, s, town)])
+					town, ArmyGround.garrison_of(repo, s, town), ArmySeats.seat_of(repo, s, town)])
 			elif defence != "none":
 				lines.append("  DEFENCE none set: the main host chose %s %s, not a town" % [
 					s.ai_hosts[main].target_kind, town])
@@ -171,7 +171,7 @@ func _init() -> void:
 				# the blockade: the open share of the town's entries, and its food (a crown
 				# town's is its TownStores, any other's the record's stores)
 				var food := int(e.get("stores", 0))
-				if SiegeSystem.holder_of(repo, s, String(e["town"])) == repo.resolve_realm("player_realm"):
+				if MapOwnership.town_holder(repo, s, String(e["town"])) == repo.resolve_realm("player_realm"):
 					food = TownStores.stock_of(s, String(e["town"])).total()
 				lines.append("  SIEGE  %s: attack %d defend %d gain %d -> %d/1000, open %d/1000, stores %d%s" % [
 					e["town"], int(e["attack"]), int(e["defend"]), int(e["gain"]), int(e["progress"]),
@@ -237,7 +237,7 @@ func _garrison(repo: DataRepository, s: GameState, town: String, defence: String
 		repo.burgs[town].features = ["walls", "citadel"]
 	var men: Dictionary = {}     # parent regiment -> its units' men
 	var units: Dictionary = {}   # parent regiment -> its units
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		var parent := r.parent_code
 		if parent == "" or r.is_naval:
 			continue
@@ -318,7 +318,7 @@ func _player_won(s: GameState, e: Dictionary) -> int:
 	if w == "":
 		return 0
 	var side: Array = e[w]
-	return -1 if side.any(func(c: String) -> bool: return ArmySystem.is_foe(s, c)) else 1
+	return -1 if side.any(func(c: String) -> bool: return Units.is_foe(s, c)) else 1
 
 
 func _left(e: Dictionary) -> String:

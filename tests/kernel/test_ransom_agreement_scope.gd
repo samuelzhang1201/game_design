@@ -22,7 +22,7 @@ func _fixture(survivor: int) -> Dictionary:
 		assert_true(Personnel.replace(repo, state, code, 40).is_ok())
 		var cohort := String(state.military_rosters[code].cohort_ids.back())
 		state.military_cohorts[cohort].identity = "noble"
-		if ArmySystem.is_foe(state, code):
+		if Units.is_foe(state, code):
 			e.received_laws["ransom"] = LawVersion.new("execute", 99)
 		else:
 			state.law_in_force["unit:" + code] = LawsHeld.new({"ransom": LawVersion.new("execute", 99)})

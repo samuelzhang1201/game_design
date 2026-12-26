@@ -69,7 +69,7 @@ func test_halt_point_is_clear_of_the_disc() -> void:
 	for i in 40:
 		var q := Vector2i(7000 + i * 13, 3100 + i * 71)
 		var p := MarchClearance.halt_point(Vector2i(0, 0), q, q, C)
-		assert_gte(MarchClearance.dist2(p, q), (C + 1) * (C + 1), "rounding never leaves the halt inside the disc")
+		assert_gte(MapCoords.dist2(p, q), (C + 1) * (C + 1), "rounding never leaves the halt inside the disc")
 
 
 func test_first_entry_names_the_disc_and_the_distance() -> void:

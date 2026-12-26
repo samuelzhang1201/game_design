@@ -40,7 +40,7 @@ func _eligible(code: String) -> String:
 
 
 func _dest(code: String) -> Vector2:
-	var home: Vector2 = ArmyRoute.position_of(repo, s, Units.row(repo, code))
+	var home: Vector2 = Units.position_of(repo, s, Units.row(repo, code))
 	for i in range(3, 60):
 		var probe := home + Vector2(float(i), 0.0)
 		if MapEconomy.cell_at(repo, probe) >= 0:
@@ -84,7 +84,7 @@ func test_the_march_batch_is_one_courier_one_fee() -> void:
 	assert_eq(c.orders.map(func(o: CourierOrder) -> String: return o.action_code),
 		["SUPPLY_POINT_SET", "SUPPLY_CARRY_SET", "ARMY_MARCH"], "in the order given")
 	assert_eq(c.to_town(), "", "the warrant rides to the column")
-	var reg_at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var reg_at := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code)))
 	assert_eq(c.aim(), reg_at, "he rides for the regiment")
 	assert_almost_eq(before - float(s.metrics["treasury"]),
 		own_costs + float(CourierSystem.fee_gold(repo, CourierKind.ORDINARY)), 0.001, "one fee")

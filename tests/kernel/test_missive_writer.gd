@@ -13,7 +13,7 @@ func before_each() -> void:
 
 
 func _marcher() -> String:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r.regiment_code
 	return ""

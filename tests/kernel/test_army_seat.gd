@@ -14,12 +14,12 @@ func _setup() -> Dictionary:
 	s.metrics["treasury"] = 10000.0
 	var town := repo.kingdoms[repo.resolve_realm("player_realm")].capital_burg
 	var camper := ""
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		var c := r.regiment_code
-		if ArmyGround.camped_by(repo, s, c) == town and ArmyGround.seated_in(repo, s, c) == "":
+		if ArmySeats.camped_by(repo, s, c) == town and ArmySeats.seated_in(repo, s, c) == "":
 			camper = c
 			break
-	return {"s": s, "town": town, "camper": camper, "seat": ArmyGround.seat_of(repo, s, town)}
+	return {"s": s, "town": town, "camper": camper, "seat": ArmySeats.seat_of(repo, s, town)}
 
 
 ## Ride every courier home: days until none is left on the road.
@@ -53,16 +53,16 @@ func test_the_seated_unit_and_a_field_unit_are_refused() -> void:
 func test_the_courier_swaps_the_two() -> void:
 	var x := _setup()
 	var s: GameState = x["s"]
-	var camp_at := ArmyRoute.position_of(repo, s, Units.row(repo, String(x["camper"]), s))
+	var camp_at := Units.position_of(repo, s, Units.row(repo, String(x["camper"]), s))
 	var out := ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
 	assert_eq(s.couriers.size(), 1, "one courier rides")
-	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["seat"]), "nothing moves until he arrives")
+	assert_eq(ArmySeats.seat_of(repo, s, String(x["town"])), String(x["seat"]), "nothing moves until he arrives")
 	assert_false(out.effects.is_empty())
 	_ride_all(s)
-	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["camper"]))
-	assert_eq(ArmyRoute.position_of(repo, s, Units.row(repo, String(x["seat"]), s)), camp_at)
-	assert_eq(ArmyGround.camped_by(repo, s, String(x["seat"])), String(x["town"]))
-	assert_eq(ArmyGround.seated_in(repo, s, String(x["seat"])), "")
+	assert_eq(ArmySeats.seat_of(repo, s, String(x["town"])), String(x["camper"]))
+	assert_eq(Units.position_of(repo, s, Units.row(repo, String(x["seat"]), s)), camp_at)
+	assert_eq(ArmySeats.camped_by(repo, s, String(x["seat"])), String(x["town"]))
+	assert_eq(ArmySeats.seated_in(repo, s, String(x["seat"])), "")
 
 
 func test_seat_order_on_an_empty_seat_takes_it() -> void:
@@ -72,7 +72,7 @@ func test_seat_order_on_an_empty_seat_takes_it() -> void:
 	ActionSystem.new(repo).execute(_seat_req(String(x["camper"])), s)
 	s.town_seat.erase(String(x["town"]))
 	_ride_all(s)
-	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["camper"]))
+	assert_eq(ArmySeats.seat_of(repo, s, String(x["town"])), String(x["camper"]))
 
 
 func test_it_lapses_when_the_unit_has_left() -> void:
@@ -87,7 +87,7 @@ func test_it_lapses_when_the_unit_has_left() -> void:
 			break
 		events.append_array(CourierSystem.ride_day(repo, s))
 	assert_true(events.any(func(e: Dictionary) -> bool: return String(e["type"]) == "lapsed"))
-	assert_eq(ArmyGround.seat_of(repo, s, String(x["town"])), String(x["seat"]))
+	assert_eq(ArmySeats.seat_of(repo, s, String(x["town"])), String(x["seat"]))
 	assert_string_contains(Words.text(repo, s, CourierSystem.headline(repo, {"type": "lapsed", "regiment": String(x["camper"])})), "lapsed")
 
 
@@ -106,13 +106,13 @@ func test_take_seat_swaps_and_refuses_a_field_unit() -> void:
 	var camper := String(x["camper"])
 	var seat := String(x["seat"])
 	assert_true(ArmyGround.take_seat(repo, s, seat), "the holder already holds it")
-	assert_eq(ArmyGround.seat_of(repo, s, town), seat)
+	assert_eq(ArmySeats.seat_of(repo, s, town), seat)
 	assert_true(ArmyGround.take_seat(repo, s, camper))
-	assert_eq(ArmyGround.seat_of(repo, s, town), camper)
-	assert_eq(ArmyGround.camped_by(repo, s, seat), town)
+	assert_eq(ArmySeats.seat_of(repo, s, town), camper)
+	assert_eq(ArmySeats.camped_by(repo, s, seat), town)
 	Regiment.edit_of(s, seat).camp_town = ""
 	assert_false(ArmyGround.take_seat(repo, s, seat), "a unit in the field has no seat to take")
-	assert_eq(ArmyGround.seat_of(repo, s, town), camper)
+	assert_eq(ArmySeats.seat_of(repo, s, town), camper)
 
 
 ## ArmyGround.refill: the camp unit with the most infantry steps in, ties to
@@ -122,9 +122,9 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	var s: GameState = x["s"]
 	var town := String(x["town"])
 	var camped: Array = []
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		var c := r.regiment_code
-		if ArmyGround.camped_by(repo, s, c) == town:
+		if ArmySeats.camped_by(repo, s, c) == town:
 			camped.append(c)
 	camped.sort()
 	assert_gte(camped.size(), 3, "the capital's seat and two camps at least")
@@ -154,4 +154,4 @@ func test_refill_prefers_infantry_then_the_earlier_code_then_the_larger() -> voi
 	# no infantry at all: the larger unit (b 300 archers against a 100)
 	rows.call(0, 0, 100, 300)
 	assert_eq(ArmyGround.refill(repo, s, town), b)
-	assert_eq(ArmyGround.seat_of(repo, s, town), b, "and it holds the seat")
+	assert_eq(ArmySeats.seat_of(repo, s, town), b, "and it holds the seat")

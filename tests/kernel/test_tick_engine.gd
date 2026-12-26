@@ -297,18 +297,18 @@ func test_the_crowns_buildings_pay_each_tick() -> void:
 func test_the_running_day_is_the_day_shown_and_ends_at_advance_day() -> void:
 	var s := SuiteData.campaign(data, 42)
 	var code := ""
-	for r: Unit in MapRegiments.regiments_of(data, data.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(data, data.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(data, r) > 0 and not r.is_naval:
 			code = r.regiment_code
 			break
 	var reg := Units.row(data, code)
 	engine.advance(s)   # the reign's opening
 	assert_eq([s.tick, s.day], [1, 1], "the reign opens on its first day, still to be played")
-	var home: Vector2 = ArmyRoute.position_of(data, s, reg)
+	var home: Vector2 = Units.position_of(data, s, reg)
 	var step := float(ArmyRoute.day_march_m(data, s, code))
 	ArmyRoute.set_march(data, s, code, home + Vector2(step * 0.5 / float(MapCoords.metres_per_pack_px(data)), 0.0))
 	assert_eq(ArmyRoute.days_out(data, s, code), 1, "due as the day now running ends")
-	assert_eq(ArmyRoute.position_of(data, s, reg), home, "nothing moves before the day ends")
+	assert_eq(Units.position_of(data, s, reg), home, "nothing moves before the day ends")
 	engine.advance_day(s)
 	assert_eq(engine.day_arrivals, [code], "it arrives as day 1 ends")
 	assert_eq(s.day, 2, "and day 2 begins")
@@ -323,7 +323,7 @@ func test_the_month_reports_its_hazard_news() -> void:
 		if not Units.is_naval(data, c):
 			code = c
 			break
-	var cell := MapEconomy.cell_at(data, ArmyRoute.position_of(data, state, Units.row(data, code)))
+	var cell := MapEconomy.cell_at(data, Units.position_of(data, state, Units.row(data, code)))
 	Hazards.add(state, "p", "Disease", "Test Plague", [cell], state.tick, -1, "test")
 	engine.advance(state)
 	assert_true(Array(Words.each(data, state, engine.month_hazard_news)).any(func(n: String) -> bool: return n.contains("Test Plague")))

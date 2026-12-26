@@ -114,11 +114,11 @@ func test_new_campaign_spawns_every_host() -> void:
 	assert_eq(s.foes.size(), seen, "no foe but the hosts'")
 	# a raised unit left its camp and seat: no foe holds a town
 	for town: String in s.town_seat:
-		assert_false(ArmySystem.is_foe(s, String(s.town_seat[town])), town + "'s seat is no foe's")
+		assert_false(Units.is_foe(s, String(s.town_seat[town])), town + "'s seat is no foe's")
 	for rc: String in s.foes:
 		assert_eq(String(s.foes[rc].camp_town), "", rc + " camps by no town")
-		assert_eq(ArmyGround.seated_in(repo, s, rc), "")
-		assert_eq(ArmyGround.camped_by(repo, s, rc), "")
+		assert_eq(ArmySeats.seated_in(repo, s, rc), "")
+		assert_eq(ArmySeats.camped_by(repo, s, rc), "")
 		assert_eq(ArmyGround.garrison_town(repo, s, rc), "")
 
 
@@ -160,7 +160,7 @@ func test_foes_are_not_in_player_regiments() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	for rc: String in _all_foe_codes():
 		assert_false(s.regiments.has(rc), "%s is not a player regiment" % rc)
-		assert_true(ArmySystem.is_foe(s, rc))
+		assert_true(Units.is_foe(s, rc))
 	ArmySystem.ensure(repo, s)
 	ArmySystem.settle_month(repo, s)
 	ArmyStores.eat_day(repo, s)
@@ -176,17 +176,17 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	var h := repo.raid_hosts[0]
 	var rc := String(ArmySystem.host_units(repo, s, h)[0])
 	var reg := Units.row(repo, rc, s)
-	var at := ArmyRoute.position_of(repo, s, reg)
+	var at := Units.position_of(repo, s, reg)
 	var start := MapCoords.pack_to_metres(repo, h.start_px)
 	assert_eq(MapCoords.pack_to_metres(repo, at), start, "every reader finds the first unit at the assembly point")
 	# no town of the raider realm keeps a raised unit on its seat or in its
 	# camp: a seat one held went to the camp it left (ArmyGround.refill)
 	var raider := repo.resolve_realm("raider_realm")
-	for r: Unit in MapRegiments.regiments_of(repo, raider, s):
+	for r: Unit in Units.regiments_of(repo, raider, s):
 		var c := r.regiment_code
-		if ArmySystem.is_foe(s, c):
-			assert_eq(ArmyGround.seated_in(repo, s, c), "", c + " holds no seat")
-			assert_eq(ArmyGround.camped_by(repo, s, c), "", c + " camps by no town")
+		if Units.is_foe(s, c):
+			assert_eq(ArmySeats.seated_in(repo, s, c), "", c + " holds no seat")
+			assert_eq(ArmySeats.camped_by(repo, s, c), "", c + " camps by no town")
 	# a hostile regiment cutting a road is counted once per regiment, at its foe place
 	var key := "%s>%s" % [repo.resolve_realm("player_realm"), raider]
 	var was := repo.pack_stances[key]
@@ -210,7 +210,7 @@ func test_a_foe_is_seated_once_at_its_foe_position() -> void:
 	if old_home != start:
 		for hs: Array in hostiles:
 			assert_ne(MapCoords.pack_to_metres(repo, hs[0]), old_home, "no ghost left at the pack's own quarters")
-	assert_eq(hostiles.size(), MapRegiments.regiments_of(repo, raider, s).size(), "each unit once")
+	assert_eq(hostiles.size(), Units.regiments_of(repo, raider, s).size(), "each unit once")
 
 
 func test_supply_lines_and_ledger_do_not_see_foes() -> void:
@@ -318,10 +318,10 @@ func test_the_invasion_comes_to_its_camp_on_its_camp_day() -> void:
 		var others := ArmyGround.held_taken(pack, s, "")
 		for c: String in units.slice(1):
 			var at := Units.at_m(pack, s, c)
-			var radius := ArmyGround.unit_radius(pack, Units.row(pack, c, s))
-			ArmyGround.give_back(others, at, radius)
-			assert_true(ArmyGround.is_clear(pack, others, at, radius), c + " stands clear")
-			ArmyGround.take(others, at, radius)
+			var radius := CampSlots.unit_radius(pack, Units.row(pack, c, s))
+			CampSlots.give_back(others, at, radius)
+			assert_true(CampSlots.is_clear(pack, others, at, radius), c + " stands clear")
+			CampSlots.take(others, at, radius)
 
 
 ## --- the march ------------------------------------------------------------
@@ -345,7 +345,7 @@ func test_foe_marches_with_the_same_even_step() -> void:
 	var rc := _march_foe(s, 35)
 	assert_ne(rc, "")
 	var f := Regiment.edit_of(s, rc)
-	var from := ArmyRoute.position_of(repo, s, Units.row(repo, rc))
+	var from := Units.position_of(repo, s, Units.row(repo, rc))
 	var to := ArmyRoute.destination_of(repo, s, rc)
 	var want := ArmyRoute.march_days_between(repo, s, rc, from, to)
 	assert_gte(want, 2, "a multi-day march")
@@ -371,7 +371,7 @@ func test_a_foe_in_a_battle_does_not_march() -> void:
 	var rc := _march_foe(s, 50)
 	var f := Regiment.edit_of(s, rc)
 	var x := int(f.x_m)
-	var mine := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].regiment_code
+	var mine := Units.regiments_of(repo, repo.resolve_realm("player_realm"))[0].regiment_code
 	s.battles.append(Battle.from_dict({"id": 1, "att": [rc], "def": [mine], "start_day": 1, "rounds": 1,
 		"place_x_m": x, "place_y_m": int(f.y_m), "town": ""}))
 	ArmyMarch.march_day(repo, s)
@@ -405,7 +405,7 @@ func test_a_standing_foe_does_not_move() -> void:
 func test_foes_march_in_code_order_and_the_player_still_arrives_in_the_news() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine: Unit = null
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			mine = r
 			break

@@ -396,7 +396,7 @@ func test_a_column_let_go_from_a_quiet_battle_is_not_drawn_into_a_new_one_on_its
 	var entry := Regiment.edit_of(state, code)
 	var at := Vector2i(entry.x_m, entry.y_m)
 	var foe_at := Vector2i(state.foes[foe].x_m, state.foes[foe].y_m)
-	assert_true(Units.within(at, foe_at, int(repo.bal("battle_contact_km") * 1000)), "the holder is inside contact reach")
+	assert_true(MapCoords.within_m(at, foe_at, int(repo.bal("battle_contact_km") * 1000)), "the holder is inside contact reach")
 	ArmyRoute.set_march_m(repo, state, code, at - Vector2i(15000, 0))
 	entry.tie.disengaging = 1
 	entry.tie.let_go = [foe]

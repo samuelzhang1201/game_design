@@ -145,7 +145,7 @@ func step(delta: float) -> void:
 		ref_m, _piece.build.height_m, size_ratio * (ctx.repo.bal("map3d_piece_size") if block == null else 1.0))
 	if block != null:
 		at = __behind(block, scale_m)
-		yaw = Map3DUnits.facing_yaw(WarFront.facing_vector(block.battle.facing_deg))
+		yaw = Map3DUnits.facing_yaw(MapCoords.facing_vector(block.battle.facing_deg))
 		moving = block.battle.marching
 	if _seated != [at, yaw, scale_m]:
 		_seated = [at, yaw, scale_m]
@@ -183,7 +183,7 @@ func __block() -> Map3DPiece:
 ## His place behind `block`, world XZ, at his scale `k`: clear of its rear rank as its men are drawn,
 ## and beside its mounted commander when it has one (Map3DCommanderRider stands behind the middle).
 func __behind(block: Map3DPiece, k: float) -> Vector2:
-	var face := WarFront.facing_vector(block.battle.lay_deg)
+	var face := MapCoords.facing_vector(block.battle.lay_deg)
 	var points := PackedVector2Array()
 	var tails := PackedFloat32Array()
 	for group: Map3DPiece.Group in block.battle.groups:

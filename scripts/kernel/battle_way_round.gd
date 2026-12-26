@@ -59,21 +59,21 @@ static func look_ahead(repo: DataRepository, state: GameState, code: String) -> 
 ## be fought beside this one) as the march's clearance goes round him.
 static func foes_about(repo: DataRepository, state: GameState, code: String) -> Dictionary:
 	var out := {}
-	var crown := not ArmySystem.is_foe(state, code)
+	var crown := not Units.is_foe(state, code)
 	var sight := int(repo.bal("player_sight_km" if crown else "ai_sight_km") * 1000.0)
 	var here := Units.at_m(repo, state, code)
 	var battle := BattleSystem.battle_of(state, code)
 	var gap := int(repo.bal("battle_line_gap_m"))
-	var own := ArmyGround.unit_radius(repo, Units.row(repo, code, state))
+	var own := CampSlots.unit_radius(repo, Units.row(repo, code, state))
 	var others: Array = (state.foes if crown else state.regiments).keys()
 	others.sort()
 	for foe: String in others:
 		var at := Units.at_m(repo, state, foe)
-		if not Units.within(here, at, sight) or not __holds(repo, state, foe):
+		if not MapCoords.within_m(here, at, sight) or not __holds(repo, state, foe):
 			continue
 		var keep := BattleCells.cell_m(repo) - gap
 		if BattleRules.side_of(battle, foe) == "":
-			keep = maxi(keep, own + ArmyGround.unit_radius(repo, Units.row(repo, foe, state)) + gap)
+			keep = maxi(keep, own + CampSlots.unit_radius(repo, Units.row(repo, foe, state)) + gap)
 		out[at] = maxi(keep, int(out.get(at, 0)))
 	return out
 

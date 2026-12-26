@@ -64,9 +64,9 @@ func after_each() -> void:
 func _nearest_town_m(at: Vector2i) -> int:
 	var best := -1
 	for t: String in TownStores.realm_towns(repo, s):
-		if not ArmyGround.holds(repo, s, repo.resolve_realm("player_realm"), t):
+		if not ArmySeats.holds(repo, s, repo.resolve_realm("player_realm"), t):
 			continue
-		var d := int(Vector2(ArmyGround.town_point_m(repo, t)).distance_to(Vector2(at)))
+		var d := int(Vector2(MapManors.town_point_m(repo, t)).distance_to(Vector2(at)))
 		best = d if best < 0 else mini(best, d)
 	return best
 
@@ -77,7 +77,7 @@ func _land_unit(i: int = 0) -> String:
 
 
 func _fleet() -> String:
-	for reg: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), s):
+	for reg: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), s):
 		if reg.is_naval and s.regiments.has(reg.regiment_code):
 			return reg.regiment_code
 	return ""
@@ -132,16 +132,16 @@ func test_a_held_town_sees() -> void:
 	var realm := repo.resolve_realm("player_realm")
 	var town := ""
 	for t: String in TownStores.realm_towns(repo, s):
-		if not ArmyGround.holds(repo, s, realm, t):
+		if not ArmySeats.holds(repo, s, realm, t):
 			continue
-		var beyond := ArmyGround.town_point_m(repo, t) + Vector2i(r + 1, 0)
+		var beyond := MapManors.town_point_m(repo, t) + Vector2i(r + 1, 0)
 		if _nearest_town_m(beyond) > r:
 			town = t
 			break
 	assert_ne(town, "", "a town with open country beyond it")
-	assert_gt(Vector2(nowhere).distance_to(Vector2(ArmyGround.town_point_m(repo, town))), 2.0 * r, "the other foes stand far off")
-	Play.park_army(repo, s, ArmyGround.town_point_m(repo, town))
-	var at := ArmyGround.town_point_m(repo, town)
+	assert_gt(Vector2(nowhere).distance_to(Vector2(MapManors.town_point_m(repo, town))), 2.0 * r, "the other foes stand far off")
+	Play.park_army(repo, s, MapManors.town_point_m(repo, town))
+	var at := MapManors.town_point_m(repo, town)
 	Play.place(repo, s, foe, at + Vector2i(r, 0), ArmySystem.ORDER_STANDBY)
 	assert_eq(Sight.seen_foes(repo, s), [foe], "the town's point at the reach: seen")
 	Play.place(repo, s, foe, at + Vector2i(r + 1, 0), ArmySystem.ORDER_STANDBY)

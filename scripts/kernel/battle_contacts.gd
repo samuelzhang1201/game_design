@@ -25,7 +25,7 @@ static func siege_town_of(repo: DataRepository, state: GameState, code: String) 
 static func town_contact(repo: DataRepository, state: GameState, town: String, f: String) -> String:
 	if town == "":
 		return ""
-	return town_contact_at(repo, state, town, f, ArmyRoute.position_of(repo, state, Units.row(repo, f, state)))
+	return town_contact_at(repo, state, town, f, Units.position_of(repo, state, Units.row(repo, f, state)))
 
 
 ## town_contact with the foe's pack position `at` already read, and the reads
@@ -51,9 +51,9 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 		# within (both radii are at most max_radius): most pairs end here
 		if roundi(away * float(scan["metres_per_px"])) > int(scan["touch_bound_m"]):
 			return ""
-		var seat := Units.row(repo, ArmyGround.seat_of(repo, state, town), state)
-		var r_seat := ArmyGround.max_radius(repo) if seat == null else ArmyGround.unit_radius(repo, seat)
-		var limit := r_seat + ArmyGround.unit_radius(repo, Units.row(repo, f, state)) \
+		var seat := Units.row(repo, ArmySeats.seat_of(repo, state, town), state)
+		var r_seat := CampSlots.max_radius(repo) if seat == null else CampSlots.unit_radius(repo, seat)
+		var limit := r_seat + CampSlots.unit_radius(repo, Units.row(repo, f, state)) \
 			+ int(repo.bal("army_clearance_touch_m"))
 		if roundi(away * float(MapCoords.metres_per_pack_px(repo))) <= limit:
 			return town
@@ -62,9 +62,9 @@ static func town_contact_at(repo: DataRepository, state: GameState, town: String
 
 ## What town_contact_at reads that holds for a whole scan.
 static func contact_scan(repo: DataRepository) -> Dictionary:
-	var clearance := ArmyGround.clearance_on(repo)
+	var clearance := CampSlots.clearance_on(repo)
 	return {"clearance": clearance, "metres_per_px": MapCoords.metres_per_pack_px(repo),
-		"touch_bound_m": 2 * ArmyGround.max_radius(repo) + int(repo.bal("army_clearance_touch_m")) if clearance else 0,
+		"touch_bound_m": 2 * CampSlots.max_radius(repo) + int(repo.bal("army_clearance_touch_m")) if clearance else 0,
 		"reach_px": {}}
 
 
@@ -90,16 +90,16 @@ static func halt(state: GameState, code: String, toward := Vector2i(-1, -1)) -> 
 	e.dest_y_m = e.y_m
 	ArmyRoute.drop_hold(e)   # caught on the road: no front
 	if toward != Vector2i(-1, -1) and e.facing_deg < 0:
-		e.facing_deg = WarFront.facing_deg(Vector2(toward - e.at()))
+		e.facing_deg = MapCoords.facing_deg(Vector2(toward - e.at()))
 
 
 ## The side of battle `b` that `code` would fight on: the side already
 ## holding its own allegiance, else the free one; "" when neither fits.
 static func side_for(state: GameState, b: Battle, code: String) -> String:
-	var foe := ArmySystem.is_foe(state, code)
+	var foe := Units.is_foe(state, code)
 	for side: String in BattleSystem.SIDES:
 		for c: Variant in b.side(side).units:
-			if ArmySystem.is_foe(state, String(c)) == foe:
+			if Units.is_foe(state, String(c)) == foe:
 				return side
 	for side: String in BattleSystem.SIDES:
 		if (b.side(side).units as Array).is_empty():
@@ -218,7 +218,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 		var f := String(fc)
 		var held_off := siege_town_of(repo, state, f)
 		var f_m := Units.at_m(repo, state, f)
-		var f_px := ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
+		var f_px := Units.position_of(repo, state, Units.row(repo, f, state))
 		for i: int in mine.size():
 			if not crown_sieges:
 				if near.is_empty():
@@ -249,7 +249,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 				var key := town + "|" + f
 				if not touch.has(key):
 					if not foe_px.has(f):
-						foe_px[f] = ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
+						foe_px[f] = Units.position_of(repo, state, Units.row(repo, f, state))
 					touch[key] = town_contact_at(repo, state, town, f, foe_px[f], scan)
 				town = String(touch[key])
 			if town == "":
@@ -257,7 +257,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 					at[fc] = Units.at_m(repo, state, f)
 				if not at.has(pc):
 					at[pc] = Units.at_m(repo, state, p)
-				if not Units.within(at[fc], at[pc], reach):
+				if not MapCoords.within_m(at[fc], at[pc], reach):
 					continue
 			var bf := BattleSystem.battle_of(state, f)
 			var bp := BattleSystem.battle_of(state, p)
@@ -296,7 +296,7 @@ static func detect(repo: DataRepository, state: GameState, events: Array) -> voi
 			read.clear()
 			near.clear()
 			f_m = Units.at_m(repo, state, f)
-			f_px = ArmyRoute.position_of(repo, state, Units.row(repo, f, state))
+			f_px = Units.position_of(repo, state, Units.row(repo, f, state))
 			now.clear()
 			touch.clear()
 			foe_px.clear()
@@ -366,11 +366,11 @@ static func _reinforce(repo: DataRepository, state: GameState, codes: Array, rea
 	for code: String in sorted:
 		var at := Units.at_m(repo, state, code)
 		var near_ids: Array = lines.keys().filter(func(i: int) -> bool: return (lines[i] as Array).any(
-			func(point: Vector2i) -> bool: return Units.within(at, point, reach)))
+			func(point: Vector2i) -> bool: return MapCoords.within_m(at, point, reach)))
 		if near_ids.is_empty(): continue
 		var e := Units.record(state, code)
 		if BattleSystem.battle_of(state, code) != null or e.tie.battle_retreat \
-				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or BattleRetreat.homeward(state, code) or ArmyGround.seated_in(repo, state, code) != "":
+				or e.tie.disengaging != 0 or e.tie.let_go_until >= 0 or BattleRetreat.homeward(state, code) or ArmySeats.seated_in(repo, state, code) != "":
 			continue
 		if posts == null:
 			posts = _siege_posts(repo, state)
@@ -437,7 +437,7 @@ static func _unit_sig(repo: DataRepository, state: GameState, code: String) -> i
 	entry.tie.unset("contact_declined")
 	var tasks: UnitTasks = state.unit_tasks.get(code)
 	return hash([code, entry.fingerprint(), Units.row(repo, code, state), ArmySystem.fit_count(repo, state, code),
-		tasks.fingerprint() if tasks != null else 0, ArmyGround.seated_in(repo, state, code)])
+		tasks.fingerprint() if tasks != null else 0, ArmySeats.seated_in(repo, state, code)])
 
 
 ## Whether `code` joined `b`.
@@ -454,7 +454,7 @@ static func join_event(repo: DataRepository, state: GameState, b: Battle, code: 
 static func _contact_doctrine(repo: DataRepository, state: GameState, b: Battle) -> void:
 	for side: String in BattleSystem.SIDES:
 		var actor := String(b.side(side).units[0])
-		if ArmySystem.is_foe(state, actor):
+		if Units.is_foe(state, actor):
 			var host := Units.record(state, actor).host
 			if host != "" and not BattleRetreat.homeward(state, actor):
 				var take_fight := EnemyAnswer.takes_fight(repo, state, b, side)
@@ -477,7 +477,7 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 	var def: Array = [f] if player_attacks else [p]
 	var place := Units.at_m(repo, state, String(def[0]))
 	if town != "":
-		place = ArmyGround.town_point_m(repo, town)
+		place = MapManors.town_point_m(repo, town)
 	var b := Battle.from_dict({"id": state.foe_next_id + 1, "att": att, "def": def, "start_day": state.absolute_day(),
 		"rounds": 0, "place_x_m": place.x, "place_y_m": place.y, "town": town})
 	b.att.order = null
@@ -519,7 +519,7 @@ static func start_battle(repo: DataRepository, state: GameState, p: String, f: S
 			BattleReport.enroll(state, b, member, side)
 	BattleDeployment.choose_ground(repo, state, b)
 	_contact_doctrine(repo, state, b)
-	var turn := ArmyGround.clearance_on(repo)   # the clearance's facing; none with the rule off
+	var turn := CampSlots.clearance_on(repo)   # the clearance's facing; none with the rule off
 	if not Units.record(state, p).tie.battle_retreat:
 		halt(state, p, Units.at_m(repo, state, f) if turn else Vector2i(-1, -1))
 	if not Units.record(state, f).tie.battle_retreat:

@@ -10,7 +10,7 @@ var font_px := 1
 ## The glyph square and the count box, design px (set once laid out).
 var icon := Rect2()
 var count := Rect2()
-## "fleet", "crown" or "army"; its piece (MapRegiments.army_piece); its realm's hue.
+## "fleet", "crown" or "army"; its piece (Units.piece_of); its realm's hue.
 var glyph := "army"
 var piece := ""
 var color := Color.WHITE

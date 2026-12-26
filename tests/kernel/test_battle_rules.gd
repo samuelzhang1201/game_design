@@ -101,7 +101,7 @@ func test_received_version_ignores_undelivered_decree_and_uses_newer_camp_versio
 	var code := String(battle.att.units[0])
 	state.law_decree["quarter"] = LawDecree.new("refuse", 10)
 	assert_eq(LawSystem.received(repo, state, "quarter", code).value, "give")
-	var town := ArmyGround.camped_by(repo, state, code)
+	var town := ArmySeats.camped_by(repo, state, code)
 	assert_ne(town, "", "opening unit has a real camp")
 	state.law_in_force["unit:" + code] = LawsHeld.new({"quarter": LawVersion.new("refuse", 2)})
 	state.law_in_force["town:" + town] = LawsHeld.new({"quarter": LawVersion.new("give", 3)})

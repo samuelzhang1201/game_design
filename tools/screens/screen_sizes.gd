@@ -174,7 +174,7 @@ func __court() -> void:
 
 func __units() -> Array[Unit]:
 	var repo := __session.kernel.data
-	return MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), __session.kernel.state)
+	return Units.regiments_of(repo, repo.resolve_realm("player_realm"), __session.kernel.state)
 
 
 func __tour() -> void:
@@ -292,7 +292,7 @@ func __menus(land: Array) -> void:
 		print("NOTE no map: its menus were not opened")
 		return
 	var code := (land[0] as Unit).regiment_code
-	var here := ArmyRoute.position_of(__session.kernel.data, __session.kernel.state, land[0])
+	var here := Units.position_of(__session.kernel.data, __session.kernel.state, land[0])
 	v.look_at_pack(here, 20000.0)
 	await __frames(20)
 	for part: Vector2 in [Vector2(0.03, 0.03), Vector2(0.97, 0.03), Vector2(0.03, 0.97), Vector2(0.97, 0.97)]:

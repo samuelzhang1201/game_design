@@ -111,11 +111,11 @@ func test_by_default_a_regiment_on_a_towns_seat_stays() -> void:
 	var code := String(_four()[0])
 	var town := data.provinces[String(HouseContract.provinces_of(data, s, "Harrow")[0])].capital_burg
 	s.town_seat[town] = code
-	assert_eq(ArmyGround.seated_in(data, s, code), town)
+	assert_eq(ArmySeats.seated_in(data, s, code), town)
 	var sent: Array = HouseSummons.answer(data, s, "Harrow", []).sent
 	assert_false(code in sent)
 	assert_eq(sent.size(), HouseLevies.regiments_of(data, s, "Harrow").filter(
-		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "").size())
+		func(c: String) -> bool: return ArmySeats.seated_in(data, s, c) == "").size())
 
 ## --- the order ---
 
@@ -142,7 +142,7 @@ func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	assert_eq(summons.answer, "all")
 	assert_eq(summons.answered_day, s.absolute_day())
 	for code: String in HouseLevies.regiments_of(data, s, "Harrow"):
-		if ArmyGround.seated_in(data, s, code) == "":
+		if ArmySeats.seated_in(data, s, code) == "":
 			assert_true(HouseLevies.is_kings(data, s, code), code)
 	var letters := s.missives.filter(func(m: Missive) -> bool: return m.kind == "summons")
 	assert_eq(letters.size(), 1)
@@ -204,7 +204,7 @@ func test_a_house_that_lost_its_land_refuses_with_its_score() -> void:
 func test_a_summons_again_leaves_a_serving_regiment_as_it_is() -> void:
 	_regard(5)
 	var code := String(HouseLevies.regiments_of(data, s, "Harrow").filter(
-		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "")[0])
+		func(c: String) -> bool: return ArmySeats.seated_in(data, s, c) == "")[0])
 	var since := s.absolute_day() - 3
 	Regiment.edit_of(s, code).house_service.service = Regiment.Service.new(since)
 	_foe_in(String(MapManors.controlled_provinces(data, s)[0]))
@@ -435,7 +435,7 @@ func test_a_summons_with_no_one_to_ask_is_refused() -> void:
 ## Harrow's first regiment on no town's seat.
 func _unseated() -> String:
 	return String(HouseLevies.regiments_of(data, s, "Harrow").filter(
-		func(c: String) -> bool: return ArmyGround.seated_in(data, s, c) == "")[0])
+		func(c: String) -> bool: return ArmySeats.seated_in(data, s, c) == "")[0])
 
 func test_while_the_summons_rides_the_refusal_names_the_day_it_reopens() -> void:
 	var sys := ActionSystem.new(data)

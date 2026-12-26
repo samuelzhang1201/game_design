@@ -48,7 +48,7 @@ static func mergeable(repo: DataRepository, state: GameState, a: Battle, b: Batt
 static func __in_contact(repo: DataRepository, state: GameState, a: Battle, b: Battle) -> bool:
 	for ua: String in _units(a):
 		for ub: String in _units(b):
-			if ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub) \
+			if Units.is_foe(state, ua) != Units.is_foe(state, ub) \
 					and (BattleCells.touch(repo, Units.at_m(repo, state, ua), Units.at_m(repo, state, ub))
 						or __shoots_at(repo, state, a, ua, b, ub) or __shoots_at(repo, state, b, ub, a, ua)):
 				return true
@@ -88,7 +88,7 @@ static func _compatible(repo: DataRepository, state: GameState, a: Battle, b: Ba
 		for ub: String in _units(b):
 			var ra := ArmySystem.realm_of(repo, ua, state)
 			var rb := ArmySystem.realm_of(repo, ub, state)
-			if ra == "" or rb == "" or feuds.at_war(ra, rb) != (ArmySystem.is_foe(state, ua) != ArmySystem.is_foe(state, ub)):
+			if ra == "" or rb == "" or feuds.at_war(ra, rb) != (Units.is_foe(state, ua) != Units.is_foe(state, ub)):
 				return false
 	return true
 

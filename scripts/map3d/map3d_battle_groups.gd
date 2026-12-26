@@ -41,7 +41,7 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Samp
 	out.lay_deg = out.facing_deg
 	if battle.ground.deployment_axis_deg >= 0:
 		var axis := BattleDeployment.axis_of(battle)
-		out.lay_deg = WarFront.facing_deg(-axis if code in battle.att.units else axis)
+		out.lay_deg = MapCoords.facing_deg(-axis if code in battle.att.units else axis)
 	out.tactic = tactic_of(game, battle, code)
 	out.groups = _block(ctx.repo, state, battle, code, out.tactic)
 	out.closed = battle.ground.joined_day >= 0 or not BattleDeployment.standoff_on(ctx.repo, battle)
@@ -99,7 +99,7 @@ static func build(repo: DataRepository, reg: Unit, sampled: Sample,
 	var b := Map3DPieceBuild.new()
 	b.node = Node3D.new()
 	b.model = Map3DFormation.figure_of(repo, reg)
-	b.footprint = MapRegiments.army_piece(repo, reg)
+	b.footprint = Units.piece_of(repo, reg)
 	b.node.top_level = true
 	var piece := Map3DPiece.new(b)
 	piece.battle = Map3DPiece.InBattle.new()
@@ -395,7 +395,7 @@ static func place(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, an
 	if not battle.starts.is_empty():
 		var targets := PackedVector2Array(battle.groups.map(
 			func(group: Map3DPiece.Group) -> Vector2: return stand_xz(ctx, piece, group)))
-		var heading := WarFront.facing_vector(battle.lay_deg)
+		var heading := MapCoords.facing_vector(battle.lay_deg)
 		var paired := Map3DBattleWalk.lanes(battle.starts, targets, Vector2(-heading.y, heading.x))
 		for i in paired.size():
 			battle.groups[i].figure.figure.at = paired[i]
@@ -568,7 +568,7 @@ static func seat_basis(normal: Vector3, yaw: float) -> Basis:
 static func target_yaw(piece: Map3DPiece, group: Map3DPiece.Group) -> float:
 	if not is_nan(group.figure.figure.look):
 		return group.figure.figure.look
-	return Map3DUnits.facing_yaw(WarFront.facing_vector(piece.battle.facing_deg + group.place.turn_deg), group.figure.build.stand_deg)
+	return Map3DUnits.facing_yaw(MapCoords.facing_vector(piece.battle.facing_deg + group.place.turn_deg), group.figure.build.stand_deg)
 
 
 ## Where a group's figure STANDS, world XZ: its place in its unit's block (Map3DBlock.spot).
@@ -579,14 +579,14 @@ static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Gro
 		return ctx.to_world(MapCoords.metres_to_pack(ctx.repo, Vector2i(group.x_m, group.y_m)))
 	var spot := spot_xz(battle, battle.shape, group.place)
 	if battle.parted > 0.0:  # his files stand aside, to the hand they are on
-		var face := WarFront.facing_vector(battle.lay_deg)
+		var face := MapCoords.facing_vector(battle.lay_deg)
 		spot += Vector2(-face.y, face.x) * battle.parted * signf(group.place.across)
 	return spot
 
 
 ## Where `place` of a block of `shape` lies round `battle`'s unit, world XZ.
 static func spot_xz(battle: Map3DPiece.InBattle, shape: Map3DBlock.Shape, place: BlockPlace) -> Vector2:
-	var face := WarFront.facing_vector(battle.lay_deg)
+	var face := MapCoords.facing_vector(battle.lay_deg)
 	var spot := Map3DBlock.spot(shape, place)
 	return battle.centre + Vector2(-face.y, face.x) * spot.x + face * spot.y
 

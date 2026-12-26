@@ -88,8 +88,8 @@ static func brief(repo: DataRepository, state: GameState, code: String) -> Dicti
 	var order := ArmyRoute.order_of(repo, state, code)
 	var shown := order
 	# the garrison is the seat's alone
-	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
-		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
+	if order == ArmySystem.ORDER_GARRISON and ArmySeats.seated_in(repo, state, code) == "":
+		shown = "camped" if ArmySeats.camped_by(repo, state, code) != "" else "camp"
 	var said := order_word(shown)
 	if order == ArmySystem.ORDER_MARCH:
 		var dest := ArmyRoute.destination_of(repo, state, code)
@@ -232,7 +232,7 @@ static func _arms(repo: DataRepository, state: GameState, code: String, _reg: Un
 static func _morale(repo: DataRepository, state: GameState, code: String, reg: Unit) -> Array:
 	var st := _state_of(repo, state, code, reg)
 	var score := ArmyStores.supply_score(repo, st.supplies, ArmyStores.supply_use(repo, reg, state))
-	var garrison := ArmyGround.seated_in(repo, state, code) != ""
+	var garrison := ArmySeats.seated_in(repo, state, code) != ""
 	# the camp laws it follows add their mark, as settle_month does
 	var laws := LawEffects.unit_mark(repo, state, code)
 	var mark := clampi(ArmyStores.morale_mark(repo, score, garrison) + laws, 0, 100)
@@ -338,8 +338,8 @@ static func _march(repo: DataRepository, state: GameState, code: String, reg: Un
 	# a standing unit: the garrison is the seat's alone, the rest are camped
 	# round its town or in the field
 	var shown := order
-	if order == ArmySystem.ORDER_GARRISON and ArmyGround.seated_in(repo, state, code) == "":
-		shown = "camped" if ArmyGround.camped_by(repo, state, code) != "" else "camp"
+	if order == ArmySystem.ORDER_GARRISON and ArmySeats.seated_in(repo, state, code) == "":
+		shown = "camped" if ArmySeats.camped_by(repo, state, code) != "" else "camp"
 	rows.append(_row(Msg.make("war.folio.label.order"), order_word(shown)))
 	var stance: Variant = BattleSystem.stance_words(repo, state, code)
 	if not Msg.is_blank(stance):

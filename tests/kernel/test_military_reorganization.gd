@@ -185,7 +185,7 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	var child: String = children[1]
 	assert_eq(int(state.army_roster[original].fleet), 1)
 	assert_eq(int(state.army_roster[child].fleet), 0)
-	assert_eq(MapRegiments.regiment_arm(repo, state.army_roster[child]), "fleet")
+	assert_eq(Units.arm_of(repo, state.army_roster[child]), "fleet")
 	assert_eq(state.army_roster[child].source_parts, [])
 	assert_eq(state.regiments[child].x_m, at.x)
 	assert_eq(state.regiments[child].y_m, at.y)
@@ -237,7 +237,7 @@ func test_paid_legacy_assembly_completes_once_after_json_and_split() -> void:
 	var realm: String = row.kingdom_code
 	var town: String = repo.kingdoms[realm].capital_burg
 	var origin: String = repo.burgs[town].province_code
-	var at := ArmyGround.town_point_m(repo, town)
+	var at := MapManors.town_point_m(repo, town)
 	repo.arms["cavalry"].crew = 2
 	row.cavalry = 599
 	row.set_parts([{"regiment_code": "saved_source", "province_code": origin, "arm": "cavalry", "equipment_count": 599, "crew_per_element": 2}])

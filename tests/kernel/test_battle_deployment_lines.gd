@@ -132,10 +132,10 @@ func test_a_seated_or_captured_unit_does_not_step() -> void:
 	_stand(f, f.a, Vector2i(12000, 0))
 	var kingdom: String = f.state.army_roster[f.a].kingdom_code
 	for town: String in f.repo.burgs:
-		if ArmyGround.holds(f.repo, f.state, kingdom, town):
+		if ArmySeats.holds(f.repo, f.state, kingdom, town):
 			f.state.town_seat = {town: f.a}
 			break
-	assert_ne(ArmyGround.seated_in(f.repo, f.state, f.a), "")
+	assert_ne(ArmySeats.seated_in(f.repo, f.state, f.a), "")
 	_day(f)
 	assert_eq(_at(f, f.a), Vector2i(12000, 0), "it keeps the seat")
 	assert_true(BattleDeployment.formed(f.battle, f.a), "and has formed there")
@@ -288,7 +288,7 @@ func test_the_ground_and_the_files_are_those_of_everybody_there() -> void:
 	assert_eq(f.battle.at(), Vector2i(0, 3000), "the middle of the six")
 	var start: Dictionary = events.filter(func(e: Dictionary) -> bool: return e.kind == "start")[0]
 	assert_eq(Vector2i(start.place_x_m, start.place_y_m), f.battle.at(), "and the day tells of that place")
-	assert_eq(f.battle.ground.deployment_axis_deg % 180, WarFront.facing_deg(Vector2(1, 0)) % 180, "the lines face straight across")
+	assert_eq(f.battle.ground.deployment_axis_deg % 180, MapCoords.facing_deg(Vector2(1, 0)) % 180, "the lines face straight across")
 	f.state.day += 1
 	BattleContacts.prepare_day(f.repo, f.state)
 	for host: String in ["ours", "theirs"]:

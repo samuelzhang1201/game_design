@@ -143,7 +143,7 @@ func test_a_letter_about_a_town_leads_to_the_town() -> void:
 ## The order is worked out when the letter is read: gone once it has been given.
 func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> void:
 	var code := String(codes[0])
-	var at := ArmyRoute.position_of(repo, s, Units.row(repo, code, s))
+	var at := Units.position_of(repo, s, Units.row(repo, code, s))
 	ArmyLetters.file(repo, s, [_event("empty")])
 	if SupplyLines.home_town(repo, s, code) != "":
 		assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "its town feeds it")

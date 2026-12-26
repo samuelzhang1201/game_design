@@ -22,7 +22,7 @@ func before_each() -> void:
 func _battle(men: int) -> Battle:
 	own = ""
 	for code: String in state.regiments:
-		if Units.within(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), 2000):
+		if MapCoords.within_m(Units.at_m(repo, state, code), Units.at_m(repo, state, foe), 2000):
 			own = code
 	for code: String in [own, foe]:
 		assert_true(Personnel.replace(repo, state, code, men).is_ok())

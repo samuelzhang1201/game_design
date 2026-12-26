@@ -45,7 +45,7 @@ func _foreign() -> Dictionary:
 	towns.sort()
 	var town := ""
 	for t: String in towns:
-		if SiegeSystem.holder_of(repo, s, t) == raider:
+		if MapOwnership.town_holder(repo, s, t) == raider:
 			town = t
 			break
 	assert_ne(town, "", "a raider town")
@@ -98,7 +98,7 @@ func test_entries_by_route_and_share() -> void:
 	var trail := MapCoords.pack_to_metres(repo, tp + Vector2(0, px))
 	assert_eq([entries["zz_trail"].x_m, entries["zz_trail"].y_m], [trail.x, trail.y],
 		"measured from the trail's end at the town, though it is drawn into it")
-	var home := ArmyGround.town_point_m(repo, town)
+	var home := MapManors.town_point_m(repo, town)
 	assert_eq([entries[SiegeBlockade.COUNTRYSIDE].x_m, entries[SiegeBlockade.COUNTRYSIDE].y_m],
 		[home.x, home.y], "the countryside at the town")
 	repo.routes.clear()
@@ -130,7 +130,7 @@ func test_too_few_men_close_no_entry() -> void:
 	assert_eq(rec.open_share(), 667, "1000 − 333")
 	var at := Units.at_m(repo, s, f["unit"])
 	var reach := int(repo.bal("siege_entry_reach_m"))
-	assert_true(MarchClearance.dist2(at, Vector2i(entries["zz_road"].x_m, entries["zz_road"].y_m)) \
+	assert_true(MapCoords.dist2(at, Vector2i(entries["zz_road"].x_m, entries["zz_road"].y_m)) \
 		<= reach * reach, "the unit camps at its entry")
 	assert_true(SiegeSystem.deployed_at(repo, s, f["unit"], f["town"]), "and still besieges the town")
 
@@ -346,7 +346,7 @@ func test_a_line_is_cut_only_through_a_closed_entry() -> void:
 	var s: GameState = c["s"]
 	var town: String = c["town"]
 	var rec: Siege = s.sieges[c["id"]]
-	var home := ArmyGround.town_point_m(repo, town)
+	var home := MapManors.town_point_m(repo, town)
 	var point := home + Vector2i(3000, 0)
 	var ways: Dictionary[String, Siege.Entry] = {"zz_road": Siege.Entry.make("roads", point, 700),
 		SiegeBlockade.COUNTRYSIDE: Siege.Entry.make(SiegeBlockade.COUNTRYSIDE, home, 300)}

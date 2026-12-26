@@ -44,7 +44,7 @@ static func layout(repo: DataRepository, points: Array[Point], h: float, obstacl
 		var r := p.reg
 		var sp := p.pos
 		var code := r.regiment_code
-		var strength := MapRegiments.regiment_personnel(repo, r)
+		var strength := ArmySystem.headcount(repo, r)
 		var naval := r.is_naval
 		var royal := r.is_royal
 		var text := p.text if p.text != "" else str(int(strength))  # a fogged foe's: an estimate (Map3DHudArmies)
@@ -62,7 +62,7 @@ static func layout(repo: DataRepository, points: Array[Point], h: float, obstacl
 		c.font_px = font_px
 		c.rect = Rect2(sp - Vector2(w, h) / 2.0, Vector2(w, h))
 		c.glyph = "fleet" if naval else ("crown" if royal else "army")
-		c.piece = MapRegiments.army_piece(repo, r)
+		c.piece = Units.piece_of(repo, r)
 		c.color = colors[kingdom]
 		c.naval = naval
 		c.royal = royal

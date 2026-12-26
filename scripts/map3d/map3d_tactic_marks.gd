@@ -27,7 +27,7 @@ func lay(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece, tactic: Str
 	for i: int in piece.battle.groups.size():
 		var place := Map3DBlock.place_of(ctx.repo, tactic, piece.battle.groups[i].slot)
 		var xz := Map3DBattleGroups.spot_xz(piece.battle, shape, place)
-		var look := WarFront.facing_vector(piece.battle.facing_deg + place.turn_deg)
+		var look := MapCoords.facing_vector(piece.battle.facing_deg + place.turn_deg)
 		var sit := Map3DUnits.seat_at(ctx.repo, ctx.height_at, xz, Vector2(0.5, 0.5), 0.0, size)
 		var basis := Map3DBattleGroups.seat_basis(sit.up, atan2(-look.x, -look.y)).scaled(Vector3.ONE * size)
 		multimesh.set_instance_transform(i, Transform3D(basis,

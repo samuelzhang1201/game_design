@@ -70,7 +70,7 @@ func _capital_xy() -> Vector2:
 ## The realm's land units that take a courier and can march.
 func _marchers() -> Array:
 	var out: Array = []
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, _realm(), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if not r.is_naval and CourierSystem.carries_orders(r) \
 				and ArmyRoute.base_pace_km(session.kernel.data, r) > 0:
 			out.append(r.regiment_code)
@@ -361,7 +361,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 
 
 func _fleet() -> String:
-	for r: Unit in MapRegiments.regiments_of(session.kernel.data, _realm(), session.kernel.state):
+	for r: Unit in Units.regiments_of(session.kernel.data, _realm(), session.kernel.state):
 		if r.is_naval:
 			return r.regiment_code
 	return ""
@@ -375,7 +375,7 @@ func test_mixed_selection_sends_what_it_can() -> void:
 	if fleet == "":
 		return
 	# the fleet toggled in where it lies (the box takes land units only)
-	v.look_at_pack(ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
+	v.look_at_pack(Units.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, fleet, session.kernel.state)), AT_M)
 	await wait_process_frames(2)
 	var fat := _point_of(v, fleet)
 	assert_true(fat.x >= 0.0, "the fleet is on screen")

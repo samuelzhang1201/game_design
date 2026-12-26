@@ -212,10 +212,10 @@ func test_every_proposal_costs_what_it_says() -> void:
 		assert_eq(int(cost.paid.get("treasury", 0)), maxi(-moved, 0), what)
 		var said: Dictionary = sug["tradeoff"]["params"]
 		if said.has("gold"):
-			assert_eq(String(said["gold"]), MapRegiments.grouped(absi(moved)), what)
+			assert_eq(String(said["gold"]), Msg.grouped(absi(moved)), what)
 		if request.action_code == "GOODS_BUY":
 			bought = true
-			assert_eq(String(said["goods"]), MapRegiments.grouped(roundi(after.metrics["grain"] - s.metrics["grain"])), what)
+			assert_eq(String(said["goods"]), Msg.grouped(roundi(after.metrics["grain"] - s.metrics["grain"])), what)
 	assert_true(bought, "grain was among them")
 
 

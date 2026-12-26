@@ -14,7 +14,7 @@ func before_each() -> void:
 func _foe_state() -> Array:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(ArmySystem.host_units(repo, null, repo.raid_hosts[0])[0])
-	var home := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var home := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, Units.row(repo, code)))
 	s.foes[code] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": home.x, "y_m": home.y})
 	return [s, code]
 
@@ -24,13 +24,13 @@ func _foe_state() -> Array:
 func test_orders_aimed_at_a_foe_are_refused() -> void:
 	var s := SuiteData.campaign(repo, 11)
 	var mine: Unit = null
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			mine = r
 			break
 	var code := mine.regiment_code
 	var actions := ActionSystem.new(repo)
-	var near := ArmyRoute.position_of(repo, s, mine) + Vector2(5.0, 0.0)
+	var near := Units.position_of(repo, s, mine) + Vector2(5.0, 0.0)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": near.x, "y": near.y})
 	var stand := ActionRequest.make("ARMY_GARRISON", {"regiment": code})
 	var supply := ActionRequest.make("SUPPLY_POINT_CLEAR", {"regiment": code})
@@ -58,7 +58,7 @@ func test_no_courier_is_dispatched_to_a_foe() -> void:
 
 func test_a_courier_whose_target_became_a_foe_is_lost() -> void:
 	var s := SuiteData.campaign(repo, 11)
-	var mine := MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"))[0].regiment_code
+	var mine := Units.regiments_of(repo, repo.resolve_realm("player_realm"))[0].regiment_code
 	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, mine, CourierOrder.new("ARMY_GARRISON"))
 	assert_not_null(c, "the player's own regiment gets its courier")
 	s.foes[mine] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": 1, "y_m": 1})

@@ -21,12 +21,12 @@ static func reading(repo: DataRepository, state: GameState, at: Vector2, code: S
 		town_holder = MapOwnership.owner_of(repo, state, repo.burgs[town].province_code)
 		works = repo.burgs[town].works()
 		if town_holder == repo.resolve_realm("player_realm"):
-			var seat := ArmyGround.seat_of(repo, state, town)
-			if seat != "" and ArmyGround.seated_in(repo, state, seat) == town:
+			var seat := ArmySeats.seat_of(repo, state, town)
+			if seat != "" and ArmySeats.seated_in(repo, state, seat) == town:
 				garrison.append(Units.label_of(repo, seat, state, seat))
-			for r: Unit in MapRegiments.regiments_of(repo, town_holder, state):
+			for r: Unit in Units.regiments_of(repo, town_holder, state):
 				var c := r.regiment_code
-				if c != seat and ArmyGround.camped_by(repo, state, c) == town:
+				if c != seat and ArmySeats.camped_by(repo, state, c) == town:
 					camped += 1
 	var out := {
 		"place": Intel.place_label(repo, state, at),
@@ -85,7 +85,7 @@ static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, c
 	# that would take it empty on arrival; a camp fights on the field
 	var works := ""
 	if String(g["town"]) != "" and String(g["town_holder"]) == reg.kingdom_code:
-		var seat := ArmyGround.seat_of(repo, state, String(g["town"]))
+		var seat := ArmySeats.seat_of(repo, state, String(g["town"]))
 		if seat == "" or seat == code:
 			works = String(g["works"])
 	out["defend"] = _factor(repo, state, code, "defend", String(g["terrain"]), works)
@@ -95,7 +95,7 @@ static func _for_regiment(repo: DataRepository, state: GameState, at: Vector2, c
 	out["ground"] = ArmyTerrain.ground_permille(repo, reg, at, state)
 	var step := ArmyRoute.day_march_at(repo, state, code, at)
 	out["km_day"] = float(maxi(step, 0)) / 1000.0
-	out["days"] = ArmyRoute.march_days_between(repo, state, code, ArmyRoute.position_of(repo, state, reg), at) if step > 0 else 0
+	out["days"] = ArmyRoute.march_days_between(repo, state, code, Units.position_of(repo, state, reg), at) if step > 0 else 0
 	var forage: Dictionary = g.get("forage", {})
 	if forage.has("province"):
 		@warning_ignore("integer_division")  # whole supplies a day
@@ -350,7 +350,7 @@ static func plan_reading(repo: DataRepository, state: GameState, arm: String, he
 	var step := ArmyRoute.day_march_at(repo, state, code, at)
 	out["regiment"] = {"code": code, "label": reg.label, "delta_m": delta,
 		"height": ArmyTerrain.height_factor(repo, delta), "ours": ours, "theirs": theirs,
-		"days": ArmyRoute.march_days_between(repo, state, code, ArmyRoute.position_of(repo, state, reg), at) if step > 0 else 0}
+		"days": ArmyRoute.march_days_between(repo, state, code, Units.position_of(repo, state, reg), at) if step > 0 else 0}
 	return out
 
 

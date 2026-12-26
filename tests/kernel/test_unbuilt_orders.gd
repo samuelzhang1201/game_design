@@ -69,7 +69,7 @@ func test_an_unbuilt_order_says_it_cannot_be_done_yet() -> void:
 ## own regiments, and a realm town that stands in the circle and is named.
 func _area_task(state: GameState, kind: String) -> ActionRequest:
 	var town: String = TownStores.realm_towns(data, state)[0]
-	var at := ArmyGround.town_point_m(data, town)
+	var at := MapManors.town_point_m(data, town)
 	var kings := Play.land_regiments(data).filter(func(c: String) -> bool: return HouseLevies.is_kings(data, state, c))
 	return ActionRequest.make("ARMY_TASK", {"request_id": "r_" + kind, "kind": kind,
 		"unit_codes": [kings[0]], "center_x_m": at.x, "center_y_m": at.y,

@@ -23,7 +23,7 @@ static func reading(repo: DataRepository, state: GameState, codes: Array) -> Arr
 		var supplies := st.supplies
 		var use := ArmyStores.supply_use(repo, reg, state)
 		out.append({"code": code, "label": reg.label,
-			"arm": MapRegiments.regiment_arm(repo, reg), "naval": reg.is_naval,
+			"arm": Units.arm_of(repo, reg), "naval": reg.is_naval,
 			"heads": heads, "fit": ArmySystem.fit_count(repo, state, code),
 			"defend": ArmyPower.power(repo, state, code, "defend"),
 			"attack": ArmyPower.power(repo, state, code, "attack"),

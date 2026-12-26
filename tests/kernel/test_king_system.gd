@@ -35,7 +35,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	assert_true(result.is_ok())
 	assert_eq(state.king_state.travel_state, "rendezvous")
 	var army_position := MapCoords.pack_to_metres(repo,
-		ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+		Units.position_of(repo, state, Units.row(repo, code, state)))
 	assert_ne(KingSystem.position(state), army_position)
 	for i in 100:
 		state.day += 1
@@ -47,7 +47,7 @@ func test_follow_requires_rendezvous_and_then_tracks_actual_unit() -> void:
 	state.day += 1
 	KingSystem.step_day(repo, state)
 	army_position = MapCoords.pack_to_metres(repo,
-		ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+		Units.position_of(repo, state, Units.row(repo, code, state)))
 	assert_eq(KingSystem.position(state), army_position)
 
 
@@ -166,7 +166,7 @@ func test_tick_transaction_does_not_repeat_king_movement_after_encounter_pause()
 	var engine := TickEngine.new(repo)
 	var host := repo.raid_hosts[0]
 	var mine := String(state.regiments.keys()[0])
-	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
+	var at := MapCoords.pack_to_metres(repo, Units.position_of(repo, state,
 		Units.row(repo, mine, state)))
 	var home_px := MapCoords.metres_to_pack(repo, at)
 	var foe_px := Vector2(home_px.x + 0.2, home_px.y)
@@ -262,7 +262,7 @@ func test_passive_king_support_is_derived_and_disappears_when_out_of_range() -> 
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 42)
 	var code := String(state.regiments.keys()[0])
-	var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state,
+	var pos := MapCoords.pack_to_metres(repo, Units.position_of(repo, state,
 		Units.row(repo, code, state)))
 	state.king_state = King.from_dict({"x_m": pos.x, "y_m": pos.y, "route": [], "follow_code": "",
 		"travel_state": "stationary", "last_advanced_day": 0})
@@ -363,7 +363,7 @@ func test_order_courier_starts_at_the_saved_king_position() -> void:
 		"follow_code": "", "travel_state": "stationary", "last_advanced_day": 0}
 	state = GameState.from_dict(saved)
 	var regiment := ""
-	for row: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for row: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, row) > 0 and not row.is_naval:
 			regiment = row.regiment_code
 			break

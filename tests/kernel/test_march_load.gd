@@ -12,14 +12,14 @@ func before_each() -> void:
 
 
 func _marcher() -> Unit:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm")):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm")):
 		if ArmyRoute.base_pace_km(repo, r) > 0 and not r.is_naval:
 			return r
 	return null
 
 
 func _far(s: GameState, r: Unit) -> Vector2:
-	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
+	var home: Vector2 = Units.position_of(repo, s, r)
 	for i in range(80, 3, -1):
 		var p := home + Vector2(float(i), 0.0)
 		if MapEconomy.cell_at(repo, p) >= 0:
@@ -71,7 +71,7 @@ func test_local_command_march_rows_do_not_add_a_courier_day() -> void:
 	var s := SuiteData.campaign(repo, 8)
 	var r := _marcher()
 	var code := r.regiment_code
-	var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
+	var pos := MapCoords.pack_to_metres(repo, Units.position_of(repo, s, r))
 	s.king_state.x_m = pos.x
 	s.king_state.y_m = pos.y
 	var to := _far(s, r)

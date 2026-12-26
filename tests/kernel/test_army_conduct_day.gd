@@ -247,7 +247,7 @@ func test_tick_settles_foraging_after_the_regiments_month() -> void:
 	var use := ArmyStores.supply_use(repo, reg, state)
 	Regiment.edit_of(state, a).supplies = ArmyStores.max_units(repo, use)   # stores full: supply score 1000
 	# morale already at its mark, so the month's drift leaves it there
-	var mark := clampi(ArmyStores.morale_mark(repo, 1000, ArmyGround.seated_in(repo, state, a) != "")
+	var mark := clampi(ArmyStores.morale_mark(repo, 1000, ArmySeats.seated_in(repo, state, a) != "")
 		+ LawEffects.unit_mark(repo, state, a), 0, 100)
 	assert_lte(mark + 4, 100)
 	Regiment.edit_of(state, a).morale = mark

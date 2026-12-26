@@ -201,7 +201,7 @@ static func value(repo: DataRepository, state: GameState, law: String, scope_cod
 		# A unit camped by a held town follows the newer of the town's entry
 		# and its own (a newer decree it carried in is not forgotten); one
 		# in the field or on the march follows its own.
-		entry = _camp_read(state, ArmyGround.camped_by(repo, state, scope_code), scope_code, law)
+		entry = _camp_read(state, ArmySeats.camped_by(repo, state, scope_code), scope_code, law)
 	if entry != null:
 		return entry.value
 	if state.law_decree.is_empty():
@@ -210,8 +210,8 @@ static func value(repo: DataRepository, state: GameState, law: String, scope_cod
 
 ## Snapshot exactly the version received here, never a decree still riding.
 static func received(repo: DataRepository, state: GameState, law: String, code: String) -> LawVersion:
-	var entry := _camp_read(state, ArmyGround.camped_by(repo, state, code), code, law)
-	if ArmySystem.is_foe(state, code):
+	var entry := _camp_read(state, ArmySeats.camped_by(repo, state, code), code, law)
+	if Units.is_foe(state, code):
 		# Foreign columns have independent received policies; crown decrees do not bind them.
 		var foe: Regiment = state.foes.get(code)
 		entry = foe.received_laws.get(law) if foe != null else null
@@ -288,7 +288,7 @@ static func _take_camp(repo: DataRepository, state: GameState, code: String, tow
 ## law by law, the newer of its own decree and the camp's. The town's entry
 ## is a courier's alone to write.
 static func on_settle(repo: DataRepository, state: GameState, code: String) -> void:
-	_take_camp(repo, state, code, ArmyGround.camped_by(repo, state, code))
+	_take_camp(repo, state, code, ArmySeats.camped_by(repo, state, code))
 
 
 ## A unit is leaving its camp (ArmyGround.leave, before its camp_town is
@@ -298,7 +298,7 @@ static func on_leave(repo: DataRepository, state: GameState, code: String) -> vo
 	var entry: Regiment = state.regiments.get(code)
 	var reg := Units.row(repo, code, state)
 	var town := entry.camp_town if entry != null else ""
-	if town == "" or reg == null or not ArmyGround.holds(repo, state, reg.kingdom_code, town):
+	if town == "" or reg == null or not ArmySeats.holds(repo, state, reg.kingdom_code, town):
 		return
 	_take_camp(repo, state, code, town)
 
@@ -306,9 +306,9 @@ static func on_leave(repo: DataRepository, state: GameState, code: String) -> vo
 ## The held towns with a camp: those a land unit of the realm is camped by.
 static func _camped_towns(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval:
-			var town := ArmyGround.camped_by(repo, state, r.regiment_code)
+			var town := ArmySeats.camped_by(repo, state, r.regiment_code)
 			if town != "":
 				out[town] = true
 	return out
@@ -318,7 +318,7 @@ static func _camped_towns(repo: DataRepository, state: GameState) -> Dictionary:
 ## binds (fleets, foes and other kingdoms' columns follow none).
 static func _realm_land(repo: DataRepository, state: GameState, code: String) -> bool:
 	var reg := Units.row(repo, code, state)
-	return reg != null and not ArmySystem.is_foe(state, code) and not reg.is_naval \
+	return reg != null and not Units.is_foe(state, code) and not reg.is_naval \
 		and reg.kingdom_code == repo.resolve_realm("player_realm")
 
 
@@ -483,9 +483,9 @@ static func place_px(repo: DataRepository, target: String) -> Vector2:
 
 ## Whether a held town has a camp: a land unit of the realm camped by it.
 static func has_camp(repo: DataRepository, state: GameState, town: String) -> bool:
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not r.is_naval \
-				and ArmyGround.camped_by(repo, state, r.regiment_code) == town:
+				and ArmySeats.camped_by(repo, state, r.regiment_code) == town:
 			return true
 	return false
 
@@ -508,16 +508,16 @@ static func recipients(repo: DataRepository, state: GameState, law: String, only
 				"target": LawsHeld.PROVINCE_PREFIX + code, "to_px": province_px(repo, code)})
 	else:
 		var towns := {}
-		for r: Unit in MapRegiments.regiments_of(repo, realm, state):
+		for r: Unit in Units.regiments_of(repo, realm, state):
 			if not CourierSystem.carries_orders(r):
 				continue
 			var code := r.regiment_code
-			var town := ArmyGround.camped_by(repo, state, code)
+			var town := ArmySeats.camped_by(repo, state, code)
 			if town != "":
 				towns[town] = true
 			else:
 				out.append({"scope_key": LawsHeld.UNIT_PREFIX + code, "kind": "unit", "target": code,
-					"to_px": ArmyRoute.position_of(repo, state, r)})
+					"to_px": Units.position_of(repo, state, r)})
 		for town: String in towns:
 			out.append({"scope_key": LawsHeld.TOWN_PREFIX + town, "kind": "town", "target": LawsHeld.TOWN_PREFIX + town,
 				"to_px": _town_px(repo, town)})
@@ -821,11 +821,11 @@ static func _sent(state: GameState, law: String) -> Array[String]:
 ## code order.
 static func _campers(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
-	for r: Unit in MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+	for r: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
 		if not CourierSystem.carries_orders(r):
 			continue
 		var code := r.regiment_code
-		var town := ArmyGround.camped_by(repo, state, code)
+		var town := ArmySeats.camped_by(repo, state, code)
 		if town != "":
 			var list: Array = out.get(town, [])
 			list.append(code)

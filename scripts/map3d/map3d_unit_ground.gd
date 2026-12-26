@@ -165,6 +165,6 @@ static func height_of(piece: Map3DPiece) -> float:
 ## The way the piece's ranks run, as an angle in world XZ.
 static func _angle(piece: Map3DPiece) -> float:
 	if piece.in_battle():
-		return WarFront.facing_vector(piece.battle.facing_deg).angle()
+		return MapCoords.facing_vector(piece.battle.facing_deg).angle()
 	var ahead := piece.build.node.global_basis.z
 	return Vector2(ahead.x, ahead.z).angle()
