@@ -66,6 +66,26 @@ func test_the_order_is_paid_and_the_regiments_camp_before_the_town() -> void:
 	assert_true(siege.state.battles.is_empty(), "nobody storms without an order")
 
 
+func test_a_regiment_halted_behind_a_camp_on_the_road_camps_with_the_others() -> void:
+	siege.besiege([near, far])
+	siege.until_open()
+	siege.day()
+	var outside := Play.town_m(repo, town) + Vector2i(int(repo.bal("army_spread_reach_m")) + 1500, 0)
+	Play.place(repo, siege.state, far, outside, ArmySystem.ORDER_GARRISON)
+	siege.day()
+	assert_ne(siege.state.regiments[far].order, ArmySystem.ORDER_GARRISON, "nobody of the siege stands in its way: it marches")
+	Play.place(repo, siege.state, far, outside, ArmySystem.ORDER_GARRISON)
+	Regiment.edit_of(siege.state, far).march.halted_by = near
+	siege.day()
+	assert_true(SiegeGround.deployed_at(repo, siege.state, far, town), "before the town")
+	assert_eq(SiegeGround.stationed(repo, siege.state, Siege.of_town(siege.state, town)).size(), 2, "and its men count")
+	var at := siege.state.regiments[far].at()
+	assert_true(CampSlots.is_clear(repo, ArmyGround.held_taken(repo, siege.state, far), at,
+		CampSlots.unit_radius(repo, Units.row(repo, far, siege.state))), "clear of everybody")
+	siege.day()
+	assert_eq(_phase(siege.state.army_tasks.values().back(), far), ArmyTask.Member.BESIEGING)
+
+
 func test_a_save_in_the_middle_plays_on_alike() -> void:
 	siege.besiege([near, far])
 	for cut: int in 3:
