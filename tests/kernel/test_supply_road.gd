@@ -33,7 +33,7 @@ func _land_codes() -> Array:
 	return out
 
 func _place(code: String, px: Vector2) -> void:
-	var m := ArmyRoute.pack_to_metres(data, px)
+	var m := MapCoords.pack_to_metres(data, px)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).dest_x_m = m.x

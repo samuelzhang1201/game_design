@@ -121,7 +121,7 @@ func _draw_places() -> void:
 		var ink := MapPalette.color_of(ctx.repo, reg.kingdom_code)
 		var place := src.aim.places[code]
 		_draw_way(code, place, Color(ink, way_opacity))
-		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(ArmyRoute.metres_per_pack_px(ctx.repo))
+		var reach := float(ArmyGround.unit_radius(ctx.repo, reg)) / float(MapCoords.metres_per_pack_px(ctx.repo))
 		var ring := PackedVector2Array()
 		for i: int in RING_POINTS:
 			var at: Variant = on_ground(ctx.to_world(place + Vector2.from_angle(TAU * float(i) / float(RING_POINTS)) * reach))

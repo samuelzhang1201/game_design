@@ -64,7 +64,7 @@ static func follow_day(repo: DataRepository, state: GameState) -> Array:
 			if entry.order == ArmySystem.ORDER_MARCH and not entry.tie.battle_retreat:
 				ArmyRoute.set_garrison(repo, state, code)
 			said.append(Msg.make(end, {"regiment": code, "foe": name_of(repo, state, foe),
-				"place": Intel.place_label(repo, state, ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code)))}))
+				"place": Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, Units.at_m(repo, state, code)))}))
 			continue
 		var there := Units.at_m(repo, state, foe)
 		if sees(repo, state, code, foe) and not __in_contact(repo, Units.at_m(repo, state, code), there):

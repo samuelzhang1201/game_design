@@ -118,4 +118,4 @@ func _screen_of(pack: Vector2) -> Variant:
 
 
 func _screen_of_m(m: Vector2i) -> Variant:
-	return _screen_of(ArmyRoute.metres_to_pack(ctx.repo, m))
+	return _screen_of(MapCoords.metres_to_pack(ctx.repo, m))

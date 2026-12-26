@@ -177,7 +177,7 @@ func __bars_across(chain: Array[Vector2], shown: Vector2, pieces: Array[Rect2]) 
 	var around := Rect2(chain[0], Vector2.ZERO)
 	for bar in bars:
 		around = around.expand(bar.a).expand(bar.b)
-	var cell_px := float(MarchPath.of_pack(_repo).cell_m) / float(ArmyRoute.metres_per_pack_px(_repo))
+	var cell_px := float(MarchPath.of_pack(_repo).cell_m) / float(MapCoords.metres_per_pack_px(_repo))
 	var keep_off: Array[Rect2] = pieces.duplicate()
 	for box in WarSlopeBars.town_boxes(_repo, _view.laid_sheet(), around.grow(cell_px * 2.0)):
 		var on := _screen_box(box)
@@ -287,7 +287,7 @@ func orders() -> Array[WarOrderArrows.Arrow]:
 			marches.append(WarOrderArrows.March.new(code, WarOrderArrows.DRAFT, from, Array(d.waypoints_px(_repo)), to))
 	# units side by side stand a slot and a lane apart at the most (ArmyAbreast)
 	var near_m := int(_repo.bal("army_slot_spacing_m")) + int(_repo.bal("battle_line_gap_m"))
-	var out := WarOrderArrows.group(marches, float(near_m) / float(ArmyRoute.metres_per_pack_px(_repo)))
+	var out := WarOrderArrows.group(marches, float(near_m) / float(MapCoords.metres_per_pack_px(_repo)))
 	for arrow in out:
 		for m in arrow.members:
 			arrow.lines.append(WarOrderArrows.screen_line(_repo, _view, m.code, m.start, m.bends, arrow.end()))
@@ -343,17 +343,17 @@ func _press_bend(at: Vector2) -> bool:
 		if s != null and (s as Vector2).distance_to(at) <= grab:
 			_bend = i
 			return true
-	var pts_m: Array = [ArmyRoute.pack_to_metres(_repo, _view.position_of(_view.aim.code))]
+	var pts_m: Array = [MapCoords.pack_to_metres(_repo, _view.position_of(_view.aim.code))]
 	for w: Vector2 in wps:
-		pts_m.append(ArmyRoute.pack_to_metres(_repo, w))
-	pts_m.append(ArmyRoute.pack_to_metres(_repo, _view.aim.dest))
+		pts_m.append(MapCoords.pack_to_metres(_repo, w))
+	pts_m.append(MapCoords.pack_to_metres(_repo, _view.aim.dest))
 	var legs := MarchRoute.legs(pts_m, int(_repo.bal("army_route_sample_m")))
 	var best := -1
 	var best_d := grab
 	for i in legs.size():
-		var prev: Variant = _view.screen_pos_of_px(ArmyRoute.metres_to_pack(_repo, pts_m[i]))
+		var prev: Variant = _view.screen_pos_of_px(MapCoords.metres_to_pack(_repo, pts_m[i]))
 		for q: Vector2i in legs[i]:
-			var s: Variant = _view.screen_pos_of_px(ArmyRoute.metres_to_pack(_repo, q))
+			var s: Variant = _view.screen_pos_of_px(MapCoords.metres_to_pack(_repo, q))
 			if prev != null and s != null:
 				var d := Geometry2D.get_closest_point_to_segment(at, prev, s).distance_to(at)
 				if d <= best_d:

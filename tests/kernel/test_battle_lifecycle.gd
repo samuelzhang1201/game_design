@@ -51,7 +51,7 @@ func _heads(code: String) -> int:
 ## The spot the tests fight on: the first unit's opening ground, in metres.
 func _spot(_s: GameState = null) -> Vector2i:
 	var r := Units.row(repo, _mine()[0])
-	return ArmyRoute.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
+	return MapCoords.pack_to_metres(repo, Vector2(float(r.x), float(r.y)))
 
 
 ## A suite campaign with the player's army out of the tests' way: every land
@@ -187,7 +187,7 @@ func test_town_contact_needs_a_garrison() -> void:
 	var town := Units.row(repo, p).camp_town
 	assert_ne(town, "", "the split camps the unit by a town of its own")
 	var b := repo.burgs[town]
-	var town_m := ArmyRoute.pack_to_metres(repo, b.at)
+	var town_m := MapCoords.pack_to_metres(repo, b.at)
 	var reach_m := int(float(repo.army_town_reach[b.group]) * 1000.0)
 	_place(s, p, town_m)
 	@warning_ignore("integer_division")
@@ -551,7 +551,7 @@ func test_march_away_mid_battle_removes_unit() -> void:
 	BattleSystem.settle_day(repo, s)
 	assert_eq(s.battles[0].def.units, [mine[0], mine[1]])
 	# a courier's march order lands (CourierSystem.deliver -> set_march)
-	var away := ArmyRoute.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
+	var away := MapCoords.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0))
 	ArmyRoute.set_march(repo, s, mine[0], away)
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)
@@ -576,7 +576,7 @@ func test_battle_with_one_side_emptied_ends() -> void:
 	_place(s, p, _spot(s))
 	_foe(s, f, _spot(s) + Vector2i(1000, 0))
 	BattleSystem.settle_day(repo, s)
-	ArmyRoute.set_march(repo, s, p, ArmyRoute.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0)))
+	ArmyRoute.set_march(repo, s, p, MapCoords.metres_to_pack(repo, _spot(s) - Vector2i(30_000, 0)))
 	Play.shift(s, p, Vector2i(_spot(s).x - 30_000 - s.regiments[p].x_m, 0))
 	_next_day(s)
 	var events := BattleSystem.settle_day(repo, s)

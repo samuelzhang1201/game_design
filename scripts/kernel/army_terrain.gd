@@ -40,7 +40,7 @@ static func town_reach_km(repo: DataRepository, burg: Burg) -> float:
 
 ## The same in pack px, on the pack's own measure.
 static func town_reach_px(repo: DataRepository, burg: Burg) -> float:
-	return town_reach_km(repo, burg) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	return town_reach_km(repo, burg) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 
 ## The burgs bucketed by a grid as wide as the widest reach, so a point's
 ## towns are in its own bucket and the eight around it.
@@ -50,7 +50,7 @@ static func _town_grid(repo: DataRepository) -> Dictionary:
 		return kept["towns"]
 	var size := 1.0
 	for g: String in repo.army_town_reach:
-		size = maxf(size, float(repo.army_town_reach[g]) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo)))
+		size = maxf(size, float(repo.army_town_reach[g]) * 1000.0 / float(MapCoords.metres_per_pack_px(repo)))
 	var grid: Dictionary = {}
 	var codes := repo.burgs.keys()
 	codes.sort()
@@ -185,7 +185,7 @@ static func _road_grid(repo: DataRepository) -> Dictionary:
 	var kept := repo.derived_cache.bucket(&"army_terrain")
 	if kept.has("roads"):
 		return kept["roads"]
-	var reach := repo.bal("army_road_reach_m") / float(ArmyRoute.metres_per_pack_px(repo))
+	var reach := repo.bal("army_road_reach_m") / float(MapCoords.metres_per_pack_px(repo))
 	var size := maxf(reach * 4.0, 1.0)
 	var grid: Dictionary = {}
 	var codes := repo.routes.keys()

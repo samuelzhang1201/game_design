@@ -128,7 +128,7 @@ func test_the_first_camp_round_the_capital_is_outside_its_reach() -> void:
 	assert_ne(got, ArmyGround.NONE)
 	assert_gte(_ring_of(c, got, spacing), ArmyGround.clear_rings(reach_m, spacing))
 	assert_false(ArmyGround.in_reach(repo, _cap(), got))
-	assert_ne(ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, got)), _cap(), "outside the walls")
+	assert_ne(ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, got)), _cap(), "outside the walls")
 
 
 func test_the_field_centre_goes_to_the_first() -> void:
@@ -282,7 +282,7 @@ func _open_way(s: GameState, code: String, home := "") -> Vector2:
 		if ArmyRoute.position_of(repo, copy, Units.row(repo, code, copy)).distance_to(to) >= 1.0:
 			continue
 		if home != "":
-			ArmyRoute.set_march(repo, copy, code, ArmyRoute.metres_to_pack(repo, ArmyGround.town_point_m(repo, home)))
+			ArmyRoute.set_march(repo, copy, code, MapCoords.metres_to_pack(repo, ArmyGround.town_point_m(repo, home)))
 			for i in 400:
 				if code in ArmyMarch.march_day(repo, copy):
 					break
@@ -306,7 +306,7 @@ func test_first_come_first_in() -> void:
 	var away := _field_from(ArmyRoute.position_of(repo, s, Units.row(repo, a, s)), way)
 	_arrive(s, a, away)
 	assert_eq(ArmyGround.seat_of(repo, s, town), "")
-	var tp := ArmyRoute.metres_to_pack(repo, ArmyGround.town_point_m(repo, town))
+	var tp := MapCoords.metres_to_pack(repo, ArmyGround.town_point_m(repo, town))
 	_arrive(s, a, tp)
 	assert_eq(ArmyGround.seat_of(repo, s, town), a, "the first to arrive takes the empty seat")
 	var home := _open_way(s, b, town)
@@ -328,7 +328,7 @@ func test_a_foreign_town_is_the_field() -> void:
 		if MapOwnership.owner_of(repo, s, repo.burgs[t].province_code) != _realm():
 			foreign = t
 			break
-	var tp := ArmyRoute.metres_to_pack(repo, ArmyGround.town_point_m(repo, foreign))
+	var tp := MapCoords.metres_to_pack(repo, ArmyGround.town_point_m(repo, foreign))
 	_arrive(s, code, tp)
 	assert_eq(ArmyGround.seated_in(repo, s, code), "")
 	assert_eq(ArmyGround.camped_by(repo, s, code), "")
@@ -360,7 +360,7 @@ func test_a_town_among_blocked_ground_still_camps_its_arrivals() -> void:
 		repo.army_camp_blocked[t] = true
 	for id: int in repo.army_terrain_biomes:
 		repo.army_camp_blocked[String(repo.army_terrain_biomes[id])] = true
-	var tp := ArmyRoute.metres_to_pack(repo, ArmyGround.town_point_m(repo, town))
+	var tp := MapCoords.metres_to_pack(repo, ArmyGround.town_point_m(repo, town))
 	var home := _open_way(s, b, town)
 	assert_ne(home, Vector2.ZERO, "an open way out and home")
 	_arrive(s, b, _field_from(ArmyRoute.position_of(repo, s, Units.row(repo, b, s)), home))
@@ -387,7 +387,7 @@ func test_a_halt_in_a_towns_reach_camps_by_it() -> void:
 	ArmyRoute.set_garrison(repo, s, b)
 	assert_eq(ArmyGround.camped_by(repo, s, b), town)
 	assert_ne(ArmyRoute.position_of(repo, s, Units.row(repo, b, s)),
-		ArmyRoute.metres_to_pack(repo, tp), "the seat is held: it takes a camp")
+		MapCoords.metres_to_pack(repo, tp), "the seat is held: it takes a camp")
 
 
 ## a crown column halted short of a held town it was bound for, within
@@ -508,7 +508,7 @@ func test_a_harbour_slot_at_sea_is_not_free() -> void:
 		for step in range(1, 20):
 			var p := Vector2(b.at.x + step, b.at.y)
 			if not MapEconomy.is_dry(repo, p):
-				assert_false(ArmyGround.is_free(repo, ArmyGround.new_taken(repo), ArmyRoute.pack_to_metres(repo, p),
+				assert_false(ArmyGround.is_free(repo, ArmyGround.new_taken(repo), MapCoords.pack_to_metres(repo, p),
 					true), "%s +%d px is sea" % [code, step])
 				if MapEconomy.cell_at(repo, p) >= 0:
 					found += 1
@@ -532,13 +532,13 @@ func test_no_land_unit_starts_on_the_water() -> void:
 			assert_true(MapEconomy.is_dry(repo, p), "%s's seat is on the water at %s" % [code, p])
 			continue
 		# a camp's whole drawn piece: the centre and eight points at its arm's radius
-		var m := ArmyRoute.pack_to_metres(repo, p)
+		var m := MapCoords.pack_to_metres(repo, p)
 		var r := ArmyGround.unit_radius(repo, reg)
 		for i in 9:
 			var a := TAU * float(i) / 8.0
 			var at := m + (Vector2i(roundi(r * cos(a)), roundi(r * sin(a))) if i < 8 else Vector2i.ZERO)
-			assert_true(MapEconomy.is_dry(repo, ArmyRoute.metres_to_pack(repo, at)),
-				"%s's piece reaches the water at %s" % [code, ArmyRoute.metres_to_pack(repo, at)])
+			assert_true(MapEconomy.is_dry(repo, MapCoords.metres_to_pack(repo, at)),
+				"%s's piece reaches the water at %s" % [code, MapCoords.metres_to_pack(repo, at)])
 	assert_gt(checked, 20)
 
 

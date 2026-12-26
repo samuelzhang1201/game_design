@@ -208,7 +208,7 @@ func test_a_foe_stands_where_its_own_state_says() -> void:
 	st.y_m = 34_000
 	s.foes[foe] = st
 	var at := ArmyRoute.position_of(repo, s, Units.row(repo, foe))
-	assert_eq(ArmyRoute.pack_to_metres(repo, at), Vector2i(12_000, 34_000))
+	assert_eq(MapCoords.pack_to_metres(repo, at), Vector2i(12_000, 34_000))
 
 
 func test_side_power_scales_by_height_against_the_mean_of_the_enemy() -> void:

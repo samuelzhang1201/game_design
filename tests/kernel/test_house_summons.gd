@@ -32,7 +32,7 @@ func _keep(codes: Array) -> int:
 ## Puts one foe column in the middle of `province`.
 func _foe_in(province: String) -> void:
 	var prov := data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, prov.at)
+	var m := MapCoords.pack_to_metres(data, prov.at)
 	var host := data.raid_hosts[0]
 	host.appear_day = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)

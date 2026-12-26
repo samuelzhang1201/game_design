@@ -59,22 +59,6 @@ static func speed_km_per_day(repo: DataRepository, state: GameState, code: Strin
 ## pace_tenths x 100 metres, which is already a whole number, so nothing is
 ## lost by keeping the whole thing in metres.
 
-## Metres to one pack pixel, from the pack's own map_info.
-static func metres_per_pack_px(repo: DataRepository) -> int:
-	var per_unit := 1609 if String(repo.map_info.get("distance_unit", "km")) == "mi" else 1000
-	return maxi(1, int(round(float(repo.map_info.get("distance_scale", "1")) * per_unit)))
-
-
-static func pack_to_metres(repo: DataRepository, p: Vector2) -> Vector2i:
-	var k := float(metres_per_pack_px(repo))
-	return Vector2i(int(round(p.x * k)), int(round(p.y * k)))
-
-
-static func metres_to_pack(repo: DataRepository, m: Vector2i) -> Vector2:
-	var k := float(metres_per_pack_px(repo))
-	return Vector2(float(m.x) / k, float(m.y) / k)
-
-
 ## Where a regiment IS, in pack pixels: its marched position when it has one,
 ## else the pack's own row. Everything that draws or measures a regiment goes
 ## through this — the counters, the 3D pieces, the terrain it fights on — so
@@ -90,7 +74,7 @@ static func position_of(repo: DataRepository, state: GameState, reg: Unit) -> Ve
 	var entry := Regiment.of(state, code)   # a foe's live place is its own
 	if entry == null:
 		return home
-	return metres_to_pack(repo, entry.at())
+	return MapCoords.metres_to_pack(repo, entry.at())
 
 
 ## A battle stance taking hold: `stance_next` and its newest-wins
@@ -144,7 +128,7 @@ static func destination_of(repo: DataRepository, state: GameState, code: String)
 	var entry := Units.record_or_start(repo, state, code)
 	if entry == null:
 		return position_of(repo, state, Units.row(repo, code, state))
-	return metres_to_pack(repo, Vector2i(entry.dest_x_m, entry.dest_y_m))
+	return MapCoords.metres_to_pack(repo, Vector2i(entry.dest_x_m, entry.dest_y_m))
 
 
 ## The way a marching regiment faces, as a unit vector in PACK space (y down,
@@ -216,8 +200,8 @@ static func set_march(repo: DataRepository, state: GameState, code: String, dest
 		waypoints: Array = []) -> void:
 	var wps: Array = []
 	for w: Vector2 in waypoints:
-		wps.append(pack_to_metres(repo, w))
-	set_march_m(repo, state, code, pack_to_metres(repo, dest), wps)
+		wps.append(MapCoords.pack_to_metres(repo, w))
+	set_march_m(repo, state, code, MapCoords.pack_to_metres(repo, dest), wps)
 
 
 ## set_march in whole metres — the courier's order carries metres. The
@@ -238,7 +222,7 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 	CampSystem.request_departure(state, code, state.absolute_day(), march_already_done)
 	entry = Regiment.edit_of(state, code)
 	if entry.camp_state != null and entry.camp_state.phase == CampSystem.PACKING:
-		entry.march.departure = Regiment.Departure.new(dest, MarchRoute.to_pairs(waypoints), state.absolute_day())
+		entry.march.departure = Regiment.Departure.new(dest, StateRecord.to_pairs(waypoints), state.absolute_day())
 	drop_hold(entry)
 	entry.unset("facing_deg")   # a column on the march faces its road
 	for k: String in ["halted_by", "halt_day", "halt_aim_m", "road_blocked_by", "waited", "wait_on"]:
@@ -248,9 +232,9 @@ static func set_march_m(repo: DataRepository, state: GameState, code: String, de
 	var here := entry.at()
 	var route := route_m_of(repo, here, waypoints, dest, is_naval(repo, state, code))
 	if not waypoints.is_empty() or route.size() > 1:
-		entry.march.route_m = MarchRoute.to_pairs(route)
+		entry.march.route_m = StateRecord.to_pairs(route)
 	if not waypoints.is_empty():
-		entry.march.waypoints_m = MarchRoute.to_pairs(waypoints)
+		entry.march.waypoints_m = StateRecord.to_pairs(waypoints)
 	if entry.march.departure == null:
 		ArmyGround.leave(repo, state, code)
 
@@ -272,28 +256,28 @@ static func aim_entry(repo: DataRepository, entry: Regiment, to: Vector2i, naval
 		departure.dest_x_m = to.x
 		departure.dest_y_m = to.y
 		if not same:
-			departure.waypoints_m = MarchRoute.to_pairs(waypoints)
+			departure.waypoints_m = StateRecord.to_pairs(waypoints)
 	if same:
 		return
 	entry.unset("facing_deg")   # a new destination: no halt's facing
 	clear_route(entry)
 	var route := route_m_of(repo, entry.at(), waypoints, to, naval)
 	if not waypoints.is_empty() or route.size() > 1:
-		entry.march.route_m = MarchRoute.to_pairs(route)
+		entry.march.route_m = StateRecord.to_pairs(route)
 	if not waypoints.is_empty():
-		entry.march.waypoints_m = MarchRoute.to_pairs(waypoints)
+		entry.march.waypoints_m = StateRecord.to_pairs(waypoints)
 
 
 ## Lay the road of a column on the march again from where it stands now, through the waypoints still
 ## ahead to the destination it has: its order, and the front parked for its arrival, stay.
 static func resume_road(repo: DataRepository, state: GameState, code: String) -> void:
 	var entry := Regiment.edit_of(state, code)
-	var waypoints := MarchRoute.from_pairs(entry.march.waypoints_m)
+	var waypoints := StateRecord.from_pairs(entry.march.waypoints_m)
 	var route := route_m_of(repo, entry.at(), waypoints,
 		Vector2i(entry.dest_x_m, entry.dest_y_m), is_naval(repo, state, code))
 	entry.march.unset("route_m")
 	if not waypoints.is_empty() or route.size() > 1:
-		entry.march.route_m = MarchRoute.to_pairs(route)
+		entry.march.route_m = StateRecord.to_pairs(route)
 
 
 ## Where a march of `reg` to `at` (pack px) ends, its waypoints too: a column sent to the water near a
@@ -301,7 +285,7 @@ static func resume_road(repo: DataRepository, state: GameState, code: String) ->
 static func march_end(repo: DataRepository, reg: Unit, at: Vector2) -> Vector2:
 	if reg.is_naval:
 		return at
-	return MapEconomy.ashore(repo, at, repo.bal("army_march_shore_step_m") / metres_per_pack_px(repo))
+	return MapEconomy.ashore(repo, at, repo.bal("army_march_shore_step_m") / MapCoords.metres_per_pack_px(repo))
 
 
 ## True for a fleet.
@@ -358,13 +342,13 @@ static func curve_px(repo: DataRepository, from: Vector2, waypoints: Array, to: 
 	var out := PackedVector2Array([from])
 	var wps: Array = []
 	for w: Vector2 in waypoints:
-		wps.append(pack_to_metres(repo, w))
-	var route := route_m_of(repo, pack_to_metres(repo, from), wps, pack_to_metres(repo, to), naval)
+		wps.append(MapCoords.pack_to_metres(repo, w))
+	var route := route_m_of(repo, MapCoords.pack_to_metres(repo, from), wps, MapCoords.pack_to_metres(repo, to), naval)
 	if waypoints.is_empty() and route.size() <= 1:
 		out.append(to)
 		return out
 	for p: Vector2i in route:
-		out.append(metres_to_pack(repo, p))
+		out.append(MapCoords.metres_to_pack(repo, p))
 	return out
 
 
@@ -375,7 +359,7 @@ static func route_px(repo: DataRepository, state: GameState, code: String) -> Pa
 	if order_of(repo, state, code) != ArmySystem.ORDER_MARCH:
 		return out
 	for p: Vector2i in path_of(Units.record_or_start(repo, state, code)):
-		out.append(metres_to_pack(repo, p))
+		out.append(MapCoords.metres_to_pack(repo, p))
 	return out
 
 
@@ -384,8 +368,8 @@ static func waypoints_of(repo: DataRepository, state: GameState, code: String) -
 	var out := PackedVector2Array()
 	if order_of(repo, state, code) != ArmySystem.ORDER_MARCH:
 		return out
-	for p: Vector2i in MarchRoute.from_pairs(Units.record_or_start(repo, state, code).march.waypoints_m):
-		out.append(metres_to_pack(repo, p))
+	for p: Vector2i in StateRecord.from_pairs(Units.record_or_start(repo, state, code).march.waypoints_m):
+		out.append(MapCoords.metres_to_pack(repo, p))
 	return out
 
 
@@ -397,7 +381,7 @@ static func path_of(entry: Regiment) -> Array:
 	if not route_m.is_empty():
 		var last: Array = route_m.back()
 		if int(last[0]) == entry.dest_x_m and int(last[1]) == entry.dest_y_m:
-			return MarchRoute.from_pairs(route_m)
+			return StateRecord.from_pairs(route_m)
 	return [Vector2i(entry.dest_x_m, entry.dest_y_m)]
 
 
@@ -464,8 +448,8 @@ static func march_days_between(repo: DataRepository, state: GameState, code: Str
 		to: Vector2, start_day: int = -1, waypoints: Array = [], carry := -1, max_days: int = -1) -> int:
 	if day_step_m(repo, state, code, carry) <= 0:
 		return 0
-	var a := pack_to_metres(repo, from)
-	var b := pack_to_metres(repo, to)
+	var a := MapCoords.pack_to_metres(repo, from)
+	var b := MapCoords.pack_to_metres(repo, to)
 	if a == b and waypoints.is_empty():
 		return 0
 	if not BattleRetreat.may_withdraw(state, code):
@@ -476,10 +460,10 @@ static func march_days_between(repo: DataRepository, state: GameState, code: Str
 		entry.carry_days = carry
 	var wps: Array = []
 	for w: Vector2 in waypoints:
-		wps.append(pack_to_metres(repo, w))
+		wps.append(MapCoords.pack_to_metres(repo, w))
 	var route := route_m_of(repo, a, wps, b, is_naval(repo, state, code))
 	if not waypoints.is_empty() or route.size() > 1:
-		entry.march.route_m = MarchRoute.to_pairs(route)
+		entry.march.route_m = StateRecord.to_pairs(route)
 	var day := (state.absolute_day() if state != null else 0) if start_day < 0 else start_day
 	var unit := Regiment.of(state, code)
 	if unit != null and unit.camp_state != null and unit.x_m == a.x and unit.y_m == a.y:

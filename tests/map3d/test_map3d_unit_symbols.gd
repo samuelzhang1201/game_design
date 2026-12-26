@@ -261,9 +261,9 @@ func _stacked_view() -> Map3DView:
 	var view := _view()
 	var st := view._ctx.game.state()
 	var codes := _own_codes(view)
-	var home := ArmyRoute.pack_to_metres(view._repo, ArmyRoute.position_of(view._repo, st, Units.row(view._repo, codes[0], st)))
+	var home := MapCoords.pack_to_metres(view._repo, ArmyRoute.position_of(view._repo, st, Units.row(view._repo, codes[0], st)))
 	for code: String in codes: Play.place(view._repo, st, code, home, ArmySystem.ORDER_STANDBY)
-	view.look_at_pack(ArmyRoute.metres_to_pack(view._repo, home), 2000)
+	view.look_at_pack(MapCoords.metres_to_pack(view._repo, home), 2000)
 	return view
 
 
@@ -297,7 +297,7 @@ func test_a_click_opens_a_stack_and_a_card_selects_its_unit() -> void:
 	assert_eq(view._hud.armies().markers().size(), 1, "a change of zoom closes it")
 	assert_true(view._selection.right_click((view._hud.armies().markers()[0] as ArmyMark).rect.get_center()))
 	assert_eq(view._hud.armies().markers().size(), 2, "a right click opens it too")
-	Play.place(view._repo, view._ctx.game.state(), codes[1], ArmyRoute.pack_to_metres(view._repo, view._ctx.to_pack(view.context().cam.target)) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
+	Play.place(view._repo, view._ctx.game.state(), codes[1], MapCoords.pack_to_metres(view._repo, view._ctx.to_pack(view.context().cam.target)) + Vector2i(900000, 0), ArmySystem.ORDER_STANDBY)
 	for m: Map3DSymbolMarker in view._hud.armies().markers(): assert_eq(m.codes.size(), 1, "a unit that marched out leaves no fan behind")
 
 
@@ -353,12 +353,12 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	var repo := ctx.repo
 	var st := ctx.game.state()
 	repo.balance["player_sight_km"] = 12.0
-	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, st, MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
+	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, st, MapRegiments.regiments_of(repo, repo.resolve_realm("player_realm"), st)[0]))
 	var foes := st.foes.keys()
 	foes.sort()
 	for code: String in foes: Play.place(repo, st, code, at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
 	Play.place(repo, st, foes[0], at + Vector2i(100, 0), ArmySystem.ORDER_STANDBY)
-	view.look_at_pack(ArmyRoute.metres_to_pack(repo, at), 2000)
+	view.look_at_pack(MapCoords.metres_to_pack(repo, at), 2000)
 	assert_has(view._hud.armies().markers().map(func(m: ArmyMark) -> String: return m.code), foes[0])
 	Sighting.update(repo, st)
 	Play.place(repo, st, foes[0], at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
@@ -423,7 +423,7 @@ func test_a_pan_places_no_figure_and_their_boxes_follow() -> void:
 	var st := view._ctx.game.state()
 	var units := view._units
 	var code := String(units.shown_positions().keys()[0])
-	var at := ArmyRoute.pack_to_metres(repo, target)
+	var at := MapCoords.pack_to_metres(repo, target)
 	Regiment.edit_of(st, code).x_m = at.x
 	Regiment.edit_of(st, code).y_m = at.y
 	st.battles = [Battle.from_dict({"place_x_m": at.x, "place_y_m": at.y, "town": "", "att": [], "def": [code], "deployment_axis_deg": 0,
@@ -592,7 +592,7 @@ func test_a_symbol_stands_on_its_units_ground_after_a_pan_and_after_a_move() -> 
 	view.look_at_pack(target, 2300)
 	stands.call("after a zoom")
 	var code: String = _own_codes(view)[0]
-	Play.place(ctx.repo, st, code, ArmyRoute.pack_to_metres(ctx.repo, target) + Vector2i(150, 0), ArmySystem.ORDER_STANDBY)
+	Play.place(ctx.repo, st, code, MapCoords.pack_to_metres(ctx.repo, target) + Vector2i(150, 0), ArmySystem.ORDER_STANDBY)
 	stands.call("after a move on the same day")
 
 

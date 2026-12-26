@@ -240,7 +240,7 @@ static func hostile_units(repo: DataRepository, state: GameState) -> Array:
 static func unit_at_m(repo: DataRepository, state: GameState, unit: String) -> Vector2i:
 	if state.foes.has(unit):
 		return state.foes[unit].at()
-	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, unit, state)))
+	return MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, unit, state)))
 
 
 ## The foe units in CONTACT — within battle_contact_km of a land unit of the
@@ -488,7 +488,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	var g: Sighting = state.sightings.get(key) if state != null else null
 	if g == null:
 		return null
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(g.x_m, g.y_m))
+	var at := MapCoords.metres_to_pack(repo, Vector2i(g.x_m, g.y_m))
 	var reg := Units.row(repo, model_unit(state, g.kind, g.code), state)
 	var kingdom := reg.kingdom_code if reg != null else repo.resolve_realm("raider_realm")
 	var label: Variant = label_of(repo, state, g)

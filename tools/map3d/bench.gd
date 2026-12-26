@@ -719,7 +719,7 @@ func _set_marching() -> void:
 				continue
 			@warning_ignore("integer_division")  # ranks of four
 			var off := Vector2(-4.0 - float(n / 4) * 5.0, (float(n % 4) - 1.5) * 3.0)
-			var m := ArmyRoute.pack_to_metres(repo, at + off)
+			var m := MapCoords.pack_to_metres(repo, at + off)
 			var e := Regiment.edit_of(st, code)
 			e.x_m = m.x
 			e.y_m = m.y

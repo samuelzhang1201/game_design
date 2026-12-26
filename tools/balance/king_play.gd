@@ -579,7 +579,7 @@ func __send(code: String, at: Vector2i) -> void:
 		return
 	if unit.camp_town != "" and Units.within(EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, unit.camp_town), at, reach):
 		return   # camped round the town, however far out its place is
-	var pack := ArmyRoute.metres_to_pack(repo, at)
+	var pack := MapCoords.metres_to_pack(repo, at)
 	var march := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": pack.x, "y": pack.y})
 	if __may(march):
 		__order(march)

@@ -295,7 +295,7 @@ func test_a_pennant_stands_where_the_order_goes_and_its_click_asks_the_route() -
 	var p := _first_land_piece()
 	var code := String(p["code"])
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(6.0, 0.0)
-	var dest := ArmyRoute.pack_to_metres(repo, to)
+	var dest := MapCoords.pack_to_metres(repo, to)
 	CourierSystem.dispatch(repo, state, CourierSystem.ORDINARY, code,
 		CourierOrder.March.new(dest))
 	view.refresh()

@@ -169,7 +169,7 @@ func test_parley_decision_view_names_men_odds_and_worst() -> void:
 	assert_eq(view.kind, "parley")
 	assert_eq(view.step, "duel")
 	assert_null(view.enemy, "no call: no enemy man")
-	assert_eq(view.place_pack, ArmyRoute.metres_to_pack(repo, Vector2i(int(b.spot.place_x_m), int(b.spot.place_y_m))))
+	assert_eq(view.place_pack, MapCoords.metres_to_pack(repo, Vector2i(int(b.spot.place_x_m), int(b.spot.place_y_m))))
 	var man: BattleView.Man = view.options[0].man
 	var id := String(pending.choices[0]).trim_prefix("champion:")
 	assert_eq(man.id, id)

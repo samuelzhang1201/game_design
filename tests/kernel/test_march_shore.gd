@@ -17,7 +17,7 @@ func __bay() -> MarchPath:
 	var bytes := PackedByteArray()
 	bytes.resize(45)
 	var grid := MarchPath.build(r, 9, 5, 1000, bytes)
-	assert_eq(ArmyRoute.metres_per_pack_px(r), 1000, "premise: 1 km to the px")
+	assert_eq(MapCoords.metres_per_pack_px(r), 1000, "premise: 1 km to the px")
 	grid.shore = MarchShore.of(r, 9, 5, 1000)
 	return grid
 
@@ -60,7 +60,7 @@ func test_a_regiment_sent_past_a_bay_never_stands_in_it() -> void:
 	var s := SuiteData.campaign(repo, 42)
 	s.pending_event = null
 	var code := "kelvarn_1st_heavy_walbover_heavy"
-	var from := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+	var from := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
 	var to := from + Vector2i(-30000, 0)
 	var grid := MarchPath.of_pack(repo)
 	assert_false(grid.shore.dry(from, to), "premise: a bay lies on the straight line")
@@ -88,7 +88,7 @@ func test_the_camps_by_a_bay_do_not_send_a_column_the_long_way() -> void:
 	for way: Vector2i in [Vector2i(60000, 0), Vector2i(21213, -21213)]:
 		var s := SuiteData.campaign(repo, 42)
 		s.pending_event = null
-		var from := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
+		var from := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code, s)))
 		ArmyRoute.set_march_m(repo, s, code, from + way)
 		var promised := ArmyRoute.days_out(repo, s, code)
 		var engine := TickEngine.new(repo)
@@ -120,7 +120,7 @@ func test_a_march_sent_to_the_water_ends_on_the_nearest_shore() -> void:
 	assert_gt(wet.x, 0.0, "premise: water near Walbover")
 	var end := ArmyRoute.march_end(repo, reg, wet)
 	assert_true(MapEconomy.is_dry(repo, end), "%s goes to %s, on land" % [wet, end])
-	var inset := repo.bal("army_march_shore_step_m") / ArmyRoute.metres_per_pack_px(repo)
+	var inset := repo.bal("army_march_shore_step_m") / MapCoords.metres_per_pack_px(repo)
 	for d in 64:
 		var near := wet + Vector2(maxf(0.0, wet.distance_to(end) - 2.0 * inset), 0).rotated(TAU * d / 64.0)
 		assert_false(MapEconomy.is_dry(repo, near), "no shore is nearer, %s" % near)
@@ -140,6 +140,6 @@ func test_the_order_carries_the_shore_not_the_water() -> void:
 		{"regiment": code, "x": wet.x, "y": wet.y, "waypoints": [[wet.x, wet.y]]}), s)
 	assert_true(out.ok, str(out.error))
 	var order := CourierSystem.riding_march(s, code)
-	var end := ArmyRoute.pack_to_metres(repo, ArmyRoute.march_end(repo, reg, wet))
+	var end := MapCoords.pack_to_metres(repo, ArmyRoute.march_end(repo, reg, wet))
 	assert_eq(order.dest(), end)
 	assert_eq(order.waypoints(), [end], "its waypoint too")

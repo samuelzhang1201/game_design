@@ -179,7 +179,7 @@ func _region_fixture(inside_m: int) -> Dictionary:
 	repo.vertices.clear()
 	for p: Vector2i in [Vector2i(edge, at.y - 50000), Vector2i(edge + 50000, at.y - 50000), Vector2i(edge + 50000, at.y + 50000),
 			Vector2i(edge, at.y + 50000), Vector2i(edge - 50000, at.y - 50000), Vector2i(edge - 50000, at.y + 50000)]:
-		repo.vertices[repo.vertices.size()] = ArmyRoute.metres_to_pack(repo, p)
+		repo.vertices[repo.vertices.size()] = MapCoords.metres_to_pack(repo, p)
 	repo.cells = {1: {"vertex_ids": PackedInt32Array([0, 1, 2, 3]), "height": 30.0, "biome_id": 1},
 		2: {"vertex_ids": PackedInt32Array([4, 0, 3, 5]), "height": 30.0, "biome_id": 1}}
 	repo.manors = {1: SuiteData.filled(ManorPlace.new(), {"province_code": f.inside}),

@@ -105,8 +105,8 @@ func test_fall_back_lays_the_road_round_and_keeps_it_through_a_save() -> void:
 	var to := Vector2i(int(entry.dest_x_m), int(entry.dest_y_m))
 	var planned := BattleWayRound.waypoints(f.repo, f.state, f.battle, f.att[0], to)
 	entry = f.state.regiments[f.att[0]]
-	assert_eq(MarchRoute.from_pairs(entry.march.waypoints_m), planned)
-	assert_eq(MarchRoute.from_pairs(entry.march.route_m), ArmyRoute.route_m_of(f.repo, at, planned, to) if not planned.is_empty() else [])
+	assert_eq(StateRecord.from_pairs(entry.march.waypoints_m), planned)
+	assert_eq(StateRecord.from_pairs(entry.march.route_m), ArmyRoute.route_m_of(f.repo, at, planned, to) if not planned.is_empty() else [])
 	var again := GameState.from_dict(JSON.parse_string(JSON.stringify(f.state.to_dict())))
 	assert_eq(JSON.stringify(again.to_dict()), JSON.stringify(f.state.to_dict()))
 
@@ -120,11 +120,11 @@ func test_a_unit_that_packs_its_camp_first_keeps_the_way_round() -> void:
 	entry.march.departure = Regiment.Departure.new(Vector2i.ZERO, [], f.state.absolute_day())
 	entry = Regiment.edit_of(f.state, f.att[0])
 	ArmyRoute.aim_entry(f.repo, entry, to, false, round_it)
-	assert_eq(MarchRoute.from_pairs(entry.march.departure.waypoints_m), round_it)
+	assert_eq(StateRecord.from_pairs(entry.march.departure.waypoints_m), round_it)
 	entry = Regiment.edit_of(f.state, f.att[0])
 	ArmyMarch.resume_departure(f.repo, f.state, f.att[0], entry)
-	assert_eq(MarchRoute.from_pairs(entry.march.waypoints_m), round_it, "and marches it once packed")
-	assert_eq(MarchRoute.from_pairs(entry.march.route_m), ArmyRoute.route_m_of(f.repo, at, round_it, to))
+	assert_eq(StateRecord.from_pairs(entry.march.waypoints_m), round_it, "and marches it once packed")
+	assert_eq(StateRecord.from_pairs(entry.march.route_m), ArmyRoute.route_m_of(f.repo, at, round_it, to))
 
 
 func test_a_foe_who_comes_to_stand_across_the_road_is_gone_round_the_next_day() -> void:
@@ -142,7 +142,7 @@ func test_a_foe_who_comes_to_stand_across_the_road_is_gone_round_the_next_day() 
 	Regiment.edit_of(f.state, f.def[0]).y_m = across.y
 	BattleWayRound.look_ahead(f.repo, f.state, f.att[0])
 	entry = f.state.regiments[f.att[0]]
-	assert_gt(_nearest(MarchRoute.from_pairs(entry.march.route_m), f.def[0]), float(BattleCells.cell_m(f.repo) - 100))
+	assert_gt(_nearest(StateRecord.from_pairs(entry.march.route_m), f.def[0]), float(BattleCells.cell_m(f.repo) - 100))
 	assert_eq(Vector2i(entry.dest_x_m, entry.dest_y_m), to, "bound for the same place")
 
 
@@ -155,7 +155,7 @@ func test_the_waypoints_of_a_march_order_are_kept() -> void:
 	ArmyRoute.aim_entry(f.repo, entry, at - Vector2i((out * 40000.0).round()), false, through)
 	BattleWayRound.look_ahead(f.repo, f.state, f.att[0])
 	entry = f.state.regiments[f.att[0]]
-	assert_eq(MarchRoute.from_pairs(entry.march.waypoints_m), through)
+	assert_eq(StateRecord.from_pairs(entry.march.waypoints_m), through)
 
 
 func test_the_ground_shut_for_one_road_is_open_again_for_the_next() -> void:

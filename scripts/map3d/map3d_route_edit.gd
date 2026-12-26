@@ -104,14 +104,14 @@ func _leg_near(pos: Vector2, grab: float) -> int:
 	var repo := ctx.repo
 	var pts_m: Array = []
 	for p: Vector2 in control_points(aim, ctx, game, units):
-		pts_m.append(ArmyRoute.pack_to_metres(repo, p))
+		pts_m.append(MapCoords.pack_to_metres(repo, p))
 	var legs := MarchRoute.legs(pts_m, int(repo.bal("army_route_sample_m")))
 	var best := -1
 	var best_d := grab
 	for i in legs.size():
-		var prev: Variant = screen_of(ArmyRoute.metres_to_pack(repo, pts_m[i]))
+		var prev: Variant = screen_of(MapCoords.metres_to_pack(repo, pts_m[i]))
 		for q: Vector2i in legs[i]:
-			var at: Variant = screen_of(ArmyRoute.metres_to_pack(repo, q))
+			var at: Variant = screen_of(MapCoords.metres_to_pack(repo, q))
 			if prev != null and at != null:
 				var d := Geometry2D.get_closest_point_to_segment(pos, prev, at).distance_to(pos)
 				if d <= best_d:

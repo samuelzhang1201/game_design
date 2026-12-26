@@ -38,11 +38,11 @@ var supply_rate := 1000                  ## the per-mille asked of that town; sa
 static func march(repo: DataRepository, to_px: Vector2, way_px: Array = []) -> WarDraft:
 	var d := WarDraft.new()
 	d.order = MARCH
-	var to := ArmyRoute.pack_to_metres(repo, to_px)
+	var to := MapCoords.pack_to_metres(repo, to_px)
 	d.dest_x_m = to.x
 	d.dest_y_m = to.y
 	for p: Vector2 in way_px:
-		d.waypoints_m.append(ArmyRoute.pack_to_metres(repo, p))
+		d.waypoints_m.append(MapCoords.pack_to_metres(repo, p))
 	return d
 
 
@@ -69,14 +69,14 @@ func clone() -> WarDraft:
 func to_dict() -> Dictionary:
 	var d := super()
 	if d.has("waypoints_m"):
-		d["waypoints_m"] = MarchRoute.to_pairs(waypoints_m)
+		d["waypoints_m"] = StateRecord.to_pairs(waypoints_m)
 	return d
 
 
 func read(d: Dictionary) -> void:
 	var typed := d.duplicate()
 	if d.has("waypoints_m"):
-		typed["waypoints_m"] = MarchRoute.from_pairs(d["waypoints_m"])
+		typed["waypoints_m"] = StateRecord.from_pairs(d["waypoints_m"])
 	super(typed)
 	if d.get("refused") is String:   # an older save's sentence stays as written
 		refused = d["refused"]
@@ -143,14 +143,14 @@ func only_halts() -> bool:
 
 ## Where a march goes, in pack px.
 func dest_px(repo: DataRepository) -> Vector2:
-	return ArmyRoute.metres_to_pack(repo, Vector2i(dest_x_m, dest_y_m))
+	return MapCoords.metres_to_pack(repo, Vector2i(dest_x_m, dest_y_m))
 
 
 ## Its waypoints in pack px, in order.
 func waypoints_px(repo: DataRepository) -> PackedVector2Array:
 	var out := PackedVector2Array()
 	for p in waypoints_m:
-		out.append(ArmyRoute.metres_to_pack(repo, p))
+		out.append(MapCoords.metres_to_pack(repo, p))
 	return out
 
 

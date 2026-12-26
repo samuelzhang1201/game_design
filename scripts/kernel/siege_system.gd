@@ -242,8 +242,8 @@ static func at_any_town(repo: DataRepository, state: GameState, code: String) ->
 	var widest_km := maxf(repo.bal("battle_contact_km"), repo.bal("army_spread_reach_m") / 1000.0)
 	for group: String in repo.army_town_reach:
 		widest_km = maxf(widest_km, float(repo.army_town_reach[group]))
-	var here := ArmyRoute.metres_to_pack(repo, Units.at_m(repo, state, code))
-	var far := widest_km * 1000.0 / ArmyRoute.metres_per_pack_px(repo) + 1.0   # a pixel over: positions are whole metres
+	var here := MapCoords.metres_to_pack(repo, Units.at_m(repo, state, code))
+	var far := widest_km * 1000.0 / MapCoords.metres_per_pack_px(repo) + 1.0   # a pixel over: positions are whole metres
 	for town: String in repo.burgs:
 		var off := repo.burgs[town].at - here
 		if absf(off.x) <= far and absf(off.y) <= far \
@@ -640,7 +640,7 @@ static func taken_cells(repo: DataRepository, state: GameState, town: String) ->
 			other_towns[EnemyTargets.target_cell(repo, state, EnemyAi.KIND_TOWN, other)] = true
 	var out: Array = []
 	for cell: int in MapManors.manors_of_province(repo, repo.province_of_burg(town), state):
-		var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+		var m := MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 		var dx := m.x - at.x
 		var dy := m.y - at.y
 		if cell == own or (not other_towns.has(cell) and dx * dx + dy * dy <= r * r):

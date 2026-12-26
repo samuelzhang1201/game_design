@@ -23,7 +23,7 @@ class Piece extends StateRecord:
 
 	## Where it stands, in pack px.
 	func at_px(repo: DataRepository) -> Vector2:
-		return ArmyRoute.metres_to_pack(repo, Vector2i(x_m, y_m))
+		return MapCoords.metres_to_pack(repo, Vector2i(x_m, y_m))
 
 
 ## A mark of the staff's crayon or pen.
@@ -55,19 +55,19 @@ class Stroke extends StateRecord:
 
 	func read(d: Dictionary) -> void:
 		var typed := d.duplicate()
-		typed["pts"] = MarchRoute.from_pairs(d.get("pts", []))
+		typed["pts"] = StateRecord.from_pairs(d.get("pts", []))
 		super(typed)
 
 	## Its control points in pack px.
 	func points_px(repo: DataRepository) -> PackedVector2Array:
 		var out := PackedVector2Array()
 		for p in pts:
-			out.append(ArmyRoute.metres_to_pack(repo, p))
+			out.append(MapCoords.metres_to_pack(repo, p))
 		return out
 
 	## Its radius in pack px (0 but for a ring).
 	func radius_px(repo: DataRepository) -> float:
-		return ArmyRoute.metres_to_pack(repo, Vector2i(r_m, 0)).x
+		return MapCoords.metres_to_pack(repo, Vector2i(r_m, 0)).x
 
 	## The pack-px box it covers (a ring by its rim).
 	func bounds_px(repo: DataRepository) -> Rect2:
@@ -196,7 +196,7 @@ static func __describe(repo: DataRepository, p: Piece, arm: String, heads: int, 
 
 
 static func __stand(repo: DataRepository, p: Piece, pos: Vector2, facing_deg: int) -> void:
-	var m := ArmyRoute.pack_to_metres(repo, pos)
+	var m := MapCoords.pack_to_metres(repo, pos)
 	p.x_m = m.x
 	p.y_m = m.y
 	p.facing_deg = posmod(facing_deg, 360)
@@ -321,8 +321,8 @@ static func __shape_refusal(repo: DataRepository, kind: String, pts_px: PackedVe
 static func __set_shape(repo: DataRepository, s: Stroke, pts_px: PackedVector2Array, r_px: float) -> void:
 	s.pts.clear()
 	for p in pts_px:
-		s.pts.append(ArmyRoute.pack_to_metres(repo, p))
-	s.r_m = ArmyRoute.pack_to_metres(repo, Vector2(r_px, 0.0)).x
+		s.pts.append(MapCoords.pack_to_metres(repo, p))
+	s.r_m = MapCoords.pack_to_metres(repo, Vector2(r_px, 0.0)).x
 
 
 ## Draws a stroke; its id, "" when refused. `flip` its facing (a front's

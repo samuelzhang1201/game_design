@@ -11,7 +11,7 @@ static func contact(repo: DataRepository, day: int) -> GameState:
 	s.day = day
 	var mine: Array = Play.land_regiments(repo, 400)
 	var reg := Units.row(repo, String(mine[0]), s)
-	var at := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
+	var at := MapCoords.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	Play.park_army(repo, s, at)
 	s.ai_hosts.clear()
 	s.foes.clear()
@@ -72,7 +72,7 @@ static func moving_contact(repo: DataRepository, day: int) -> GameState:
 	var player_code := String(mine[0])
 	var foe_code := String(enemies[0])
 	var player_reg := Units.row(repo, player_code, state)
-	var spot := ArmyRoute.pack_to_metres(repo, Vector2(float(player_reg.x), float(player_reg.y)))
+	var spot := MapCoords.pack_to_metres(repo, Vector2(float(player_reg.x), float(player_reg.y)))
 	Play.park_army(repo, state, spot)
 	var contact_point := spot + Vector2i(2000, 0)
 	Play.place(repo, state, player_code, spot, ArmySystem.ORDER_MARCH)
@@ -125,7 +125,7 @@ static func moving_two_battles(repo: DataRepository, day: int) -> GameState:
 	var second_foe := String(enemy_codes[0])
 	var first_foe := String(state.foes.keys()[0])
 	var origin_reg := Units.row(repo, second_player, state)
-	var second_at := ArmyRoute.pack_to_metres(repo,
+	var second_at := MapCoords.pack_to_metres(repo,
 		Vector2(float(origin_reg.x), float(origin_reg.y)))
 	var first_at := Vector2i(state.regiments[String(mine[0])].x_m,
 		state.regiments[String(mine[0])].y_m)

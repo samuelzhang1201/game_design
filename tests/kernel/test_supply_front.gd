@@ -60,13 +60,13 @@ func before_each() -> void:
 	_stock(town, 100000)
 
 func _px_km(px: float) -> float:
-	return px * float(ArmyRoute.metres_per_pack_px(repo)) / 1000.0
+	return px * float(MapCoords.metres_per_pack_px(repo)) / 1000.0
 
 ## Stands the column on the ray from the rear to the town, `excess` km nearer the rear than the town.
 func _place(excess: float) -> void:
 	var t := SupplyLines.burg_px(repo, town)
-	var d := t.distance_to(rear) - excess * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
-	var at := ArmyRoute.pack_to_metres(repo, rear + (t - rear).normalized() * d)
+	var d := t.distance_to(rear) - excess * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
+	var at := MapCoords.pack_to_metres(repo, rear + (t - rear).normalized() * d)
 	Regiment.edit_of(s, code).x_m = at.x
 	Regiment.edit_of(s, code).y_m = at.y
 

@@ -114,7 +114,7 @@ static func at_post(repo: DataRepository, state: GameState, code: String, town: 
 	if SiegeSystem.at_town(repo, state, code, town):
 		return true
 	var r: Unit = state.army_roster.get(code)
-	var home := ArmyRoute.pack_to_metres(repo, r.at_px() if r != null else Vector2.ZERO)
+	var home := MapCoords.pack_to_metres(repo, r.at_px() if r != null else Vector2.ZERO)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
 	var dx := e.x_m - home.x
 	var dy := e.y_m - home.y

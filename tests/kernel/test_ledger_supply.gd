@@ -88,7 +88,7 @@ func test_a_garrison_stands_in_its_town() -> void:
 		Regiment.edit_of(s, holder).x_m = int(s.regiments[holder].x_m) + 40000
 		Regiment.edit_of(s, holder).dest_x_m = int(s.regiments[holder].x_m)
 	s.town_seat.erase(town)
-	var m := ArmyRoute.pack_to_metres(data, at)
+	var m := MapCoords.pack_to_metres(data, at)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	ArmyMarch.march_day(data, s)

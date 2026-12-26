@@ -26,7 +26,7 @@ static func entries_of(repo: DataRepository, town: String) -> Dictionary[String,
 		var line: PackedVector2Array = r.get("polyline", PackedVector2Array())
 		if line.size() < 2 or town not in [String(r.get("from_burg", "")), String(r.get("to_burg", ""))]:
 			continue
-		var at := ArmyRoute.pack_to_metres(repo, _along(repo, line, town_px))
+		var at := MapCoords.pack_to_metres(repo, _along(repo, line, town_px))
 		var group := String(r.get("group", ""))
 		raw[code] = int(repo.siege_entries.get(group, 0))
 		points[code] = [group, at]
@@ -44,7 +44,7 @@ static func _along(repo: DataRepository, line: PackedVector2Array, town_px: Vect
 	if line[line.size() - 1].distance_squared_to(town_px) < line[0].distance_squared_to(town_px):
 		pts = line.duplicate()
 		pts.reverse()
-	var left := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var left := float(repo.bal("siege_entry_km")) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	for i in range(1, pts.size()):
 		var step := pts[i - 1].distance_to(pts[i])
 		if step >= left:

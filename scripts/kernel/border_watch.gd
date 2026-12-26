@@ -35,5 +35,5 @@ static func __wave_of(repo: DataRepository, state: GameState, foe: String) -> St
 
 
 static func __on_our_land(repo: DataRepository, state: GameState, at_m: Vector2i) -> bool:
-	var cell := MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, at_m))
+	var cell := MapEconomy.cell_at(repo, MapCoords.metres_to_pack(repo, at_m))
 	return cell >= 0 and MapOwnership.owner_of(repo, state, MapManors.province_of(repo, cell, state)) == repo.resolve_realm("player_realm")

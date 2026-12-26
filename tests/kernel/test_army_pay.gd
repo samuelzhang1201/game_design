@@ -66,7 +66,7 @@ func _men(code: String, n: int, nobles := 0, arm := "infantry") -> void:
 ## Stand `code` in the first manor cell of `province`.
 func _place(code: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(data, province, s)
-	var m := ArmyRoute.pack_to_metres(data, MapTerrain.cell_center(data, data.cells[int(cells[0])]))
+	var m := MapCoords.pack_to_metres(data, MapTerrain.cell_center(data, data.cells[int(cells[0])]))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	assert_eq(LedgerLinks.province_now(data, s, Units.row(data, code, s)), province)
@@ -210,7 +210,7 @@ func test_a_crown_fleet_at_sea_costs_the_field_rate() -> void:
 	for i: Variant in data.cells:
 		var cell: Dictionary = data.cells[i]
 		if MapTerrain.is_sea(cell):
-			var m := ArmyRoute.pack_to_metres(data, MapTerrain.cell_center(data, cell))
+			var m := MapCoords.pack_to_metres(data, MapTerrain.cell_center(data, cell))
 			Regiment.edit_of(s, fleet).x_m = m.x
 			Regiment.edit_of(s, fleet).y_m = m.y
 			break

@@ -173,7 +173,7 @@ func _ride_of(c: Courier) -> Map3DCourierRoad:
 
 
 func _world_of_m(m: Vector2i) -> Vector2:
-	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, m))
+	return ctx.to_world(MapCoords.metres_to_pack(ctx.repo, m))
 
 
 func _target_xz(c: Courier) -> Vector2:  # where the kernel has him

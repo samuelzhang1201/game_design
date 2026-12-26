@@ -100,7 +100,7 @@ static func load_pack(repo: DataRepository, open_water := false) -> MarchPath:
 		push_warning("MarchPath: %s is %dx%d, the pack wants %dx%d — rerun bake_march_grid.py"
 			% [path, img.get_width(), img.get_height(), w, h])
 		return null
-	var grid := build(repo, w, h, px * ArmyRoute.metres_per_pack_px(repo), img.get_data(), open_water)
+	var grid := build(repo, w, h, px * MapCoords.metres_per_pack_px(repo), img.get_data(), open_water)
 	if not open_water:
 		grid.shore = MarchShore.of(repo, w, h, grid.cell_m)
 	return grid
@@ -535,7 +535,7 @@ func _taut(pts: Array, ends: Array) -> Array:
 static func region_exit(repo: DataRepository, state: GameState, here: Vector2i,
 		path: Array, region: String) -> float:
 	var provinces: Array = []
-	var scale := float(ArmyRoute.metres_per_pack_px(repo))
+	var scale := float(MapCoords.metres_per_pack_px(repo))
 	for code: String in region.split("|"):
 		var loops: Array = []
 		for loop: PackedVector2Array in MapOwnership.province_loops(repo, state, code):

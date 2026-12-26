@@ -145,7 +145,7 @@ func test_the_default_pack_carries_the_rule() -> void:
 				army[row.kingdom_code] = int(army.get(row.kingdom_code, 0)) + row.men[col]
 	for rule: Dictionary in ruled["rules"]:
 		var arm := String(rule["arm"])
-		gap = float(rule["offset_km"]) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+		gap = float(rule["offset_km"]) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 		var mine := {}  # kingdom -> its rows of this arm, in table order
 		for code: String in regs:
 			if regs[code].men[arm] > 0:

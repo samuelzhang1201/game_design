@@ -28,7 +28,7 @@ func _reports() -> Array:
 
 func _place(c: String, province: String) -> void:
 	var cells: Array = MapManors.manors_of_province(repo, province, state)
-	var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[int(cells[0])]))
+	var m := MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[int(cells[0])]))
 	Regiment.edit_of(state, c).x_m = m.x
 	Regiment.edit_of(state, c).y_m = m.y
 

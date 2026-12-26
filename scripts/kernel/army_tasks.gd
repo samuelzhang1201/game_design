@@ -132,7 +132,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 	if radius <= 0 or radius > int(repo.bal("task_max_radius_m")):
 		return Preview.refused(Msg.make("order.refused.task_bad_radius"))
 	var center := Vector2i(int(task.get("center_x_m", 0)), int(task.get("center_y_m", 0)))
-	var k := ArmyRoute.metres_per_pack_px(repo)
+	var k := MapCoords.metres_per_pack_px(repo)
 	# the map is half-open: the far edge itself is already off it
 	if center.x < 0 or center.y < 0 or center.x >= int(float(repo.map_info.get("width", "0"))) * k \
 			or center.y >= int(float(repo.map_info.get("height", "0"))) * k:
@@ -155,7 +155,7 @@ static func preview(repo: DataRepository, state: GameState, realm: String, task:
 			target = String(towns[0])
 		elif not target in towns:
 			return Preview.refused(Msg.make("order.refused.task_siege_bad_target"))
-	var dest := ArmyRoute.metres_to_pack(repo, center)
+	var dest := MapCoords.metres_to_pack(repo, center)
 	var shown := Preview.new()
 	for c: Variant in codes:
 		var code := String(c)

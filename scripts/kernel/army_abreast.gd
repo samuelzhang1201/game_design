@@ -30,20 +30,20 @@ static func places(repo: DataRepository, state: GameState, from: Dictionary, way
 	for i in range(1, codes.size()):
 		steps.append(steps[i - 1] + maxi(BattleCells.pitch_m(repo), __radius(repo, state, codes[i - 1]) + __radius(repo, state, codes[i])))
 	var taken := __held_by_others(repo, state, codes)
-	var point := ArmyRoute.pack_to_metres(repo, dest)
+	var point := MapCoords.pack_to_metres(repo, dest)
 	var aside: Array = []
 	for i in codes.size():
-		out[codes[i]] = ArmyRoute.metres_to_pack(repo, point + Vector2i((arriving * (float(steps[i]) - float(steps[-1]) / 2.0)).round()))
+		out[codes[i]] = MapCoords.metres_to_pack(repo, point + Vector2i((arriving * (float(steps[i]) - float(steps[-1]) / 2.0)).round()))
 	for code: String in codes:
-		var place := ArmyRoute.pack_to_metres(repo, out[code])
+		var place := MapCoords.pack_to_metres(repo, out[code])
 		if ArmyGround.is_free(repo, taken, place, false, __radius(repo, state, code)):
 			ArmyGround.take(taken, place, __radius(repo, state, code))
 		else:
 			aside.append(code)
 	for code: String in aside:
-		var place := __nearest_free(repo, taken, ArmyRoute.pack_to_metres(repo, out[code]), __radius(repo, state, code), arriving)
+		var place := __nearest_free(repo, taken, MapCoords.pack_to_metres(repo, out[code]), __radius(repo, state, code), arriving)
 		ArmyGround.take(taken, place, __radius(repo, state, code))
-		out[code] = ArmyRoute.metres_to_pack(repo, place)
+		out[code] = MapCoords.metres_to_pack(repo, place)
 	return out
 
 

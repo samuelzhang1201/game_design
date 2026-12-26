@@ -98,7 +98,7 @@ static func fit_permille(repo: DataRepository, state: GameState, code: String) -
 ## (rounded down, a fresh regiment showed 19 of its 20).
 @warning_ignore("integer_division")  # whole supplies
 static func starting_state(repo: DataRepository, reg: Unit, state: GameState = null) -> Regiment:
-	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
+	var home := MapCoords.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	var start_days := int(repo.bal("army_start_supply_days"))
 	var r := Regiment.new()
 	r.morale = int(repo.bal("army_start_morale"))
@@ -129,7 +129,7 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 		var entry: Regiment = state.regiments[code]
 		if entry.order == "":
 			entry = Regiment.edit_of(state, code)
-			var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
+			var home := MapCoords.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 			entry.x_m = home.x
 			entry.y_m = home.y
 			entry.dest_x_m = home.x

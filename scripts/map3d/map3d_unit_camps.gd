@@ -79,7 +79,7 @@ func sync(layer: Node3D, ctx: Map3DContext, game: Map3DGameView, road_step: floa
 		layer.add_child(camp)  # no owner: never saved into the authored scene
 		camps[code] = camp
 	var node: Node3D = camps[code]
-	var at := ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, camped.stands.site.at()))
+	var at := ctx.to_world(MapCoords.metres_to_pack(ctx.repo, camped.stands.site.at()))
 	# A turn by the regiment must not move an already pitched camp either.
 	var layout_key := [at, k]
 	if node.get_meta("layout_key", []) != layout_key:

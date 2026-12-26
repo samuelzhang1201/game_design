@@ -20,7 +20,7 @@ static func of(repo: DataRepository, cols: int, rows: int, cell_m: int) -> March
 		return null
 	var out := MarchShore.new()
 	out._coasts = repo.coasts
-	out._m_per_px = ArmyRoute.metres_per_pack_px(repo)
+	out._m_per_px = MapCoords.metres_per_pack_px(repo)
 	out._cell_m = cell_m
 	out._cols = cols
 	out._step_m = maxi(1, int(repo.bal("army_march_shore_step_m")))

@@ -30,7 +30,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 		var halt_aim: Array = march.halt_aim_m if not march.halt_aim_m.is_empty() else [-1, -1]
 		if foe == "" or entry.house_service.cut_off >= 0 or not HouseLevies.on_its_own(state, code) \
 				or entry.tie.captured \
-				or MarchRoute.from_pairs([halt_aim])[0] != home_m(repo, state, code):
+				or StateRecord.from_pairs([halt_aim])[0] != home_m(repo, state, code):
 			continue
 		var family := HouseLevies.house_of(repo, state, code)
 		if family == MapManors.crown(state) or HouseLevies.engaged(repo, state, code):

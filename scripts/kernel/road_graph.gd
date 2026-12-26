@@ -5,7 +5,7 @@ extends RefCounted
 ## grid and merged into nodes. The routes join each other MID-LINE, so by
 ## their burg endpoints alone the network falls into dozens of pieces; by
 ## shared vertices 97% of it is one. Positions are the pack's whole METRES
-## (ArmyRoute.pack_to_metres); an edge's cost is its clear-road metres x 1000, so a metre of
+## (MapCoords.pack_to_metres); an edge's cost is its clear-road metres x 1000, so a metre of
 ## road on the plain costs 1000. Cached per pack, forgotten by load_map.
 ## The COURIER's network (courier_of_pack) adds the pack's
 ## rivers (kind "river", at road_speed's river pace) and sends every edge over
@@ -70,7 +70,7 @@ func _add_line(repo: DataRepository, index: Dictionary, snap: float, polyline: P
 		if id < 0:
 			id = nodes.size()
 			index[key] = id
-			nodes.append(ArmyRoute.pack_to_metres(repo, p))
+			nodes.append(MapCoords.pack_to_metres(repo, p))
 			edges.append([])
 		if prev >= 0 and prev != id:
 			_link(repo, prev, id, kind, grid)
@@ -83,7 +83,7 @@ static func factor_permille(repo: DataRepository, kind: String) -> int:
 
 ## The height tier's per mille at a point in metres; 1000 off the land.
 static func tier_permille(repo: DataRepository, at_m: Vector2) -> int:
-	var cell := MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(at_m)))
+	var cell := MapEconomy.cell_at(repo, MapCoords.metres_to_pack(repo, Vector2i(at_m)))
 	if not repo.cells.has(cell):
 		return 1000
 	var tier := Elevation.tier_of(repo, float(repo.cells[cell]["height"])).tier
@@ -161,7 +161,7 @@ static func leg_kind(repo: DataRepository, a: Vector2i, b: Vector2i) -> String:
 	var length := Vector2(a).distance_to(Vector2(b))
 	for i in range(1, int(length / step) + 1):
 		var p := Vector2(a).lerp(Vector2(b), float(i) * step / length)
-		if MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(p))) < 0:
+		if MapEconomy.cell_at(repo, MapCoords.metres_to_pack(repo, Vector2i(p))) < 0:
 			return "sea"
 	return "offroad"
 

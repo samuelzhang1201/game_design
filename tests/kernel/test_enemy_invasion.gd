@@ -89,7 +89,7 @@ func test_rumour_arrives_before_the_invasion() -> void:
 	for h: RaidHost in repo.raid_hosts:
 		if first == "" and h.appear_day == _first_appear():
 			first = h.host_code
-	var place := Words.text(repo, s, Intel.place_label(repo, s, ArmyRoute.metres_to_pack(repo, EnemyAi.home_m(repo, s, first))))
+	var place := Words.text(repo, s, Intel.place_label(repo, s, MapCoords.metres_to_pack(repo, EnemyAi.home_m(repo, s, first))))
 	assert_true(" ".join(_texts(m)).contains(place), "it says where they gather: " + place)
 	for t: String in _texts(m):
 		assert_false(_has_digit(t.replace(place, "")), "a rumour gives no figure: " + t)
@@ -146,7 +146,7 @@ func test_scout_report_names_a_credible_estimate() -> void:
 	var codes := EnemyAi.regiments_of(s, main)
 	assert_gt(codes.size(), 0)
 	var first: Regiment = s.foes[codes[0]]
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i(int(first.x_m), int(first.y_m)))
+	var at := MapCoords.metres_to_pack(repo, Vector2i(int(first.x_m), int(first.y_m)))
 	# the truth within the spy's reach: columns and men under arms
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
 	var cols := 0
@@ -180,8 +180,8 @@ func test_scout_report_names_a_credible_estimate() -> void:
 	var near_any := false
 	for c: Variant in s.foes:
 		var e: Regiment = s.foes[c]
-		var p := ArmyRoute.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
-		near_any = near_any or p.distance_to(far) * float(ArmyRoute.metres_per_pack_px(repo)) <= float(reach)
+		var p := MapCoords.metres_to_pack(repo, Vector2i(int(e.x_m), int(e.y_m)))
+		near_any = near_any or p.distance_to(far) * float(MapCoords.metres_per_pack_px(repo)) <= float(reach)
 	if not near_any:
 		var keys: Array = SpySystem.report(repo, s, far, 999, 0).facts.map(
 			func(f: Missive.Fact) -> String: return f.key)

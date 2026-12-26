@@ -335,8 +335,8 @@ static func set_back(ctx: Map3DContext, cam: Map3DCameraView, piece: Map3DPiece,
 
 ## From one cell's centre to the next one's, world metres.
 static func lane_m(ctx: Map3DContext) -> float:
-	return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(BattleCells.pitch_m(ctx.repo), 0))).distance_to(
-		ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i.ZERO)))
+	return ctx.to_world(MapCoords.metres_to_pack(ctx.repo, Vector2i(BattleCells.pitch_m(ctx.repo), 0))).distance_to(
+		ctx.to_world(MapCoords.metres_to_pack(ctx.repo, Vector2i.ZERO)))
 
 
 ## The shape of `piece`'s block at the scale its figures are drawn at, with room for its commander,
@@ -576,7 +576,7 @@ static func target_yaw(piece: Map3DPiece, group: Map3DPiece.Group) -> float:
 static func stand_xz(ctx: Map3DContext, piece: Map3DPiece, group: Map3DPiece.Group) -> Vector2:
 	var battle := piece.battle
 	if battle.shape == null:
-		return ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(group.x_m, group.y_m)))
+		return ctx.to_world(MapCoords.metres_to_pack(ctx.repo, Vector2i(group.x_m, group.y_m)))
 	var spot := spot_xz(battle, battle.shape, group.place)
 	if battle.parted > 0.0:  # his files stand aside, to the hand they are on
 		var face := WarFront.facing_vector(battle.lay_deg)

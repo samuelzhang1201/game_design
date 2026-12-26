@@ -113,7 +113,7 @@ func test_a_kingdom_without_a_record_does_not_move() -> void:
 
 func _foe_in(province: String) -> void:
 	var prov := data.provinces[province]
-	var m := ArmyRoute.pack_to_metres(data, prov.at)
+	var m := MapCoords.pack_to_metres(data, prov.at)
 	var host := data.raid_hosts[0]
 	host.appear_day = s.absolute_day() - 10
 	EnemyAi.spawn(data, s, host)

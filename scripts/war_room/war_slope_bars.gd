@@ -126,20 +126,20 @@ static func bars(repo: DataRepository, chain: Array, shown := Vector2(-1, -1)) -
 		return out
 	var pts: Array = []
 	for p: Vector2 in chain:
-		pts.append(ArmyRoute.pack_to_metres(repo, p))
+		pts.append(MapCoords.pack_to_metres(repo, p))
 	var wps: Array = pts.slice(1, pts.size() - 1)
 	var line: Array = []
 	for p: Vector2 in ArmyRoute.curve_px(repo, chain[0], chain.slice(1, chain.size() - 1), chain[chain.size() - 1]):
-		line.append(ArmyRoute.pack_to_metres(repo, p))
+		line.append(MapCoords.pack_to_metres(repo, p))
 	if shown.x >= 0.0:
-		line[0] = ArmyRoute.pack_to_metres(repo, shown)
+		line[0] = MapCoords.pack_to_metres(repo, shown)
 	var meant: Array = [pts[0], pts[pts.size() - 1]]   # the line the router cuts into runs
 	if not wps.is_empty():
 		meant = [pts[0]]
 		for leg: Array in MarchRoute.legs(MarchRoute.distinct(pts), int(repo.bal("army_route_sample_m"))):
 			meant.append_array(leg)
 	var half := (repo.bal("war_slope_bar_pad_cells") + 0.5) * float(grid.cell_m)   # metres
-	var cell_px := float(grid.cell_m) / float(ArmyRoute.metres_per_pack_px(repo))
+	var cell_px := float(grid.cell_m) / float(MapCoords.metres_per_pack_px(repo))
 	for run: Array in MarchPath.blocked_runs(repo, pts[0], wps, pts[pts.size() - 1]):
 		var hit := _meet(line, meant, run, float(grid.cell_m))
 		var across := Vector2(-hit.dir.y, hit.dir.x) * half
@@ -147,8 +147,8 @@ static func bars(repo: DataRepository, chain: Array, shown := Vector2(-1, -1)) -
 		var b := hit.at + across
 		var n := maxi(absi((run[1] as Vector2i).x - (run[0] as Vector2i).x),
 			absi((run[1] as Vector2i).y - (run[0] as Vector2i).y)) + 1
-		out.append(Bar.new(ArmyRoute.metres_to_pack(repo, Vector2i(a.round())),
-			ArmyRoute.metres_to_pack(repo, Vector2i(b.round())), hit.dir, float(n) * cell_px))
+		out.append(Bar.new(MapCoords.metres_to_pack(repo, Vector2i(a.round())),
+			MapCoords.metres_to_pack(repo, Vector2i(b.round())), hit.dir, float(n) * cell_px))
 	return out
 
 

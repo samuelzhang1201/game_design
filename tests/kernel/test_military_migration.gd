@@ -322,7 +322,7 @@ func _compat_fixture(elements: int = 200, crew: int = 2) -> Dictionary:
 ## A saved regiment as the game makes one: at its roster home, then the fields the test names.
 func _placed(repo: DataRepository, state: GameState, code: String, fields: Dictionary) -> Regiment:
 	var reg: Unit = state.army_roster[code]
-	var home := ArmyRoute.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
+	var home := MapCoords.pack_to_metres(repo, Vector2(float(reg.x), float(reg.y)))
 	var row := {"x_m": home.x, "y_m": home.y, "dest_x_m": home.x, "dest_y_m": home.y}
 	row.merge(fields, true)
 	return Regiment.from_dict(row)

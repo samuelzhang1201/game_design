@@ -175,7 +175,7 @@ func test_one_ship_larger_than_cap_keeps_water_point_and_empty_fleet_child() -> 
 	var at := Vector2i.ZERO
 	for cell: Dictionary in repo.cells.values():
 		if MapTerrain.is_sea(cell):
-			at = ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
+			at = MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, cell))
 			break
 	Regiment.edit_of(state, original).x_m = at.x
 	Regiment.edit_of(state, original).y_m = at.y

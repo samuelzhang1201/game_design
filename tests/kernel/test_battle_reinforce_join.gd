@@ -330,7 +330,7 @@ func _town_at(f: Dictionary, ours: bool, at: Vector2i) -> String:
 	towns.sort()
 	for town: String in towns:
 		if SiegeSystem.holder_of(f.repo, f.state, town) != (crown if ours else raiders): continue
-		var px := ArmyRoute.metres_to_pack(f.repo, at)
+		var px := MapCoords.metres_to_pack(f.repo, at)
 		f.repo.burgs[town].at.x = px.x
 		f.repo.burgs[town].at.y = px.y
 		f.repo.derived_cache.drop(&"army_terrain")

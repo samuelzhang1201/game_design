@@ -20,9 +20,9 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 	# the supply lines are not inked: they move with the pieces (WarSupplyFlow)
 	var out := {"couriers": [], "weather": [], "spies": [], "hazards": [], "stripped": []}
 	for c in state.couriers:
-		var pts := PackedVector2Array([ArmyRoute.metres_to_pack(repo, c.at())])
+		var pts := PackedVector2Array([MapCoords.metres_to_pack(repo, c.at())])
 		for p: Array in c.path:
-			pts.append(ArmyRoute.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
+			pts.append(MapCoords.metres_to_pack(repo, Vector2i(int(p[0]), int(p[1]))))
 		if WarSheetInk.touches(r, pts):
 			(out["couriers"] as Array).append({"poly": WarSheetInk.to_tex(r, k, pts), "at": (pts[0] - r.position) * k,
 				"spy": c.is_spy()})

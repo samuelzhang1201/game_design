@@ -62,10 +62,10 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	var actions := ActionSystem.new(repo)
 	var r := _marcher()
 	var code := r.regiment_code
-	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
+	var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, r))
 	var old_dest := _land_near(s, r)
 	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code,
-		CourierOrder.March.new(ArmyRoute.pack_to_metres(repo, old_dest + Vector2(8.0, 0.0))))
+		CourierOrder.March.new(MapCoords.pack_to_metres(repo, old_dest + Vector2(8.0, 0.0))))
 	Regiment.edit_of(s, code).x_m = pos.x
 	Regiment.edit_of(s, code).y_m = pos.y
 	Regiment.edit_of(s, code).camp_town = ""
@@ -73,7 +73,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	s.king_state.y_m = pos.y
 	var dest := _land_near(s, r)
 	assert_ne(dest, Vector2.ZERO)
-	var dest_m := ArmyRoute.pack_to_metres(repo, dest)
+	var dest_m := MapCoords.pack_to_metres(repo, dest)
 	var treasury := float(s.metrics["treasury"])
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": dest.x, "y": dest.y})
 	assert_eq(actions.validate(req, s), Msg.ok())

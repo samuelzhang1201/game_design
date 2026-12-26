@@ -18,7 +18,7 @@ enum {TABLES, STATE, RULES}
 
 const TABLES_TOO: Array[String] = [
 	"ActionRequest", "Answer", "Calendar", "CsvLine", "DataCsv", "DataLoad", "DataRepository", "DecisionReply",
-	"DerivedCache", "MapGeometry", "MapPackLoader", "Msg", "PackPlace", "StorySource", "WordedRow",
+	"DerivedCache", "MapCoords", "MapGeometry", "MapPackLoader", "Msg", "PackPlace", "StorySource", "WordedRow",
 ]
 const STATE_TOO: Array[String] = [
 	"ChangeLog", "Character", "Faction", "GameState", "MilitaryIndex", "Rng", "SaveLoad", "StateCache", "StateRecord",
@@ -27,13 +27,10 @@ const STATE_TOO: Array[String] = [
 const LEFT: Array[String] = [
 	"courier.gd -> CourierSystem",
 	"courier.gd -> LawSystem",
-	"courier_order.gd -> ArmyRoute",
 	"courier_order.gd -> HouseSummons",
 	"courier_order.gd -> LawSystem",
-	"courier_order.gd -> MarchRoute",
 	"courier_order.gd -> PrisonerCommunications",
 	"crown_loan.gd -> ArmySplit",
-	"king.gd -> MarchRoute",
 	"military_migration.gd -> ArmySplit",
 	"military_migration.gd -> MilitaryBootstrap",
 	"missive.gd -> Intel",
@@ -56,19 +53,14 @@ const LEFT: Array[String] = [
 	"sighting.gd -> SpySystem",
 	"sighting.gd -> TownStores",
 	"sighting.gd -> Units",
-	"unit_task.gd -> MarchRoute",
-	"war_draft.gd -> ArmyRoute",
 	"war_draft.gd -> ArmyStores",
-	"war_draft.gd -> MarchRoute",
 	"war_draft.gd -> SupplyLines",
 	"war_draft.gd -> Units",
 	"war_draft.gd -> WarFront",
-	"war_plans.gd -> ArmyRoute",
 	"war_plans.gd -> MapEconomy",
 	"war_plans.gd -> MapManors",
 	"war_plans.gd -> MapOwnership",
 	"war_plans.gd -> MapTerrain",
-	"war_plans.gd -> MarchRoute",
 	"war_plans.gd -> WarSheets",
 ]
 

@@ -14,7 +14,7 @@ func before_each() -> void:
 func _foe_state() -> Array:
 	var s := SuiteData.campaign(repo, 11)
 	var code := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])
-	var home := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var home := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	s.foes[code] = Regiment.from_dict({"morale": 80, "wounded": 0, "supplies": 40, "x_m": home.x, "y_m": home.y})
 	return [s, code]
 

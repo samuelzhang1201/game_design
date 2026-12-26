@@ -55,7 +55,7 @@ static func ground(repo: DataRepository, riverside := false) -> Vector2i:
 	for ring: int in range(2, 40):
 		for step: int in ring * 8:
 			var spot := home + Vector2i((Vector2.from_angle(TAU * step / (ring * 8)) * ring * LAND_STEP_M).round())
-			if ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, spot)) == "" and __suits(grid, spot, riverside):
+			if ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, spot)) == "" and __suits(grid, spot, riverside):
 				return spot
 	push_error("battle_field: no ground")
 	return home

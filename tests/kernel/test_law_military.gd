@@ -195,7 +195,7 @@ func test_pace_follows_truce_days() -> void:
 	assert_almost_eq(ArmyRoute.speed_km_per_day(repo, s, code), off_km * 0.95, 0.0001, "the shown pace agrees")
 	# the estimate is the march: a town some five days off
 	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
-	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(ArmyRoute.metres_per_pack_px(repo))
+	var want := 5.0 * float(ArmyRoute.day_step_m(repo, s, code)) / float(MapCoords.metres_per_pack_px(repo))
 	var dest := home
 	for b: String in repo.burgs:
 		var at := repo.burgs[b].at

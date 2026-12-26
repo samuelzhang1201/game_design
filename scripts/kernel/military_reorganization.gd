@@ -262,12 +262,12 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 	var parent: Unit = state.army_roster[code]
 	var arm := MapRegiments.regiment_arm(repo, parent)
 	var units: Array[Unit] = []
-	var at := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, parent))
+	var at := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, parent))
 	var town := ArmyGround.camped_by(repo, state, code)
 	var battle := _in_battle(state, code)
 	var naval := parent.is_naval
 	if naval:
-		var point := ArmyRoute.metres_to_pack(repo, at)
+		var point := MapCoords.metres_to_pack(repo, at)
 		if point.x < 0 or point.y < 0 or point.x > float(repo.map_info.get("width", 0)) \
 				or point.y > float(repo.map_info.get("height", 0)) or MapEconomy.contains_land(repo, point):
 			return Answer.refused(Msg.diag("military_reorganization.saved_fleet_no_legal_water", {"detail": code}))
@@ -332,7 +332,7 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 			if i > 0:
 				_drop_received(entry)
 				entry.order = ArmySystem.ORDER_STANDBY
-				var point := ArmyRoute.pack_to_metres(repo, units[i].at_px())
+				var point := MapCoords.pack_to_metres(repo, units[i].at_px())
 				entry.x_m = point.x
 				entry.y_m = point.y
 				entry.camp_town = units[i].camp_town

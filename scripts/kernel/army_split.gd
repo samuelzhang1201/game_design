@@ -161,7 +161,7 @@ static func make(repo: DataRepository, unpartitioned := false) -> Muster:
 			gun_sources[k].append(_source_part(repo, row, "artillery", row.artillery))
 		var at := row.at_px()
 		var town := _held(repo, ArmyTerrain.town_at(repo, at), k)
-		var centre := ArmyGround.town_point_m(repo, town) if town != "" else ArmyRoute.pack_to_metres(repo, at)
+		var centre := ArmyGround.town_point_m(repo, town) if town != "" else MapCoords.pack_to_metres(repo, at)
 		if not home.has(k):
 			home[k] = {"town": town, "centre": centre, "province_code": row.province_code}
 		var armed := 0
@@ -204,7 +204,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary[String, Unit
 	var taken := ArmyGround.new_taken(repo)
 	for row: Unit in roster.values():
 		if not row.is_naval:
-			ArmyGround.take(taken, ArmyRoute.pack_to_metres(repo, row.at_px()), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
+			ArmyGround.take(taken, MapCoords.pack_to_metres(repo, row.at_px()), ArmyGround.arm_radius(repo, MapRegiments.regiment_arm(repo, row)))
 	for code: String in roster.keys():
 		var source: Unit = roster[code]
 		var arm := MapRegiments.regiment_arm(repo, source)
@@ -240,7 +240,7 @@ static func _preview_crews(repo: DataRepository, roster: Dictionary[String, Unit
 				left -= take
 				if part.equipment_count == 0: part_index += 1
 			if i > 0 and not row.is_naval:
-				_place(repo, row, ArmyRoute.pack_to_metres(repo, source.at_px()), arm, taken, row.camp_town)
+				_place(repo, row, MapCoords.pack_to_metres(repo, source.at_px()), arm, taken, row.camp_town)
 			roster[child] = row
 	return Answer.new()
 
@@ -304,7 +304,7 @@ static func _place(repo: DataRepository, unit: Unit, centre: Vector2i, arm: Stri
 
 
 static func put(repo: DataRepository, unit: Unit, p_m: Vector2i) -> void:
-	unit.put_px(ArmyRoute.metres_to_pack(repo, p_m))
+	unit.put_px(MapCoords.metres_to_pack(repo, p_m))
 
 
 ## The men of `parent` in `arm`, as a unit of their own.

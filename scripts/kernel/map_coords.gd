@@ -1,10 +1,10 @@
 class_name MapCoords
 extends RefCounted
-## The pack's own graticule: Azgaar's mapCoordinates — the latitudes and
-## longitudes the map's edges stand at — imported into map_info.csv as lat_n
-## / lat_s / lon_w / lon_e. Pack px run east and SOUTH; latitude north. A
-## pack imported before the rows existed spans the whole globe (and warns
-## once). Pure.
+## Where a point of the pack lies: in pack px, in whole metres (the pack's own measure, the
+## distance_scale and distance_unit of map_info.csv), and on its graticule, Azgaar's
+## mapCoordinates — the latitudes and longitudes the map's edges stand at — imported into
+## map_info.csv as lat_n / lat_s / lon_w / lon_e. Pack px run east and SOUTH; latitude north. A
+## pack imported before the rows existed spans the whole globe (and warns once). Pure.
 
 static var _warned := false
 
@@ -61,3 +61,19 @@ static func format(ll: Vector2) -> String:
 	var lat := roundi(ll.y)
 	var lon := roundi(ll.x)
 	return "%d°%s %d°%s" % [absi(lat), "S" if lat < 0 else "N", absi(lon), "W" if lon < 0 else "E"]
+
+
+## Metres to one pack pixel, from the pack's own map_info.
+static func metres_per_pack_px(repo: DataRepository) -> int:
+	var per_unit := 1609 if String(repo.map_info.get("distance_unit", "km")) == "mi" else 1000
+	return maxi(1, int(round(float(repo.map_info.get("distance_scale", "1")) * per_unit)))
+
+
+static func pack_to_metres(repo: DataRepository, p: Vector2) -> Vector2i:
+	var k := float(metres_per_pack_px(repo))
+	return Vector2i(int(round(p.x * k)), int(round(p.y * k)))
+
+
+static func metres_to_pack(repo: DataRepository, m: Vector2i) -> Vector2:
+	var k := float(metres_per_pack_px(repo))
+	return Vector2(float(m.x) / k, float(m.y) / k)

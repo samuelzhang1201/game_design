@@ -100,19 +100,19 @@ static func is_free(repo: DataRepository, taken: Dictionary, p_m: Vector2i,
 	# the units first: most ground refused is held, and that costs less to find than the shore
 	if not is_clear(repo, taken, p_m, radius) or not is_dry_disc(repo, p_m, radius):
 		return false
-	return any_terrain or not repo.army_camp_blocked.has(ArmyTerrain.terrain_at(repo, ArmyRoute.metres_to_pack(repo, p_m)))
+	return any_terrain or not repo.army_camp_blocked.has(ArmyTerrain.terrain_at(repo, MapCoords.metres_to_pack(repo, p_m)))
 
 
 ## The piece a unit of clearance `radius` draws round `p_m` (the radius is
 ## its drawn half extent, army_clearance.csv) stands on dry land: the centre
 ## and eight points round it at the radius (MapEconomy.is_dry).
 static func is_dry_disc(repo: DataRepository, p_m: Vector2i, radius := 0) -> bool:
-	if not MapEconomy.is_dry(repo, ArmyRoute.metres_to_pack(repo, p_m)):
+	if not MapEconomy.is_dry(repo, MapCoords.metres_to_pack(repo, p_m)):
 		return false
 	for i in 8 if radius > 0 else 0:
 		var a := TAU * float(i) / 8.0
 		var at := p_m + Vector2i(roundi(radius * cos(a)), roundi(radius * sin(a)))
-		if not MapEconomy.is_dry(repo, ArmyRoute.metres_to_pack(repo, at)):
+		if not MapEconomy.is_dry(repo, MapCoords.metres_to_pack(repo, at)):
 			return false
 	return true
 
@@ -156,7 +156,7 @@ static func first_ring(repo: DataRepository, arm: String, town: String) -> int:
 ## Whether `p_m` lies within `town`'s reach, as ArmyTerrain.town_at measures it.
 static func in_reach(repo: DataRepository, town: String, p_m: Vector2i) -> bool:
 	var b := repo.burgs[town]
-	var d := ArmyRoute.metres_to_pack(repo, p_m).distance_to(b.at)
+	var d := MapCoords.metres_to_pack(repo, p_m).distance_to(b.at)
 	return d <= ArmyTerrain.town_reach_px(repo, b)
 
 
@@ -197,7 +197,7 @@ static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, ta
 				continue
 			if town != "" and in_reach(repo, town, p):
 				continue
-			if province != "" and MapManors.province_of(repo, MapEconomy.cell_at(repo, ArmyRoute.metres_to_pack(repo, p))) != province:
+			if province != "" and MapManors.province_of(repo, MapEconomy.cell_at(repo, MapCoords.metres_to_pack(repo, p))) != province:
 				continue
 			if is_free(repo, taken, p, any_terrain, radius):
 				if near_m == NONE:
@@ -213,7 +213,7 @@ static func _ring_slot(repo: DataRepository, centre_m: Vector2i, arm: String, ta
 
 ## A town's own point (its seat) in whole metres.
 static func town_point_m(repo: DataRepository, town: String) -> Vector2i:
-	return ArmyRoute.pack_to_metres(repo, repo.burgs[town].at)
+	return MapCoords.pack_to_metres(repo, repo.burgs[town].at)
 
 
 ## --- Seats and camps -----------------------------
@@ -312,7 +312,7 @@ static func held_taken(repo: DataRepository, state: GameState, except_code: Stri
 ## Hold the ground the unit of roster row `reg` stands on; a fleet holds none.
 static func take_unit(repo: DataRepository, state: GameState, taken: Dictionary, reg: Unit) -> void:
 	if not reg.is_naval:
-		take(taken, ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)), unit_radius(repo, reg))
+		take(taken, MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)), unit_radius(repo, reg))
 
 
 ## Those of `codes` whom a battle left inside another unit's clearance (its blocks pass through one
@@ -368,13 +368,13 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 		return
 	var here := entry.at()
 	var kingdom := reg.kingdom_code
-	var town := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, here))
+	var town := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, here))
 	if town != "" and not holds(repo, state, kingdom, town):
 		town = ""
 	var arm := MapRegiments.regiment_arm(repo, reg)
 	var aim: Array = entry.march.halt_aim_m
 	if town == "" and near_m != NONE and aim.size() == 2:
-		var bound := ArmyTerrain.town_at(repo, ArmyRoute.metres_to_pack(repo, Vector2i(int(aim[0]), int(aim[1]))))
+		var bound := ArmyTerrain.town_at(repo, MapCoords.metres_to_pack(repo, Vector2i(int(aim[0]), int(aim[1]))))
 		var reach := int(repo.bal("army_spread_reach_m"))
 		if bound != "" and holds(repo, state, kingdom, bound) \
 				and MarchClearance.dist2(here, town_point_m(repo, bound)) <= reach * reach:

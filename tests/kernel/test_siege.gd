@@ -133,7 +133,7 @@ func _taken_cells(s: GameState, town: String) -> Array:
 			protected.append(EnemyTargets.target_cell(repo, s, "town", other))
 	var out: Array = []
 	for c: int in MapManors.manors_of_province(repo, prov, s):
-		var m := ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[c]))
+		var m := MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[c]))
 		var dx := m.x - at.x
 		var dy := m.y - at.y
 		if c == own or (c not in protected and dx * dx + dy * dy <= r * r):
@@ -863,7 +863,7 @@ func test_a_supply_line_into_a_besieged_town_is_cut() -> void:
 	var rec := Siege.ensure_for(repo, s, main)
 	var route := SupplyLines.road_px(repo, s, g, dep)
 	@warning_ignore("integer_division")
-	var on_road := ArmyRoute.pack_to_metres(repo, route[route.size() / 2])
+	var on_road := MapCoords.pack_to_metres(repo, route[route.size() / 2])
 	var ways: Dictionary[String, Siege.Entry] = {"zz_road": Siege.Entry.make("roads", on_road, 1000)}
 	rec.set_blockade(ways, rec.stores)
 	assert_true(SupplyLines.siege_cut(repo, s, g).is_empty(), "an open entry lets the line through")

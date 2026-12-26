@@ -145,7 +145,7 @@ func __standing(observations: Dictionary) -> Array[Map3DSymbolPoint]:
 		out.append(point)
 	for ghost: Dictionary in observations["ghosts"]:
 		var point := symbols.ghost_of(Sighting.GHOST_CODE + String(ghost["key"]), Vector2.ZERO)
-		point.world = ctx.ground_of_pack(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"])))
+		point.world = ctx.ground_of_pack(MapCoords.metres_to_pack(ctx.repo, Vector2i(ghost["x_m"], ghost["y_m"])))
 		out.append(point)
 	__stands = out
 	__stands_key = key

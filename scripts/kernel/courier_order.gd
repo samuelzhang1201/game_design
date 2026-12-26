@@ -77,7 +77,7 @@ class March:
 		dest_x_m = to.x
 		dest_y_m = to.y
 		foe = p_foe
-		waypoints_m = MarchRoute.to_pairs(through)
+		waypoints_m = StateRecord.to_pairs(through)
 
 	func _always() -> Array[String]:
 		return TO
@@ -89,13 +89,13 @@ class March:
 		return Vector2i(dest_x_m, dest_y_m)
 
 	func dest_px(repo: DataRepository) -> Vector2:
-		return ArmyRoute.metres_to_pack(repo, dest())
+		return MapCoords.metres_to_pack(repo, dest())
 
 	func waypoints() -> Array:
-		return MarchRoute.from_pairs(waypoints_m)
+		return StateRecord.from_pairs(waypoints_m)
 
 	func waypoints_px(repo: DataRepository) -> Array:
-		return waypoints().map(func(at: Vector2i) -> Vector2: return ArmyRoute.metres_to_pack(repo, at))
+		return waypoints().map(func(at: Vector2i) -> Vector2: return MapCoords.metres_to_pack(repo, at))
 
 
 ## ARMY_STANCE: how it fights, and on a front which way it faces and whether it waits for its march

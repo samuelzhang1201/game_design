@@ -27,7 +27,7 @@ func _marcher() -> Unit:
 ## land (a land column never stands on the sea, MapEconomy.is_dry).
 func _dry_east(r: Unit) -> bool:
 	var at := ArmyRoute.position_of(repo, SuiteData.campaign(repo, 7), r)
-	var per_km := 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var per_km := 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	for km in range(0, 101):
 		if not MapEconomy.is_dry(repo, at + Vector2(km * per_km, 0.0)):
 			return false
@@ -39,7 +39,7 @@ func _dry_east(r: Unit) -> bool:
 
 
 func _px(m: Vector2i) -> Vector2:
-	return ArmyRoute.metres_to_pack(repo, m)
+	return MapCoords.metres_to_pack(repo, m)
 
 
 func _here_m(s: GameState, code: String) -> Vector2i:
@@ -63,7 +63,7 @@ func test_a_march_through_waypoints_keeps_the_sampled_curve_ahead() -> void:
 	var dest := h + Vector2i(60_000, 0)
 	ArmyRoute.set_march(repo, s, code, _px(dest), [_px(wp)])
 	var curve := MarchRoute.curve([h, wp, dest], int(repo.bal("army_route_sample_m")))
-	assert_eq(MarchRoute.from_pairs(s.regiments[code].march.route_m), curve.slice(1),
+	assert_eq(StateRecord.from_pairs(s.regiments[code].march.route_m), curve.slice(1),
 		"the curve from where it stands, the start left off")
 	assert_eq(s.regiments[code].march.waypoints_m, [[wp.x, wp.y]])
 	assert_eq(Vector2i(s.regiments[code].dest_x_m, s.regiments[code].dest_y_m), dest)
@@ -97,7 +97,7 @@ func test_the_column_walks_its_route_leg_by_leg() -> void:
 	assert_eq(_here_m(s, code), h + Vector2i(big, 0), "day 1: S along the first leg")
 	assert_eq(ArmyMarch.march_day(repo, s), [])
 	assert_eq(_here_m(s, code), corner + Vector2i(0, big - (a - big)), "day 2: round the corner")
-	assert_eq(MarchRoute.from_pairs(entry.march.route_m), [dest], "the corner is behind it")
+	assert_eq(StateRecord.from_pairs(entry.march.route_m), [dest], "the corner is behind it")
 	assert_eq(entry.march.waypoints_m, [], "and so is the waypoint")
 	assert_eq(ArmyRoute.heading_of(repo, s, code), Vector2.DOWN, "it faces the second leg")
 	assert_eq(ArmyMarch.march_day(repo, s), [code], "day 3: it arrives")

@@ -146,8 +146,8 @@ func test_the_garrison_is_the_seat_and_the_camp_a_count() -> void:
 	var through := String((cap["camped"] as Array)[0])
 	ArmySystem.ensure(repo, state)
 	ArmyRoute.set_march(repo, state, through, (cap["at"] as Vector2) + Vector2(40.0, 0.0))
-	Regiment.edit_of(state, through).x_m = ArmyRoute.pack_to_metres(repo, cap["at"]).x
-	Regiment.edit_of(state, through).y_m = ArmyRoute.pack_to_metres(repo, cap["at"]).y
+	Regiment.edit_of(state, through).x_m = MapCoords.pack_to_metres(repo, cap["at"]).x
+	Regiment.edit_of(state, through).y_m = MapCoords.pack_to_metres(repo, cap["at"]).y
 	var r := WarGround.reading(repo, state, cap["at"], "")
 	var label := Units.label_of(repo, seat, state)
 	assert_eq(r["garrison"], [label], "one name: the seat's")
@@ -330,7 +330,7 @@ func test_a_road_carrying_trade_names_it() -> void:
 	for seg: Vector2i in flows:
 		if busiest.x < 0 or int(flows[seg]) > int(flows[busiest]):
 			busiest = seg
-	var at := ArmyRoute.metres_to_pack(repo, Vector2i((Vector2(g.nodes[busiest.x]) + Vector2(g.nodes[busiest.y])) * 0.5))
+	var at := MapCoords.metres_to_pack(repo, Vector2i((Vector2(g.nodes[busiest.x]) + Vector2(g.nodes[busiest.y])) * 0.5))
 	var r := WarGround.reading(repo, state, at, "")
 	assert_eq(int(r["trade"]), WarEconomy.trade_at(repo, at))
 	assert_true(_texts(r).any(func(t: String) -> bool: return t == "Trade: about %s gold a month passes" % Intel.num(int(r["trade"]))))

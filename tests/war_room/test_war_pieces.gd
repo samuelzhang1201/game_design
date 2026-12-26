@@ -49,7 +49,7 @@ func _corner_ys(xz: Vector2, naval: bool) -> Array:
 
 func _move_to(code: String, pack_px: Vector2) -> void:
 	ArmySystem.ensure(repo, state)
-	var m := ArmyRoute.pack_to_metres(repo, pack_px)
+	var m := MapCoords.pack_to_metres(repo, pack_px)
 	Regiment.edit_of(state, code).x_m = m.x
 	Regiment.edit_of(state, code).y_m = m.y
 
@@ -225,7 +225,7 @@ func test_a_moved_regiment_is_pushed_to_its_new_place() -> void:
 		if String(q["code"]) == code:
 			p = q
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(5.0, 0.0)
-	var m := ArmyRoute.pack_to_metres(repo, to)
+	var m := MapCoords.pack_to_metres(repo, to)
 	Regiment.edit_of(state, code).x_m = m.x
 	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()
@@ -480,7 +480,7 @@ func test_the_selection_glow_lies_under_a_pushed_piece() -> void:
 		0.00001, "war_select_glow_ratio × the plinth across")
 	ArmySystem.ensure(repo, state)
 	var to: Vector2 = (p["at"] as Vector2) + Vector2(20.0, 0.0)
-	var m := ArmyRoute.pack_to_metres(repo, to)
+	var m := MapCoords.pack_to_metres(repo, to)
 	Regiment.edit_of(state, code).x_m = m.x
 	Regiment.edit_of(state, code).y_m = m.y
 	view.refresh()

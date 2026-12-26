@@ -628,7 +628,7 @@ static func battle_report(repo: DataRepository, state: GameState, events: Array)
 		head = {"town": "", "place_x_m": int(raid_at["place_x_m"]), "place_y_m": int(raid_at["place_y_m"])}
 	if head.is_empty():
 		head = declined_at
-	var pack := ArmyRoute.metres_to_pack(repo, Vector2i(int(head.get("place_x_m", 0)), int(head.get("place_y_m", 0))))
+	var pack := MapCoords.metres_to_pack(repo, Vector2i(int(head.get("place_x_m", 0)), int(head.get("place_y_m", 0))))
 	var subject := MapTarget.regiment(first_mine).placed(pack) if first_mine != "" else MapTarget.point(pack)
 	return Missive.new("battle", "credible", state.absolute_day(), subject,
 		letter_words("battle_title", {"place": battle_place(repo, state, head)}), facts)
@@ -754,7 +754,7 @@ static func _sighting_letter(repo: DataRepository, state: GameState, rows: Array
 		var unit := String(row["unit"])
 		if Units.row(repo, foe, state) == null:
 			continue
-		var at := ArmyRoute.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
+		var at := MapCoords.metres_to_pack(repo, Sighting.unit_at_m(repo, state, foe))
 		if facts.is_empty():
 			first_at = at
 		var doing := letter_words("scout_doing_stand", {})
@@ -794,7 +794,7 @@ static func _arm_word(repo: DataRepository, state: GameState, code: String) -> D
 ## controls the threatened march: the province of the realm's town nearest
 ## `at_m`; none when the crown controls it.
 static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) -> Missive:
-	var at := ArmyRoute.metres_to_pack(repo, at_m)
+	var at := MapCoords.metres_to_pack(repo, at_m)
 	var place: Variant = Intel.place_label(repo, state, at)
 	var town := TownStores.nearest(repo, at, TownStores.realm_towns(repo, state))
 	var march := MapManors.controller_of(repo, state, repo.province_of_burg(town))
@@ -813,7 +813,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 ## border.
 static func border_crossed(repo: DataRepository, state: GameState, wave: String, at_m: Vector2i) -> Missive:
 	var marshal := String(state.council.get("marshal", ""))
-	return Missive.new(BorderWatch.KIND, "truth", state.absolute_day(), MapTarget.point(ArmyRoute.metres_to_pack(repo, at_m)),
+	return Missive.new(BorderWatch.KIND, "truth", state.absolute_day(), MapTarget.point(MapCoords.metres_to_pack(repo, at_m)),
 		letter_words("border_crossed_title", {}),
 		[Missive.Said.new(wave, Msg.person(marshal) if marshal != "" else Msg.make("letter.label.border_word"),
 			letter_words("border_crossed", {}))])
@@ -848,7 +848,7 @@ static func host_news(repo: DataRepository, state: GameState, events: Array) -> 
 		elif mode == "MOVES_ON":
 			at_m = EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, String(e["left"]))
 			seen_close = true
-		var at := ArmyRoute.metres_to_pack(repo, at_m)
+		var at := MapCoords.metres_to_pack(repo, at_m)
 		if facts.is_empty():
 			first_at = at
 		facts.append(Missive.Said.new("host@%s.%s" % [host, mode.to_lower()], Msg.make("letter.label.enemy"),

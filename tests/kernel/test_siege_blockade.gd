@@ -25,7 +25,7 @@ func _made_routes(town: String) -> void:
 	var tp := b.at
 	# the trail comes in over dry land (a closing unit camps at its entry,
 	# never on the water: MapEconomy.is_dry), from the south unless that is sea
-	var entry_px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var entry_px := float(repo.bal("siege_entry_km")) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	var trail := Vector2(0, 400) if MapEconomy.is_dry(repo, tp + Vector2(0, entry_px)) else Vector2(0, -400)
 	repo.routes.clear()
 	for row: Array in [["zz_road", "roads", PackedVector2Array([tp, tp + Vector2(400, 0)])],
@@ -91,11 +91,11 @@ func test_entries_by_route_and_share() -> void:
 	assert_eq(shares, {"zz_road": 333, "zz_trail": 167, "zz_sea": 250, SiegeBlockade.COUNTRYSIDE: 250})
 	var b := repo.burgs[town]
 	var tp := b.at
-	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
-	var road := ArmyRoute.pack_to_metres(repo, tp + Vector2(px, 0))
+	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
+	var road := MapCoords.pack_to_metres(repo, tp + Vector2(px, 0))
 	assert_eq([entries["zz_road"].x_m, entries["zz_road"].y_m], [road.x, road.y],
 		"siege_entry_km along the road from the town")
-	var trail := ArmyRoute.pack_to_metres(repo, tp + Vector2(0, px))
+	var trail := MapCoords.pack_to_metres(repo, tp + Vector2(0, px))
 	assert_eq([entries["zz_trail"].x_m, entries["zz_trail"].y_m], [trail.x, trail.y],
 		"measured from the trail's end at the town, though it is drawn into it")
 	var home := ArmyGround.town_point_m(repo, town)
@@ -353,8 +353,8 @@ func test_a_line_is_cut_only_through_a_closed_entry() -> void:
 	var staged := Siege.edit_of(s, c["id"])
 	staged.set_blockade(ways, staged.stores)
 	staged.close_entries({SiegeBlockade.COUNTRYSIDE: c["first"]})
-	var p := ArmyRoute.metres_to_pack(repo, point)
-	var through := PackedVector2Array([p + Vector2(0, -1), p + Vector2(0, 1), ArmyRoute.metres_to_pack(repo, home)])
+	var p := MapCoords.metres_to_pack(repo, point)
+	var through := PackedVector2Array([p + Vector2(0, -1), p + Vector2(0, 1), MapCoords.metres_to_pack(repo, home)])
 	assert_eq(ArmyGround.garrison_town(repo, s, c["guard"]), town, "the guard garrisons it")
 	assert_true(SupplyLines.siege_cut(repo, s, c["guard"], through).is_empty(),
 		"a closed countryside cuts no road, an open road lets the line through")

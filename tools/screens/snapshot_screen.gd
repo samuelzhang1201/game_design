@@ -843,12 +843,12 @@ func _ready() -> void:
 func _last_leg_middle(pts: Array) -> Vector2:
 	var pts_m: Array = []
 	for p: Vector2 in pts:
-		pts_m.append(ArmyRoute.pack_to_metres(session.kernel.data, p))
+		pts_m.append(MapCoords.pack_to_metres(session.kernel.data, p))
 	var last: Array = MarchRoute.legs(pts_m, int(session.kernel.data.bal("army_route_sample_m"))).back()
 	if last.size() < 3:
 		return (pts[pts.size() - 2] as Vector2).lerp(pts[pts.size() - 1], 0.5)
 	@warning_ignore("integer_division")
-	return ArmyRoute.metres_to_pack(session.kernel.data, last[last.size() / 2])
+	return MapCoords.metres_to_pack(session.kernel.data, last[last.size() / 2])
 
 
 ## The frames the --march3d sequence takes before its bend and commit: the
@@ -1545,7 +1545,7 @@ func _print_phases() -> void:
 func _print_lines(battle: Battle, units: Map3DLayerUnits) -> void:
 	if not battle.ground.deployment_axis_deg >= 0 or battle.spot == null:
 		return
-	var place := units.ctx.to_world(ArmyRoute.metres_to_pack(session.kernel.data, battle.at()))
+	var place := units.ctx.to_world(MapCoords.metres_to_pack(session.kernel.data, battle.at()))
 	var axis := WarFront.facing_vector(int(battle.ground.deployment_axis_deg))
 	var near := {"att": INF, "def": -INF}
 	var h := 0.0
@@ -1685,7 +1685,7 @@ func _seed_war_plans() -> void:
 		if not bool(q["naval"]) and (_war_focus == "" or String(q["code"]) == _war_focus):
 			at = q["at"]
 			break
-	var k := 1000.0 / float(ArmyRoute.metres_per_pack_px(session.kernel.data))
+	var k := 1000.0 / float(MapCoords.metres_per_pack_px(session.kernel.data))
 	var km := func(x: float, y: float) -> Vector2: return at + Vector2(x, y) * k
 	var side := String(WarPlans.sides(session.kernel.data)[0])
 	print("war plans: ", [
@@ -1973,7 +1973,7 @@ func _seed_war_spread() -> void:
 			var p := at + Vector2(-6.0 + 6.0 * placed + tries * 0.7, 9.0 + tries * 1.3) * k
 			var cell := MapEconomy.cell_at(session.kernel.data, p)
 			if cell >= 0 and not MapTerrain.is_water(session.kernel.data.cells[cell]) and ArmyTerrain.town_at(session.kernel.data, p) == "":
-				var m := ArmyRoute.pack_to_metres(session.kernel.data, p)
+				var m := MapCoords.pack_to_metres(session.kernel.data, p)
 				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).x_m = m.x)
 				session.fixture(func(s: GameState) -> void: Regiment.edit_of(s, c).y_m = m.y)
 				_war_spread_codes.append(c)
@@ -2523,7 +2523,7 @@ func battle_capture_check(ctx: Map3DContext, measured: Dictionary, loaded_hash: 
 			var groups: Array = piece.battle.groups.filter(func(g: Map3DPiece.Group) -> bool: return g.slot == int(row["slot"])) \
 				if piece != null and piece.in_battle() else []
 			var expected := Map3DBattleGroups.stand_xz(ctx, piece, groups[0]) if not groups.is_empty() \
-				else ctx.to_world(ArmyRoute.metres_to_pack(ctx.repo, Vector2i(int(row["x_m"]), int(row["y_m"]))))
+				else ctx.to_world(MapCoords.metres_to_pack(ctx.repo, Vector2i(int(row["x_m"]), int(row["y_m"]))))
 			var actual := Vector2(node["xz_world"][0], node["xz_world"][1])
 			var yaw := Map3DUnits.facing_yaw(WarFront.facing_vector(sampled["facing_deg"]))
 			if expected.distance_to(actual) > 0.0001 or absf(wrapf(float(node["yaw_rad"]) - yaw, -PI, PI)) > 0.0001:

@@ -121,7 +121,7 @@ func _ground(pack_px: Vector2, screen_px: Vector2) -> void:
 		if picked != null and picked.kind == MapTarget.Kind.REGIMENT and session.kernel.state.regiments.has(picked.code) and _army != null:
 			_army.open_for(picked.code, screen_px)
 		return
-	var dest := ArmyRoute.pack_to_metres(session.kernel.data, pack_px)
+	var dest := MapCoords.pack_to_metres(session.kernel.data, pack_px)
 	_confirm({"action": "KING_MOVE", "params": {"x_m": dest.x, "y_m": dest.y, "route_m": [dest]}}, screen_px)
 
 func _confirm(row: Dictionary, at: Vector2) -> void:

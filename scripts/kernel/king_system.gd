@@ -8,7 +8,7 @@ static func initial_state(repo: DataRepository) -> King:
 	var king := King.new()
 	var capital := repo.capital_of(repo.resolve_realm("player_realm"))
 	if capital != null:
-		king.stand(ArmyRoute.pack_to_metres(repo, capital.at))
+		king.stand(MapCoords.pack_to_metres(repo, capital.at))
 	return king
 
 
@@ -22,7 +22,7 @@ static func can_command(repo: DataRepository, state: GameState, code: String) ->
 	var reg := Units.row(repo, code, state)
 	if reg == null or ArmySystem.is_foe(state, code) or not state.regiments.has(code):
 		return false
-	var target := ArmyRoute.pack_to_metres(repo,
+	var target := MapCoords.pack_to_metres(repo,
 		ArmyRoute.position_of(repo, state, reg))
 	return Vector2(position(state)).distance_to(Vector2(target)) <= int(repo.bal("king_command_radius_m")) \
 		or attends_battle_of(repo, state, code)
@@ -55,7 +55,7 @@ static func follow(repo: DataRepository, state: GameState, code: String) -> Answ
 	var entry: Regiment = state.regiments.get(code)
 	if (entry.camp_town if entry != null else reg.camp_town) != "":
 		return Answer.refused(Msg.make("order.refused.king_follow_not_in_field"))
-	var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
+	var target := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg))
 	King.edit_of(state).set_out(ArmyRoute.route_m_of(repo, position(state), [], target),
 		King.RENDEZVOUS if position(state) != target else King.FOLLOWING, code,
 		Msg.make("outcome.king.rides_to_join", {"regiment": code}))
@@ -136,7 +136,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 	var king := King.edit_of(state)
 	var follow_reg := Units.row(repo, king.follow_code, state) if king.follow_code != "" else null
 	if follow_reg != null and state.army_roster.has(king.follow_code):
-		var target := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, follow_reg))
+		var target := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, follow_reg))
 		if king.travel_state == King.FOLLOWING:
 			king.stand(target)
 			return
@@ -144,7 +144,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 			king.halt(King.FOLLOWING)
 			return
 		if king.route.is_empty():
-			king.route = MarchRoute.to_pairs(ArmyRoute.route_m_of(repo, king.at(), [], target))
+			king.route = StateRecord.to_pairs(ArmyRoute.route_m_of(repo, king.at(), [], target))
 	else:
 		king.follow_code = ""
 		if king.travel_state == King.FOLLOWING:
@@ -160,7 +160,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 		return
 	var walked := MarchRoute.walk(king.at(), path, step)
 	king.stand(walked.at)
-	king.route = MarchRoute.to_pairs(walked.ahead)
+	king.route = StateRecord.to_pairs(walked.ahead)
 	king.travel_state = King.RENDEZVOUS if king.follow_code != "" else King.TRAVELLING
 
 

@@ -143,9 +143,9 @@ static func plant(repo: DataRepository, state: GameState, actions: ActionSystem,
 	var positions := {}
 	for c: Variant in codes:
 		var reg := Units.row(repo, String(c), state)
-		positions[String(c)] = Vector2(ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
+		positions[String(c)] = Vector2(MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, reg)))
 	for post in assign(repo, stroke, codes, positions):
-		var px := ArmyRoute.metres_to_pack(repo, post.dest_m)
+		var px := MapCoords.metres_to_pack(repo, post.dest_m)
 		var here := ArmyRoute.position_of(repo, state, Units.row(repo, post.code, state))
 		if here.distance_to(px) <= 1.0:
 			__pencil(state, post, WarDraft.halt(), stroke_id)

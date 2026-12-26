@@ -73,7 +73,7 @@ func test_the_capital_reaches_nearly_the_whole_pack() -> void:
 	var fresh := SuiteData.repo()
 	var g := RoadGraph.of_pack(fresh)
 	var cap := fresh.burgs[fresh.kingdoms[fresh.resolve_realm("player_realm")].capital_burg]
-	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(fresh, cap.at)))
+	var tree := g.shortest(g.nearest(MapCoords.pack_to_metres(fresh, cap.at)))
 	var reached := 0
 	for d: int in tree["dist"]:
 		if d >= 0:
@@ -168,7 +168,7 @@ func test_the_real_pack_courier_network() -> void:
 	assert_gt(g.nodes.size(), plain.nodes.size(), "the rivers add nodes")
 	assert_true(is_same(g, RoadGraph.courier_of_pack(fresh)), "cached")
 	var cap := fresh.burgs[fresh.kingdoms[fresh.resolve_realm("player_realm")].capital_burg]
-	var tree := g.shortest(g.nearest(ArmyRoute.pack_to_metres(fresh, cap.at)))
+	var tree := g.shortest(g.nearest(MapCoords.pack_to_metres(fresh, cap.at)))
 	var grid := MarchPath.of_pack(fresh, true)
 	var detoured := 0
 	var kept := 0

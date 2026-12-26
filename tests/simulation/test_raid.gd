@@ -150,11 +150,11 @@ func test_the_rumours_summons_beats_the_foray_with_the_houses_men() -> void:
 				to = Units.at_m(data, _state(), riders[0])
 			elif not (run["gathering"] as Dictionary).has(code):
 				run["gathering"][code] = true
-				to = Play.town_m(data, TownStores.nearest(data, ArmyRoute.metres_to_pack(data,
+				to = Play.town_m(data, TownStores.nearest(data, MapCoords.metres_to_pack(data,
 					EnemyAi.home_m(data, _state(), _foray())), TownStores.realm_towns(data, _state())))
 			else:
 				continue
-			var at := ArmyRoute.metres_to_pack(data, to)
+			var at := MapCoords.metres_to_pack(data, to)
 			order.merge({"x": at.x, "y": at.y})
 			session.run(&"try_execute", [ActionRequest.make("ARMY_MARCH", order)]))
 	var data := session.kernel.data

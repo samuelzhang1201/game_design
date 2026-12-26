@@ -97,7 +97,7 @@ func test_a_day_with_events_files_one_letter_and_a_quiet_day_none() -> void:
 			break
 		at = home + d
 	ArmyRoute.set_march(repo, s, code, at)   # it leaves its camp
-	var mm := ArmyRoute.pack_to_metres(repo, at)
+	var mm := MapCoords.pack_to_metres(repo, at)
 	Regiment.edit_of(s, code).x_m = mm.x
 	Regiment.edit_of(s, code).y_m = mm.y
 	Regiment.edit_of(s, code).dest_x_m = mm.x

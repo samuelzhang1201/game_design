@@ -33,7 +33,7 @@ func _marcher() -> Unit:
 ## land (a land column never stands on the sea, MapEconomy.is_dry).
 func _dry_east(r: Unit) -> bool:
 	var at := ArmyRoute.position_of(repo, SuiteData.campaign(repo, 7), r)
-	var per_km := 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
+	var per_km := 1000.0 / float(MapCoords.metres_per_pack_px(repo))
 	for km in range(0, 101):
 		if not MapEconomy.is_dry(repo, at + Vector2(km * per_km, 0.0)):
 			return false
@@ -53,9 +53,9 @@ func test_a_new_campaign_seats_every_regiment_where_the_pack_put_it() -> void:
 
 func test_the_pack_measure_is_what_a_metre_means() -> void:
 	# beria: distance_scale 1 km to the pack pixel, so a pixel is 1000 m.
-	var k := ArmyRoute.metres_per_pack_px(repo)
+	var k := MapCoords.metres_per_pack_px(repo)
 	assert_eq(k, int(round(float(repo.map_info.get("distance_scale", "1")) * 1000.0)))
-	assert_eq(ArmyRoute.pack_to_metres(repo, Vector2(3.0, 4.0)), Vector2i(3 * k, 4 * k))
+	assert_eq(MapCoords.pack_to_metres(repo, Vector2(3.0, 4.0)), Vector2i(3 * k, 4 * k))
 
 
 func test_a_day_of_marching_covers_the_regiments_own_pace() -> void:
@@ -74,7 +74,7 @@ func test_a_day_of_marching_covers_the_regiments_own_pace() -> void:
 		* ArmyStores.load_permille(repo, ArmyStores.carry_of(repo, s.regiments[code])) / 1000)
 
 	# Send it due east, far enough that it cannot arrive in one day.
-	var far := home + Vector2(float(step) / float(ArmyRoute.metres_per_pack_px(repo)) * 3.0, 0.0)
+	var far := home + Vector2(float(step) / float(MapCoords.metres_per_pack_px(repo)) * 3.0, 0.0)
 	ArmyRoute.set_march(repo, s, code, far)
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH)
 	assert_eq(ArmyRoute.heading_of(repo, s, code), Vector2.RIGHT, "it faces the way it was sent")
@@ -82,7 +82,7 @@ func test_a_day_of_marching_covers_the_regiments_own_pace() -> void:
 	var arrived := ArmyMarch.march_day(repo, s)
 	assert_eq(arrived, [], "three days out, it arrives on none of them")
 	var moved := ArmyRoute.position_of(repo, s, r).distance_to(home) \
-		* float(ArmyRoute.metres_per_pack_px(repo))
+		* float(MapCoords.metres_per_pack_px(repo))
 	assert_almost_eq(moved, float(step), 1.0, "one day is one step")
 
 
@@ -93,7 +93,7 @@ func test_it_stops_dead_on_the_spot_it_was_sent_to_and_garrisons() -> void:
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := ArmyRoute.day_step_m(repo, s, code)
 	# Half a day away: it must land ON the destination, never overshoot.
-	var near := home + Vector2(float(step) * 0.5 / float(ArmyRoute.metres_per_pack_px(repo)), 0.0)
+	var near := home + Vector2(float(step) * 0.5 / float(MapCoords.metres_per_pack_px(repo)), 0.0)
 	ArmyRoute.set_march(repo, s, code, near)
 	var arrived := ArmyMarch.march_day(repo, s)
 	assert_eq(arrived, [code], "it reports the day it arrives")
@@ -109,7 +109,7 @@ func test_garrison_halts_a_column_where_it_has_got_to() -> void:
 	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
-	var k := float(ArmyRoute.metres_per_pack_px(repo))
+	var k := float(MapCoords.metres_per_pack_px(repo))
 	ArmyRoute.set_march(repo, s, code, home + Vector2(step * 5.0 / k, 0.0))
 	ArmyMarch.march_day(repo, s)
 	var half_way: Vector2 = ArmyRoute.position_of(repo, s, r)
@@ -126,7 +126,7 @@ func test_the_clock_marches_it_a_day_at_a_time() -> void:
 	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
-	var k := float(ArmyRoute.metres_per_pack_px(repo))
+	var k := float(MapCoords.metres_per_pack_px(repo))
 	ArmyRoute.set_march(repo, s, code, home + Vector2(step * 2.0 / k, 0.0))
 	engine.advance_day(s)
 	assert_eq(engine.day_arrivals, [], "day one, still on the road")
@@ -145,7 +145,7 @@ func test_a_march_is_even_and_ends_as_its_last_day_ends() -> void:
 	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
-	var k := float(ArmyRoute.metres_per_pack_px(repo))
+	var k := float(MapCoords.metres_per_pack_px(repo))
 	var dest := home + Vector2(step * 2.3 / k, 0.0)
 	ArmyRoute.set_march(repo, s, code, dest)
 	var n := ArmyRoute.days_out(repo, s, code)
@@ -197,7 +197,7 @@ func test_the_months_last_day_is_a_day_on_the_road_too() -> void:
 	var code := r.regiment_code
 	var home: Vector2 = ArmyRoute.position_of(repo, s, r)
 	var step := float(ArmyRoute.day_step_m(repo, s, code))
-	var k := float(ArmyRoute.metres_per_pack_px(repo))
+	var k := float(MapCoords.metres_per_pack_px(repo))
 	ArmyRoute.set_march(repo, s, code, home + Vector2(step * 1000.0 / k, 0.0))
 	s.day = Calendar.DAYS_PER_TICK - 1
 	engine.advance_day(s)   # day 29 ends
@@ -223,7 +223,7 @@ func test_the_same_orders_from_the_same_save_give_the_same_march() -> void:
 	var a := SuiteData.campaign(repo, 7)
 	var r := _marcher()
 	var code := r.regiment_code
-	var k := float(ArmyRoute.metres_per_pack_px(repo))
+	var k := float(MapCoords.metres_per_pack_px(repo))
 	var step := float(ArmyRoute.day_step_m(repo, a, code))
 	var dest: Vector2 = ArmyRoute.position_of(repo, a, r) + Vector2(step * 3.7 / k, step * 2.3 / k)
 	ArmyRoute.set_march(repo, a, code, dest)
@@ -349,7 +349,7 @@ func test_in_rain_the_card_the_days_out_and_the_ruler_agree() -> void:
 	assert_eq(ArmyRoute.march_days(repo, s, code, float(step * 5)), ceili(float(step * 5) / float(wet_step)))
 	var here := ArmyRoute.position_of(repo, s, Units.row(repo, code))
 	ArmyRoute.set_march(repo, s, code, here + Vector2(37.0, 0.0))
-	var left := 37.0 * float(ArmyRoute.metres_per_pack_px(repo))
+	var left := 37.0 * float(MapCoords.metres_per_pack_px(repo))
 	assert_eq(ArmyRoute.days_out(repo, s, code), ArmyRoute.march_days(repo, s, code, left),
 		"the card's days out is the ruler's figure")
 	var card := MapRegiments.army_card(repo, code, s)

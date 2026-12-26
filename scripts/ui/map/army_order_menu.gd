@@ -389,7 +389,7 @@ func _plan() -> Dictionary:
 	var metres := 0.0
 	var curve := ArmyRoute.curve_px(session.kernel.data, from, _waypoints, _pending, naval)
 	for i in range(1, curve.size()):
-		metres += curve[i - 1].distance_to(curve[i]) * float(ArmyRoute.metres_per_pack_px(session.kernel.data))
+		metres += curve[i - 1].distance_to(curve[i]) * float(MapCoords.metres_per_pack_px(session.kernel.data))
 	var unit := String(session.kernel.data.map_info.get("distance_unit", "km"))
 	var dist := metres / (1609.0 if unit == "mi" else 1000.0)
 	var sub := "%s %s" % [UiPalette.format_int(int(round(dist))), unit]

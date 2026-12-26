@@ -337,7 +337,7 @@ func _serving(since: int, free: int) -> Array:
 
 ## Stands `code` in its home town, not marching.
 func _at_home(code: String) -> void:
-	var m := ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
+	var m := MapCoords.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON
@@ -489,7 +489,7 @@ func test_a_month_owed_pay_costs_eight_once() -> void:
 func _away(code: String) -> void:
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	assert_ne(capital, HouseLevies.home_town(data, s, code))
-	var m := ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, capital))
+	var m := MapCoords.pack_to_metres(data, SupplyLines.burg_px(data, capital))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 
@@ -635,7 +635,7 @@ func _dest(code: String) -> Vector2i:
 	return Vector2i(int(e.dest_x_m), int(e.dest_y_m))
 
 func _home_m(code: String) -> Vector2i:
-	return ArmyRoute.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
+	return MapCoords.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
 
 func test_with_no_foe_the_houses_men_stay_where_they_are() -> void:
 	HouseLevies.ensure(data, s)
@@ -819,7 +819,7 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 			break
 	assert_ne(elsewhere, "")
 	var prov := data.provinces[elsewhere]
-	var m := ArmyRoute.pack_to_metres(data, prov.at)
+	var m := MapCoords.pack_to_metres(data, prov.at)
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON

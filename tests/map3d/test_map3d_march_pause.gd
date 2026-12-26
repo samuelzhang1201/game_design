@@ -45,7 +45,7 @@ func _stands_at() -> Vector2:
 
 func _order_march() -> void:
 	var repo := session.kernel.data
-	var to := ArmyRoute.pack_to_metres(repo, _stands_at()) + Vector2i(40000, 0)
+	var to := MapCoords.pack_to_metres(repo, _stands_at()) + Vector2i(40000, 0)
 	session.fixture(func(st: GameState) -> void: ArmyRoute.set_march_m(repo, st, _code, to))
 
 

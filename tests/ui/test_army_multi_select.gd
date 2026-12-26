@@ -351,7 +351,7 @@ func test_one_march_sends_a_courier_to_each() -> void:
 	assert_eq(shown.size(), 2, "the map showed a place for each")
 	for c: Courier in marches:
 		var order := c.march_order() as CourierOrder.March
-		assert_eq(order.dest(), ArmyRoute.pack_to_metres(session.kernel.data, shown[c.target]),
+		assert_eq(order.dest(), MapCoords.pack_to_metres(session.kernel.data, shown[c.target]),
 			"and each is sent to the one shown")
 	var one := OrderCost.gold_of(session.kernel.data, "ARMY_MARCH") \
 		+ float(CourierSystem.fee_gold(session.kernel.data, CourierSystem.ORDINARY))

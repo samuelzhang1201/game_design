@@ -212,7 +212,7 @@ static func __tactics_view(repo: DataRepository, state: GameState, battle_id: in
 	var line := Vector2.ZERO
 	for code: String in mine:
 		line += Vector2(Units.at_m(repo, state, code)) / mine.size()
-	out.place_pack = ArmyRoute.metres_to_pack(repo, Vector2i((line + Vector2(battle.at().x, battle.at().y)) / 2.0))
+	out.place_pack = MapCoords.metres_to_pack(repo, Vector2i((line + Vector2(battle.at().x, battle.at().y)) / 2.0))
 	for code: String in mine:
 		var unit := DecisionView.TacticUnit.new()
 		unit.options = BattleTacticChoice.options(repo, state, battle, code)
@@ -267,7 +267,7 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
 	out.step = String(pending.get("step", "duel"))
 	out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
-	out.place_pack = ArmyRoute.metres_to_pack(repo, battle.at())
+	out.place_pack = MapCoords.metres_to_pack(repo, battle.at())
 	out.enemy = man_view(repo, state, called) if called != "" else null
 	for choice: String in pending.get("choices", []):
 		var option := DecisionView.Champion.new()
@@ -485,7 +485,7 @@ static func __site(repo: DataRepository, state: GameState, battle: Battle, seen:
 	var site := BattleMapView.Site.new()
 	site.id = battle.id
 	site.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
-	site.at_pack = ArmyRoute.metres_to_pack(repo, battle.at())
+	site.at_pack = MapCoords.metres_to_pack(repo, battle.at())
 	site.units.assign((battle.att.units + battle.def.units).filter(func(code: String) -> bool:
 		return not ArmySystem.is_foe(state, code) or Intel.dev_all or code in seen))
 	return site

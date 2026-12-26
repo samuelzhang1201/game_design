@@ -17,7 +17,7 @@ func _half_extents(repo: DataRepository, state: GameState) -> Dictionary:
 	var out: Dictionary = {}
 	var view_h := 1080.0
 	var ref_m := Map3DGeometry.distance_for_bar(repo, WORLD, repo.bal("map3d_zoom_start_scale"), view_h)
-	var to_pack_m := float(ArmyRoute.metres_per_pack_px(repo)) / float(WORLD["m_per_px"])
+	var to_pack_m := float(MapCoords.metres_per_pack_px(repo)) / float(WORLD["m_per_px"])
 	for code: String in ArmySystem.roster(repo, state):
 		var reg := Units.row(repo, code, state)
 		var arm := MapRegiments.regiment_arm(repo, reg)

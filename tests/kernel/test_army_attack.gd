@@ -40,10 +40,10 @@ func before_each() -> void:
 
 func _dry_ground() -> Vector2i:
 	for burg: Burg in repo.burgs.values():
-		var at := ArmyRoute.pack_to_metres(repo, burg.at)
+		var at := MapCoords.pack_to_metres(repo, burg.at)
 		var dry := func(by: Vector2i) -> bool: 
 			return Msg.is_ok(ActionValidators.place_refusal(repo, Units.row(repo, code, s),
-				ArmyRoute.metres_to_pack(repo, at + by), "off_map", "sea"))
+				MapCoords.metres_to_pack(repo, at + by), "off_map", "sea"))
 		if [Vector2i.ZERO, Vector2i(11000, 0), Vector2i(8000, 8000), Vector2i(0, 20000), Vector2i(0, 40000)].all(dry):
 			return at
 	return Vector2i.ZERO
@@ -148,7 +148,7 @@ func test_it_ends_when_he_is_home() -> void:
 
 
 func test_any_other_order_ends_it() -> void:
-	var aside := ArmyRoute.metres_to_pack(repo, home + Vector2i(0, 20000))
+	var aside := MapCoords.metres_to_pack(repo, home + Vector2i(0, 20000))
 	for order: Dictionary in [{"action": "ARMY_GARRISON", "params": {}}, {"action": "ARMY_MARCH", "params": {"x": aside.x, "y": aside.y}}]:
 		_attack()
 		var params: Dictionary = (order["params"] as Dictionary).merged({"regiment": code})

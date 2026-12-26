@@ -55,7 +55,7 @@ func _field(day: int) -> GameState:
 func _home(host: String) -> Vector2i:
 	for h: RaidHost in repo.raid_hosts:
 		if h.host_code == host:
-			return ArmyRoute.pack_to_metres(repo, h.start_px)
+			return MapCoords.pack_to_metres(repo, h.start_px)
 	return Vector2i.ZERO
 
 
@@ -89,11 +89,11 @@ func _mine() -> Array:
 
 func _town_m(town: String) -> Vector2i:
 	var b := repo.burgs[town]
-	return ArmyRoute.pack_to_metres(repo, b.at)
+	return MapCoords.pack_to_metres(repo, b.at)
 
 
 func _cell_m(cell: int) -> Vector2i:
-	return ArmyRoute.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
+	return MapCoords.pack_to_metres(repo, MapTerrain.cell_center(repo, repo.cells[cell]))
 
 
 func _far_from_mine(s: GameState, at: Vector2i, metres: int) -> bool:

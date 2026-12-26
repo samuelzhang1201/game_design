@@ -99,7 +99,7 @@ static func day_world_m(repo: DataRepository, state: GameState, code: String,
 	if state == null:
 		return 0.0
 	return float(ArmyRoute.day_march_m(repo, state, code)) \
-		* float(meta.get("m_per_px", 50.0)) / float(ArmyRoute.metres_per_pack_px(repo))
+		* float(meta.get("m_per_px", 50.0)) / float(MapCoords.metres_per_pack_px(repo))
 
 
 ## How far from the kernel's spot a drawn piece may stand when its day turns

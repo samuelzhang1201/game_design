@@ -52,8 +52,8 @@ func test_legacy_town_garrison_does_not_migrate_to_field_camp() -> void:
 			town = t
 			break
 	assert_ne(town, "")
-	e.x_m = ArmyRoute.pack_to_metres(repo, repo.burgs[town].at).x
-	e.y_m = ArmyRoute.pack_to_metres(repo, repo.burgs[town].at).y
+	e.x_m = MapCoords.pack_to_metres(repo, repo.burgs[town].at).x
+	e.y_m = MapCoords.pack_to_metres(repo, repo.burgs[town].at).y
 	e.hold_days = 5
 	e.unset("camp_state")
 	state.town_seat[town] = code

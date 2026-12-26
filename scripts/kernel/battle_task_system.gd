@@ -593,7 +593,7 @@ static func flank_route(repo: DataRepository, here: Vector2i, known: UnitTask.Fo
 	var forward := Vector2(here - centre).dot(face)
 	var bypass := maxf(absf(forward), float(radius)) * (-1.0 if forward < 0.0 else 1.0)
 	var grid := MarchPath.of_pack(repo)
-	var points := MarchRoute.from_pairs(known.points_m)
+	var points := StateRecord.from_pairs(known.points_m)
 	if points.is_empty():
 		return []
 	var reach := float(known.piece_radius_m + known.own_radius_m + int(repo.bal("battle_group_contact_m")))
@@ -649,7 +649,7 @@ static func _flank_path(repo: DataRepository, state: GameState, unit: String, ta
 	if flank == null or flank.known == null:
 		return []
 	var here := Units.at_m(repo, state, unit)
-	var path: Array = MarchRoute.from_pairs(flank.path_m) if flank.routed else flank_route(repo, here, flank.known)
+	var path: Array = StateRecord.from_pairs(flank.path_m) if flank.routed else flank_route(repo, here, flank.known)
 	while not path.is_empty() and path[0] == here:
 		path.pop_front()
 	flank.take_road(path)

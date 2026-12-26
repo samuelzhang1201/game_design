@@ -54,7 +54,7 @@ const INVASION := ROLE_MAIN + "|" + ROLE_RESERVE
 ## roster in `state`).
 static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> void:
 	var code := host.host_code
-	var start := ArmyRoute.pack_to_metres(repo, host.start_px)
+	var start := MapCoords.pack_to_metres(repo, host.start_px)
 	var units := host_units(repo, state, host)
 	var taken := ArmyGround.new_taken(repo)
 	var all := ArmySystem.roster(repo, state)
@@ -77,7 +77,7 @@ static func spawn(repo: DataRepository, state: GameState, host: RaidHost) -> voi
 			first = false
 		# Initial rations use the live personnel and actual assembly terrain.
 		var opening_reg := reg.clone() as Unit
-		var opening_px := ArmyRoute.metres_to_pack(repo, at)
+		var opening_px := MapCoords.metres_to_pack(repo, at)
 		opening_reg.x = opening_px.x
 		opening_reg.y = opening_px.y
 		var st := ArmySystem.starting_state(repo, opening_reg, state)
@@ -312,7 +312,7 @@ static func doctrine_of(repo: DataRepository, state: GameState, host_code: Strin
 ## start_y, PACK px), in whole metres.
 static func home_m(repo: DataRepository, state: GameState, host_code: String) -> Vector2i:
 	var row := row_of(repo, state, host_code)
-	return ArmyRoute.pack_to_metres(repo, row.start_px if row != null else Vector2.ZERO)
+	return MapCoords.pack_to_metres(repo, row.start_px if row != null else Vector2.ZERO)
 
 
 ## --- choosing -------------------------------------------------------
@@ -747,7 +747,7 @@ static func place_m(repo: DataRepository, state: GameState, code: String) -> Vec
 	var e := Regiment.of(state, code)
 	if e != null:
 		return e.at()
-	return ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
+	return MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, state, Units.row(repo, code, state)))
 
 
 ## True when two points are no more than `metres` apart (whole numbers).

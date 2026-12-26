@@ -47,7 +47,7 @@ func test_set_rides_to_the_town_and_opens_the_line_on_delivery() -> void:
 	var c: Courier = s.couriers[0]
 	var b := repo.burgs[town]
 	assert_eq(c.aim(),
-		ArmyRoute.pack_to_metres(repo, b.at), "he rides for the town")
+		MapCoords.pack_to_metres(repo, b.at), "he rides for the town")
 	assert_eq(SupplyLines.state_of(s, code), SupplyLines.ORDERED)
 	_run_until_no_couriers()
 	var ln := SupplyLines.line(s, code)
@@ -78,7 +78,7 @@ func test_carry_rides_to_the_regiment_and_sets_the_load() -> void:
 
 func test_king_in_command_range_sets_supply_load_without_courier_fee() -> void:
 	var code := _land()
-	var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
+	var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, Units.row(repo, code)))
 	Regiment.edit_of(s, code).x_m = pos.x
 	Regiment.edit_of(s, code).y_m = pos.y
 	Regiment.edit_of(s, code).camp_town = ""
@@ -101,7 +101,7 @@ func test_local_column_warrant_starts_the_supply_line_immediately() -> void:
 		var reg := Units.row(repo, candidate, s)
 		if reg == null or reg.is_naval:
 			continue
-		var pos := ArmyRoute.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
+		var pos := MapCoords.pack_to_metres(repo, ArmyRoute.position_of(repo, s, reg))
 		s.king_state.x_m = pos.x
 		s.king_state.y_m = pos.y
 		var ahead := SupplyLines.mark_ahead(repo, s, candidate, SupplyLines.eligibility(repo, s, candidate))

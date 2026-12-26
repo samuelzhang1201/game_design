@@ -19,7 +19,7 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 	e.dest_x_m = path[-1].x
 	e.dest_y_m = path[-1].y
 	e.order = ArmySystem.ORDER_MARCH
-	e.march.route_m = MarchRoute.to_pairs(path)
+	e.march.route_m = StateRecord.to_pairs(path)
 	e.morale = 100
 	e.training = 100
 	e.supplies = 100000
@@ -42,7 +42,7 @@ func _fixture(path: Array, extra: Dictionary) -> Dictionary:
 		var ids := PackedInt32Array()
 		for p: Vector2i in polys[i]:
 			ids.append(repo.vertices.size())
-			repo.vertices[repo.vertices.size()] = ArmyRoute.metres_to_pack(repo, p)
+			repo.vertices[repo.vertices.size()] = MapCoords.metres_to_pack(repo, p)
 		repo.cells[i + 1] = {"vertex_ids": ids, "height": 30.0, "biome_id": 1}
 		repo.manors[i + 1] = SuiteData.filled(ManorPlace.new(), {"province_code": outside if i == 3 else inside})
 	repo.province_borders = {inside: [], outside: []}
@@ -260,9 +260,9 @@ func test_enclosed_region_hole_is_not_skipped() -> void:
 	var outer := PackedVector2Array()
 	var hole := PackedVector2Array()
 	for p: Vector2i in [Vector2i(0,0), Vector2i(1000,0), Vector2i(1000,1000), Vector2i(0,1000)]:
-		outer.append(ArmyRoute.metres_to_pack(f.repo, p))
+		outer.append(MapCoords.metres_to_pack(f.repo, p))
 	for p: Vector2i in [Vector2i(400,50), Vector2i(600,50), Vector2i(600,800), Vector2i(400,800)]:
-		hole.append(ArmyRoute.metres_to_pack(f.repo, p))
+		hole.append(MapCoords.metres_to_pack(f.repo, p))
 	f.repo.province_borders[f.inside] = [outer, hole]
 	_step(f, 800)
 	_assert_stop(f, Vector2i(400,100), 300)
@@ -296,7 +296,7 @@ func test_slanting_border_keeps_the_rounded_stop_inside() -> void:
 	var f := _fixture([Vector2i(900,400)], {"region": "inside"})
 	var triangle := PackedVector2Array()
 	for p: Vector2i in [Vector2i(0,0), Vector2i(501,0), Vector2i(0,501)]:
-		triangle.append(ArmyRoute.metres_to_pack(f.repo, p))
+		triangle.append(MapCoords.metres_to_pack(f.repo, p))
 	f.repo.province_borders[f.inside] = [triangle]
 	_step(f, 1000)
 	var e: Regiment = f.state.regiments[f.code]
