@@ -42,9 +42,9 @@ static func open_units(repo: DataRepository, state: GameState, town_code: String
 
 
 ## An old save's minds, converted once: a mind in DEPLOYING or SIEGE before a town joins its
-## record, which takes the larger of its own and the mind's progress, days, assault_due and
+## record, which takes the larger of its own and the mind's days, assault_due and
 ## starved (an armed `assault` is owed: assault_due 1, assault 0; a walled town's integrity
-## is 1000 − progress); a mind in any other mode with a `siege_town` names a record of that
+## is 1000 less the mind's siege_progress); a mind in any other mode with a `siege_town` names a record of that
 ## town with no host, so its lift is still told once. Every mind loses the six old keys. A
 ## mind's occupation (`occupied`: cell string -> house before, and `occupied_house`) becomes
 ## GameState.occupations[its target town], `host` that host, `day` the day it converts (the

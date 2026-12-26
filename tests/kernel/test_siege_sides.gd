@@ -72,8 +72,7 @@ func _occupied() -> Dictionary:
 	var before := {}
 	for cell: int in SiegeSystem.taken_cells(repo, s, town):
 		before[cell] = MapManors.owner_of(repo, s, cell)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	assert_eq(String(mind.mode), "HOLD", "the host holds the town")
 	Play.place(repo, s, g, away, ArmySystem.ORDER_STANDBY)   # the garrison that marched out, gone
 	return {"s": s, "town": town, "main": main, "g": g, "before": before, "crown": _other_unit(s, [g])}
@@ -144,7 +143,7 @@ func test_reserve_leaving_does_not_free_the_town() -> void:
 
 ## --- the crown besieger's day -----------------------------------------------
 
-func test_crown_record_day_gain_is_the_shared_formula() -> void:
+func test_a_crown_record_has_the_shared_day() -> void:
 	var f := _occupied()
 	var s: GameState = f.s
 	var town: String = f.town
@@ -164,9 +163,6 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 		d += ArmyPower.power(repo, s, c, "defend")
 	assert_gt(a, 0)
 	assert_gt(d, 0)
-	@warning_ignore("integer_division")
-	var gain := 100 * a / (a + d)   # siege_rate 100 (battle/balance.csv) x A / (A + D)
-	assert_eq(int(repo.bal("siege_rate")), 100)
 	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_ours_begin").size(), 1, "begun")
 	var days := _of(ev, "siege_ours_day")
@@ -174,8 +170,6 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 	if days.size() == 1:
 		assert_eq(int(days[0]["attack"]), a)
 		assert_eq(int(days[0]["defend"]), d)
-		assert_eq(int(days[0]["gain"]), gain)
-	assert_eq(rec.progress, gain)
 	assert_eq(rec.days, 1)
 	assert_eq(SiegeSystem.news(ev).filter(func(e: Dictionary) -> bool:
 		return String(e["kind"]).begins_with("siege_ours_")), [], "no letter of the crown's own yet")
@@ -202,8 +196,7 @@ func test_foe_held_town_is_retaken_through_the_shared_path() -> void:
 	var s: GameState = f.s
 	var town: String = f.town
 	var id := _crown_besieges(s, town, f.crown)
-	Siege.edit_of(s, id).set_progress(1000)
-	var ev := HostSieges.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, Play.storm_won(repo, s, town))
 	var back := "liberated: %s's royal army retook %s from %s" % [repo.realm_label("player_realm"), _label(town),
 		Words.text(repo, s, SiegeSystem.host_label(repo, s, f.main))]
 	for cell: int in f.before:

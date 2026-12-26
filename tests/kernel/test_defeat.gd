@@ -73,6 +73,7 @@ func _town_and_garrison(s: GameState) -> Array:
 ## every other regiment at the depot, the main host's columns at the town, its
 ## mind SIEGE on it. Returns the town.
 func _besiege(s: GameState, host: String) -> String:
+	repo = SuiteData.open_country(repo)   # the hosts deploy round the town's point
 	var tg := _town_and_garrison(s)
 	var town := String(tg[0])
 	assert_ne(town, "", "the pack quarters a regiment in a town of its own")
@@ -88,6 +89,7 @@ func _besiege(s: GameState, host: String) -> String:
 	mind.mode = "SIEGE"
 	mind.target_kind = "town"
 	mind.target_id = town
+	EnemyHostMarch.ensure_deployments(repo, s)
 	return town
 
 
@@ -340,8 +342,7 @@ func test_capture_pays_the_cost_of_the_loss() -> void:
 	s.metrics["treasury"] = 10000.0
 	EventState.edit_of(s).scheduled.clear()
 	var town := _besiege(s, main)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	var ev := HostSieges.settle_day(repo, s, [])
+	var ev := HostSieges.settle_day(repo, s, Play.storm_won(repo, s, String(s.ai_hosts[main].target_id)))
 	assert_eq(String(s.ai_hosts[main].mode), "HOLD", "the town fell")
 	assert_eq(int(s.metrics["treasury"]), 8500, "and the crown paid for it")
 	var kinds: Array = ev.map(func(e: Dictionary) -> String: return String(e.get("kind", "")))
@@ -384,8 +385,7 @@ func test_recapture_refunds_nothing() -> void:
 	var town := _besiege(s, main)
 	var cell := MapManors.target_cell(repo, "town", town)
 	var was := MapManors.owner_of(repo, s, cell)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, String(s.ai_hosts[main].target_id)))
 	var after := [int(s.metrics["treasury"]), int(s.metrics["peasant_contentment"]), _opinions(s),
 		_log_of(s, "metrics.treasury", "defeat").size(), s.town_losses.size()]
 	MapManors.set_owner(repo, s, cell, was, "test: retaken")
@@ -409,8 +409,7 @@ func test_campaign_continues_after_losing_a_town() -> void:
 	EventState.edit_of(s).scheduled.clear()
 	s.pending_event = null
 	_besiege(s, main)
-	SiegeOpening.ensure_for(repo, s, main).set_progress(1000)
-	HostSieges.settle_day(repo, s, [])
+	HostSieges.settle_day(repo, s, Play.storm_won(repo, s, String(s.ai_hosts[main].target_id)))
 	assert_eq(s.town_losses.size(), 1, "a town is lost")
 	var tick0 := s.tick
 	var day0 := s.absolute_day()
