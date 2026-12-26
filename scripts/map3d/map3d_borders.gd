@@ -250,10 +250,9 @@ static func land_runs(rings: Array, is_water: Callable, probe_m: float, min_poin
 ## shared joints into as few polylines as possible (chain_segments) — one
 ## strip per seam, no overlapping caps at a junction and one unbroken dash —
 ## the province view is always on, so all of them.
-static func seam_lines(repo: DataRepository, borders: RealmBorders, world: Dictionary,
-		step_m: float) -> Array:
+static func seam_lines(borders: RealmBorders, world: Dictionary, step_m: float) -> Array:
 	var out: Array = []
-	for code: String in repo.kingdoms:
+	for code in borders.realms():
 		var segments: Array = borders.seams_of(code)
 		for chain: PackedVector2Array in chain_segments(segments):
 			var pts := PackedVector2Array()

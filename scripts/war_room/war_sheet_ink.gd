@@ -94,9 +94,9 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		var poly: PackedVector2Array = row["polyline"]
 		if touches(r, poly):
 			(out["coasts"] as Array).append(to_tex(r, k, poly))
-	var kingdoms: Array = repo.kingdoms.keys()
-	kingdoms.sort()
 	var live := RealmBorders.of(repo, state)
+	var kingdoms := live.realms()
+	kingdoms.sort()
 	for kd: String in kingdoms:
 		var loops: Array = []
 		for loop: PackedVector2Array in live.outline_of(kd):

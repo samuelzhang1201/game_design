@@ -27,14 +27,14 @@ func _sea() -> Vector2:
 
 
 func _foreign() -> String:
-	var sides := WarPlans.sides(repo)
+	var sides := WarGround.sides(repo, state)
 	return String(sides[0])
 
 
 # --- supposed pieces ---------------------------------------------------------
 
 func test_the_sides_are_the_foreign_kingdoms_then_unknown() -> void:
-	var sides := WarPlans.sides(repo)
+	var sides := WarGround.sides(repo, state)
 	assert_false(sides.has(repo.resolve_realm("player_realm")), "never the crown's own realm")
 	assert_eq(sides.back(), WarPlans.UNKNOWN)
 	for k: String in sides.slice(0, sides.size() - 1):

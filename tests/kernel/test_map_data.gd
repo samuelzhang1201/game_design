@@ -24,8 +24,18 @@ func test_every_burg_reference_resolves() -> void:
 		assert_true(repo.kingdoms.has(row.kingdom_code),
 			"%s kingdom %s" % [code, row.kingdom_code])
 
+## The kingdoms that open with land: all but the rebels' (MapOwnership.realms_in_play).
+func _landed() -> Array[String]:
+	return MapOwnership.holders_in(repo, {})
+
+
+func test_every_kingdom_but_the_rebels_opens_with_land() -> void:
+	var landless := repo.kingdoms.keys().filter(func(k: String) -> bool: return not k in _landed())
+	assert_eq(landless, [repo.resolve_realm("rebel_realm")])
+
+
 func test_every_kingdom_capital_and_neighbors_resolve() -> void:
-	for code: String in repo.kingdoms:
+	for code in _landed():
 		var row := repo.kingdoms[code]
 		assert_true(repo.burgs.has(row.capital_burg),
 			"%s capital %s" % [code, row.capital_burg])
@@ -53,7 +63,7 @@ func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 	var idx_tex: Texture2D = load(session.kernel.data.index_texture_path)
 	assert_not_null(idx_tex)
 	var img: Image = idx_tex.get_image()
-	for code: String in repo.kingdoms:
+	for code in _landed():
 		var row := repo.kingdoms[code]
 		var px := Vector2i(row.at.x, row.at.y)
 		assert_eq(MapIndex.state_at(img, px), row.id,
@@ -63,7 +73,7 @@ func test_index_bitmap_decodes_each_kingdom_at_its_center() -> void:
 ## at least one closed loop, and every loop point actually lies on that
 ## kingdom's edge — within two pixels of a bitmap pixel carrying its state.
 func test_every_kingdom_has_border_loops() -> void:
-	for code: String in repo.kingdoms:
+	for code in _landed():
 		var loops: Array = repo.borders.get(code, [])
 		assert_gt(loops.size(), 0, "%s has at least one border loop" % code)
 		for loop: PackedVector2Array in loops:
@@ -180,7 +190,7 @@ func test_biome_bitmap_marks_land_with_a_real_biome() -> void:
 	var img: Image = (load(repo.biome_texture_path) as Texture2D).get_image()
 	var state_img: Image = (load(repo.index_texture_path) as Texture2D).get_image()
 	assert_eq(img.get_size(), state_img.get_size(), "biome bitmap matches the state bitmap")
-	for code: String in repo.kingdoms:
+	for code in _landed():
 		var row := repo.kingdoms[code]
 		var px := Vector2i(row.at.x, row.at.y)
 		var biome := MapIndex.biome_at(img, px)

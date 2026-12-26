@@ -116,14 +116,10 @@ static func arms(repo: DataRepository) -> Array:
 	return out
 
 
-## The sides a supposed host may take: every kingdom but the crown's, by code,
-## then Unknown.
-static func sides(repo: DataRepository) -> Array:
-	var mine := repo.resolve_realm("player_realm")
-	var out: Array = repo.kingdoms.keys().filter(func(k: String) -> bool: return k != mine)
-	out.sort()
-	out.append(UNKNOWN)
-	return out
+## Whether a supposed host may be of `side`: a kingdom but the crown's, or UNKNOWN. Which of them the
+## form offers today: WarGround.sides.
+static func is_side(repo: DataRepository, side: String) -> bool:
+	return side == UNKNOWN or (repo.kingdoms.has(side) and side != repo.resolve_realm("player_realm"))
 
 
 ## Heads as the form keeps them: within war_plan_heads_min..max, a whole
@@ -151,7 +147,7 @@ func __changed() -> void:
 func refusal(repo: DataRepository, arm: String, side: String, on_land: bool) -> Variant:
 	if not arm in arms(repo):
 		return Msg.make("war.plan.refused.arm")
-	if not side in sides(repo):
+	if not is_side(repo, side):
 		return Msg.make("war.plan.refused.side")
 	if not on_land:
 		return Msg.make("war.plan.refused.on_land")
@@ -196,7 +192,7 @@ func move_piece(repo: DataRepository, id: String, to_px: Vector2, on_land: bool,
 
 
 func edit_piece(repo: DataRepository, id: String, arm: String, heads: int, side: String) -> bool:
-	if not pieces.has(id) or not arm in arms(repo) or not side in sides(repo):
+	if not pieces.has(id) or not arm in arms(repo) or not is_side(repo, side):
 		return false
 	__changed()
 	__describe(repo, pieces[id], arm, heads, side)

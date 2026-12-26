@@ -48,6 +48,9 @@ fix the `.import` — do not "fix" the test.
   the neighbour to be no one's vassal and the raider to open neither an Enemy
   nor bound by treaty: where the export says otherwise, change the state's
   `diplomacy` in the export, both ways, and import again.
+- `landless_realms.csv` — the realms no state of the export is, which open with no land: the lords
+  in revolt, bound to `rebel_realm`. `enemy_of`: the slots they are at war with. No other pack has
+  arms to lend them, so pin theirs in `arms_bindings.csv` (section 3).
 - `house_bindings.csv` — each court family's provinces (the crown's is the
   capital's province alone).
 - `map_info.csv` comes from the import (its `lat_n` / `lat_s` / `lon_w` /
