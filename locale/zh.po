@@ -884,7 +884,7 @@ msgid "battle.reason.rite_raised"
 msgstr "国王在阵前将{character}册封为方旗骑士。"
 
 msgid "battle.reason.rite_slighted"
-msgstr "国王将{character}册封为方旗骑士，名望不输于他的人却被略过。"
+msgstr "国王将{character}册封为方旗骑士，名望相当者却被略过。"
 
 msgid "battle.reason.rite_struck"
 msgstr "传令官尚未归阵，国王便下令进攻。"
@@ -987,7 +987,7 @@ msgstr "敌军占得先手：第一轮实力 +{percent}%。"
 
 msgid "battle.rite.price.raise"
 msgid_plural "battle.rite.price.raise"
-msgstr[0] "{n} 名名望不输于他的将领对你的好感减少 {amount}。"
+msgstr[0] "{n} 名名望相当的将领对你的好感减少 {amount}。"
 
 msgid "battle.rite.price.strike"
 msgstr "正统性 −{legitimacy}，骑士风尚 −{chivalry}，朝中虔诚正直之士好感 −{amount}。此敌不再与你谈判。"
@@ -15936,7 +15936,7 @@ msgid "letter.battle.rite_pray"
 msgstr "在{place}，两军交锋之前，国王与将士一同跪下祈祷。"
 
 msgid "letter.battle.rite_raise"
-msgstr "在{place}，两军交锋之前，国王剪去{character}枪旗的燕尾，册封他为方旗骑士。"
+msgstr "在{place}，两军交锋之前，国王剪去{character}枪旗的燕尾，枪旗从此成为方旗。"
 
 msgid "letter.battle.rite_strike"
 msgstr "在{place}，国王下令立即进攻，敌军措手不及。"

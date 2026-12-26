@@ -16,8 +16,6 @@ const PASS := "pass"
 
 ## What the strength a strike took from the enemy is marked by (Battle.Modifier.token).
 const __STRUCK := ":struck"
-## The last day of the heart the banner gives: past any battle's end (Battle.Side.inspire_until).
-const __TO_THE_END := HostMind.FOR_GOOD
 ## The line of a battle lost under the banner, a rite's line by its `rite`.
 const __BANNER_LOST := "banner_lost"
 
@@ -119,6 +117,12 @@ static func banner_flies(battle: Battle) -> bool:
 	return battle.talk.rites != null and battle.talk.rites.king != null and battle.talk.rites.king.kind == BANNER
 
 
+## What is left of a fall of `code`'s morale in `battle`, per mille: the crown's men lose heart more slowly
+## while the royal banner flies.
+static func morale_decay_permille(repo: DataRepository, state: GameState, battle: Battle, code: String) -> int:
+	return int(repo.bal("rite_banner_decay_permille")) if banner_flies(battle) and state.regiments.has(code) else 1000
+
+
 ## The end of `battle`, won by `winner` ("" for nobody): what the king pays for a field lost under his
 ## banner, as the day's line of it; [] when it did not fly or the field was not lost. The winner's units
 ## tell whose the field is: a beaten side may have none left.
@@ -137,13 +141,11 @@ static func settle_banner(repo: DataRepository, state: GameState, battle: Battle
 
 ## `gone` is folded into `survivor`: what the king did there stands for both, and a banner that flew
 ## over either flies over the whole line.
-static func fold(state: GameState, survivor: Battle, gone: Battle) -> void:
+static func fold(survivor: Battle, gone: Battle) -> void:
 	if gone.talk.rites == null or gone.talk.rites.king == null:
 		return
 	if survivor.talk.rites.king == null or banner_flies(gone):
 		survivor.talk.rites.king = gone.talk.rites.king.clone() as BattleRite.KingsRite
-	if banner_flies(survivor):
-		survivor.side(BattleParley.crown_side(state, survivor)).inspire_until = __TO_THE_END
 
 
 ## The king cuts the tails from the man's pennon: his regard and his house's, his prestige, his unit's
@@ -179,11 +181,10 @@ static func __pray(repo: DataRepository, state: GameState, battle: Battle, token
 
 
 ## The royal banner goes up beside the king: every man takes heart, and loses it more slowly to the end
-## of the battle. The price is due if the field is lost (settle_banner).
+## of the battle (morale_decay_permille). The price is due if the field is lost (settle_banner).
 static func __unfurl(repo: DataRepository, state: GameState, battle: Battle, effects: Array) -> void:
-	var side := battle.side(BattleParley.crown_side(state, battle))
-	BattleParley.move_morale(state, side.codes(), int(repo.bal("rite_banner_morale")), Msg.make("battle.reason.rite_banner"), effects)
-	side.inspire_until = __TO_THE_END
+	BattleParley.move_morale(state, battle.side(BattleParley.crown_side(state, battle)).codes(),
+		int(repo.bal("rite_banner_morale")), Msg.make("battle.reason.rite_banner"), effects)
 
 
 ## The king gives the word before the heralds are back: the enemy is unready, his hosts never talk

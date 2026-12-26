@@ -71,7 +71,7 @@ static func __tell_prayer(repo: DataRepository, state: GameState, option: Decisi
 
 static func __tell_banner(repo: DataRepository, option: DecisionView.RiteAnswer) -> void:
 	option.gains = [Msg.make("battle.rite.gain.banner", {"morale": int(repo.bal("rite_banner_morale")),
-		"percent": __percent(1000 - BattleOrders.rule_of(repo, "inspire").inspire_morale_decay_permille)})]
+		"percent": __percent(1000 - int(repo.bal("rite_banner_decay_permille")))})]
 	option.price = [Msg.make("battle.rite.price.banner", {"legitimacy": int(repo.bal("rite_banner_lost_legitimacy")),
 		"amount": int(repo.bal("rite_banner_lost_opinion"))})]
 

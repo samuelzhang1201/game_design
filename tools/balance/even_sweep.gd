@@ -3,13 +3,15 @@ extends SceneTree
 ## holds, the crown or the enemy, and how many nobody wins:
 ##   Godot --headless --path . -s tools/balance/even_sweep.gd [-- --seeds N --from N
 ##       --mix mixed,foot,horse --set battle_tactic_stance_permille=40,battle_max_rounds=15
-##       --turned --flat --no-king --lines --rite pray --foe-men 750 --morale 50]
+##       --turned --flat --no-king --lines --rite pray --foe-men 750 --morale 50 --first-morale 90]
 ## Every unit has 600 men of one arm and 80 morale, other units and commanders each seed; each side
 ## fights by its commanders' picks. Every seed is played twice a mix, with the crown attacking and
 ## holding. The crown comes from the west, whose ground lies lower: `--turned` has it come from the
 ## east, `--flat` makes all ground alike; `--no-king` leaves the king, whose presence lifts the crown's
-## men, at home. `--rite` is what the king does before each battle (an answer of BattleKingsRite; "raise" for
-## the first man who may be); `--foe-men` and `--morale` give the enemy other numbers and the crown's men
+## men, at home. `--rite` is what the king does before each battle (an answer of BattleKingsRite), and the
+## last figure says in how many he did it. These units have no noble at their head who could be raised to
+## banneret; `--first-morale`, the heart of the crown's first unit alone, stands for what that is worth in
+## a fight. `--foe-men` and `--morale` give the enemy other numbers and the crown's men
 ## another heart. `--set` plays with other values of the balance tables, `--lines` adds a line of JSON a battle.
 
 const SuiteData := preload("res://tests/suite_data.gd")
@@ -66,11 +68,12 @@ func __count(tally: Dictionary, out: Dictionary, crown: String) -> void:
 	var won := String(out["winner"])
 	for key: String in ["battles", "drawn"] if won == "" else ["battles", won, "crown" if won == crown else "foe"]:
 		tally[key] = int(tally.get(key, 0)) + 1
+	tally["rites"] = int(tally.get("rites", 0)) + int(out["rite"])
 
 
 func __told(tally: Dictionary) -> String:
-	return "attackers %d, holders %d | crown %d, enemy %d | drawn %d of %d" % [tally.get("att", 0), tally.get("def", 0),
-		tally.get("crown", 0), tally.get("foe", 0), tally.get("drawn", 0), tally["battles"]]
+	return "attackers %d, holders %d | crown %d, enemy %d | drawn %d of %d | rites %d" % [tally.get("att", 0), tally.get("def", 0),
+		tally.get("crown", 0), tally.get("foe", 0), tally.get("drawn", 0), tally["battles"], tally.get("rites", 0)]
 
 
 ## One battle to its end: `{winner ("att", "def" or ""), why, rounds, units}`. `units`: a row each, as
@@ -80,7 +83,7 @@ func __battle(mix: String, crown: String, seed_value: int) -> Dictionary:
 	var engine := TickEngine.new(__repo)
 	var first := state.absolute_day()
 	var main := -1
-	var out := {"winner": "", "why": "never", "rounds": 0, "units": [], "falls": []}
+	var out := {"winner": "", "why": "never", "rounds": 0, "units": [], "falls": [], "rite": false}
 	while state.absolute_day() - first < LAST_DAY:
 		var day := __day(engine, state)
 		if day.status != "complete":
@@ -91,6 +94,8 @@ func __battle(mix: String, crown: String, seed_value: int) -> Dictionary:
 				main = int(event["battle_id"])
 			if int(event.get("battle_id", -1)) != main:
 				continue
+			if event["kind"] == BattleKingsRite.STEP:
+				out["rite"] = true
 			if event["kind"] == "round":
 				(out["falls"] as Array).append((event["pairs"] as Array).map(func(p: Dictionary) -> Array:
 					return [p["kind"], p["tier"], p["att_power"], p["def_power"]]))
@@ -127,7 +132,7 @@ func __day(engine: TickEngine, state: GameState) -> TickEngine.Day:
 ## The rite asked for where it is the king's to give; the envoys and the champions are sent back.
 func __parley_answer(asked: Dictionary) -> String:
 	var choices: Array = asked["choices"]
-	if String(asked["step"]) == BattleKingsRite.STEP:
+	if String(asked["step"]) == BattleKingsRite.STEP and "--rite" in __args:
 		for choice: String in choices:
 			if choice.begins_with(__option("--rite", "")):
 				return choice
@@ -148,6 +153,7 @@ func __field(mix: String, crown: String, seed_value: int) -> GameState:
 	Play.park_army(__repo, state, __spot)
 	var west := 1 if "--turned" in __args else -1
 	__stand(state, ours, MIXES[mix], west, crown == "att", MEN, int(__option("--morale", str(MORALE))))
+	Regiment.edit_of(state, ours[0]).morale = int(__option("--first-morale", __option("--morale", str(MORALE))))
 	__stand(state, foes, MIXES[mix], -west, crown == "def", int(__option("--foe-men", str(MEN))), MORALE)
 	for code: String in foes:
 		var column := Regiment.edit_of(state, code)

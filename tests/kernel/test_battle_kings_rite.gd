@@ -163,13 +163,15 @@ func test_the_banner_lifts_the_men_to_the_end_of_the_battle() -> void:
 	var f := _field()
 	var line := _do(f, "banner").rite
 	for code: String in f.battle.def.units:
-		assert_eq(_morale(f, code), 75)
+		assert_eq(_morale(f, code), 60 + int(f.repo.bal("rite_banner_morale")))
 	assert_eq(_morale(f, String(f.battle.att.units[0])), 60, "the enemy's men see nothing in it")
 	var king: BattleRite.KingsRite = f.battle.talk.rites.king
 	assert_eq([king.kind, king.man, king.effects], ["banner", "", line["effects"]])
 	assert_true(BattleKingsRite.banner_flies(Scenario.roundtrip(f.state).battles[0]), "a save keeps it")
-	assert_gt(f.battle.def.inspire_until, f.state.absolute_day() + 1000, "to the end of the battle")
-	assert_eq(f.battle.att.inspire_until, 0)
+	f.state.day += 20
+	assert_eq(BattleKingsRite.morale_decay_permille(f.repo, f.state, f.battle, f.battle.def.units[0]),
+		int(f.repo.bal("rite_banner_decay_permille")), "to the end of the battle")
+	assert_eq(BattleKingsRite.morale_decay_permille(f.repo, f.state, f.battle, f.battle.att.units[0]), 1000)
 
 
 func test_a_field_lost_under_the_banner_costs_the_king_and_no_other_does() -> void:
@@ -191,7 +193,7 @@ func test_a_field_lost_under_the_banner_costs_the_king_and_no_other_does() -> vo
 			assert_false(Words.text(f.repo, f.state, BattleRiteView.letter(told[0], "the ford")).contains("letter."))
 
 
-func test_a_reward_does_not_shorten_the_banner_and_a_merged_line_keeps_it() -> void:
+func test_a_merged_line_keeps_the_banner() -> void:
 	var f := _field()
 	_do(f, "banner")
 	var gone: Battle = f.battle
@@ -199,13 +201,11 @@ func test_a_reward_does_not_shorten_the_banner_and_a_merged_line_keeps_it() -> v
 		"town": "", "place_x_m": 0, "place_y_m": 0, "actions": {}})
 	for of_its_own: String in ["", "pray"]:
 		survivor.talk.rites = BattleRite.new()
-		survivor.att.inspire_until = 0
 		if of_its_own != "":
 			survivor.talk.rites.king = BattleRite.KingsRite.new()
 			survivor.talk.rites.king.kind = of_its_own
-		BattleKingsRite.fold(f.state, survivor, gone)
+		BattleKingsRite.fold(survivor, gone)
 		assert_true(BattleKingsRite.banner_flies(survivor), "it flies over the whole line")
-		assert_eq(survivor.att.inspire_until, gone.def.inspire_until, "on the crown's side, whichever it is")
 
 
 func test_a_strike_finds_the_enemy_unready_and_costs_the_kings_honour() -> void:
