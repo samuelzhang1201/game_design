@@ -233,7 +233,7 @@ static func set_off_together(repo: DataRepository, state: GameState, pieces: Dic
 
 
 ## The ground `piece`'s men cover a second as they walk into their block, world metres: at their MARCH's own pace,
-## or the foot's when that is slower.
+## or `map3d_battle_pace_least_mps` when that is slower.
 static func _pace(repo: DataRepository, piece: Map3DPiece) -> float:
 	var figure := piece.battle.groups[0].figure.build if not piece.battle.groups.is_empty() else null
 	return Map3DBattleWalk.pace(figure.node.scale.x, figure.clip_s, figure.stride_m, repo.bal("map3d_battle_pace_least_mps")) \

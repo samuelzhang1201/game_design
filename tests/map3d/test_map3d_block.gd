@@ -77,7 +77,7 @@ func test_a_unit_s_own_men_walk_into_its_block() -> void:
 
 
 ## No arm is still on its way days after the kernel has its unit in the line: guns, whose crew shove them
-## at a quarter of the foot's pace, stand in their places about when foot in the same cell would.
+## at a quarter of the foot's pace, stand in their places about when the archers in the next cell do.
 func test_no_arm_walks_into_its_block_much_slower_than_the_foot() -> void:
 	var took := {}
 	for arm: String in ["infantry", "archers", "artillery"]:
