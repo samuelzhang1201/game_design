@@ -36,11 +36,19 @@ func test_projection_keeps_route_corners_and_never_advances_live_king() -> void:
 func test_a_king_with_a_marching_regiment_is_foreseen_on_a_copy_of_it() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 996)
-	var code: String = Units.regiments_of(repo, repo.resolve_realm("player_realm"), state).filter(func(u: Unit) -> bool:
-		return not u.is_naval)[0].regiment_code
-	var stands := Units.position_of(repo, state, Units.row(repo, code, state))
-	ArmyRoute.set_march(repo, state, code, stands + Vector2(60.0, 0.0))
-	Regiment.edit_of(state, code).march.unset("departure")   # struck camp already
+	var code := ""
+	var path: Array = []
+	for unit: Unit in Units.regiments_of(repo, repo.resolve_realm("player_realm"), state):
+		if unit.is_naval:
+			continue
+		code = unit.regiment_code
+		ArmyRoute.set_march(repo, state, code, Units.position_of(repo, state, unit) + Vector2(60.0, 0.0))
+		var entry := Regiment.edit_of(state, code)   # struck camp already
+		entry.march.unset("departure")
+		entry.camp_state = null
+		path = ArmyMarch.day_path_of(repo, state, code, MarchGround.of(repo, state))
+		if path.back() != entry.at():
+			break   # nobody stands in its way
 	var king := King.edit_of(state)
 	king.stand(Regiment.of(state, code).at())
 	king.follow_code = code
@@ -48,8 +56,8 @@ func test_a_king_with_a_marching_regiment_is_foreseen_on_a_copy_of_it() -> void:
 	var regiments := StateRecord.save_table(state.regiments)
 	var foes := StateRecord.save_table(state.foes)
 	var snapshot := Bridge.new().make(repo, state)
-	assert_gt(snapshot.king_path.size(), 1, "he goes the regiment's way")
-	assert_ne(snapshot.king_path.back(), snapshot.king_path[0])
+	assert_ne(path.back(), state.king_state.at(), "it marches")
+	assert_eq(snapshot.king_path, path, "he goes the regiment's way")
 	assert_eq(StateRecord.save_table(state.regiments), regiments)
 	assert_eq(StateRecord.save_table(state.foes), foes)
 
