@@ -205,8 +205,6 @@ func __march_and_sit(plan: String, cut: int) -> void:
 	if __codes.is_empty() or not __order(ArmySieges.order_for(__repo, __state(), __codes, __town)):
 		__out["end"] = "no army"
 		return
-	if __arg("--king", "rides") == "rides":
-		__order(ActionRequest.make("KING_FOLLOW", {"regiment": __codes[0]}))
 	for day in ROAD_DAYS:
 		if SiegeOrders.of(__repo, __state(), __town) != null or not __goes_on():
 			break
@@ -241,11 +239,23 @@ func __strongest(most: int) -> Array:
 ## it stopped or the siege is over.
 func __goes_on() -> bool:
 	__feed()
+	__ride()
 	var fought := __state().battle_records.size()
 	__out["error"] = __day()
 	if __out["error"] != "":
 		return false
 	return __look(__state().battle_records.values().slice(fought))
+
+
+## The king joins the first of the army that is out of its town, unless he stays at home.
+func __ride() -> void:
+	if __arg("--king", "rides") != "rides" or __state().king_state.follow_code in __codes:
+		return
+	for code: String in __codes:
+		var ride := ActionRequest.make("KING_FOLLOW", {"regiment": code})
+		if Msg.is_ok(__king.kernel.engine.actions.validate(ride, __state())):
+			__order(ride)
+			return
 
 
 ## What the marshal's letters of the last day offer for the army's supply.
@@ -364,7 +374,8 @@ func __trace() -> void:
 	var state := __state()
 	var rec := SiegeOrders.of(__repo, state, __town)
 	var lines := ", ".join(__codes.filter(func(code: String) -> bool: return state.regiments.has(code)).map(func(code: String) -> String:
-		return "%s %s" % [state.regiments[code].order, SupplyLines.state_of(state, code)]))
+		var far := Vector2(state.regiments[code].at() - MapManors.town_point_m(__repo, __town)).length()
+		return "%s %d km %s" % [state.regiments[code].order, roundi(far / 1000.0), SupplyLines.state_of(state, code)]))
 	if rec == null:
 		print("  day %d on the road, %d men, %s" % [state.absolute_day(), __fit(), lines])
 		return
