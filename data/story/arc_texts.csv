@@ -1,0 +1,51 @@
+arc_id,stage,part,order,requires,figures_of,text,notes
+half_brother,grumbling,stands,1,always,,"Your brother Duke Tomas still thinks that the crown should have been his, and he says so to the people he dines with. So far it is only talk.",
+half_brother,grumbling,help,1,always,,"He gathers people who hold something against you. Keep the lords and your ministers content, and keep the promises you have made to him.",
+half_brother,petition,stands,1,!heard=c0_23|c0_23c|c0_23p,,"There is a party around your brother now, and it no longer keeps its voice down. It wants something from you.",before C0-23
+half_brother,petition,stands,2,always,,"Your brother's party has put what it wants in writing, with the seals of two houses under it.",
+half_brother,petition,help,1,!heard=c0_23|c0_23c|c0_23p,,Hear what they ask before you settle anything. Until then there is nothing you can give them.,
+half_brother,petition,help,2,law>=tax_rate:4,,"They want the tax lowered. Give them that, or buy one of them away from your brother, and the party grows weaker.","the rows of faction_demands.csv, in their order"
+half_brother,petition,help,3,!law=church_policy:endow,,"They want the Church endowed out of your purse. Give them that, or buy one of them away from your brother, and the party grows weaker.",
+half_brother,petition,help,4,always,,"The tax is low and the Church has its endowment, and they stand with him all the same. Win them back one at a time: with gold, or with a better opinion of you.",
+half_brother,obstruction,stands,1,flag=crown_officers,,"The houses around your brother stood in the crown's way until you put your officers in their halls. The dues come in now and your decrees are read out, and nobody there has forgiven you for it.",
+half_brother,obstruction,stands,2,always,,"The houses around your brother never refuse you anything. They keep back part of their dues, lay your decrees in a drawer, and take their time when you call for their men.",
+half_brother,obstruction,help,1,law>=tax_rate:4,,"They want the tax lowered. Give them that, or buy one of them away from your brother, and they step back.",
+half_brother,obstruction,help,2,!law=church_policy:endow,,"They want the Church endowed out of your purse. Give them that, or buy one of them away from your brother, and they step back.",
+half_brother,obstruction,help,3,always,,"The tax is low and the Church has its endowment, and they stand in your way all the same. Win them back one at a time: with gold, or with a better opinion of you.",
+half_brother,conspiracy,stands,1,flag=conspiracy_named,,"There was a plan to take the crown from you at Ashvale, and you have told your brother to his face that you know of it. It is not over.",C0-32
+half_brother,conspiracy,stands,2,flag=struck_first,,"There was a plan to take the crown from you at Ashvale, and you struck first. Your brother is still there, with fewer friends.",C0-32
+half_brother,conspiracy,stands,3,always,,"There is a plan to take the crown from you, and your brother is at the head of it.",
+half_brother,conspiracy,help,1,always,,"A concession will hardly be enough for them now. Draw away the people your brother counts on, never leave the Spymaster's chair empty, and keep regiments near the capital.",
+half_brother,open_revolt,stands,1,always,,"Your brother's party has taken up arms. The houses that rose with him hold their land against you, and their regiments are in the field.",the war itself is #1232
+half_brother,open_revolt,help,1,always,,"This is settled in the field. Bring your regiments together before you fight, hold the capital, and beat their host.",
+hungry_crowd,hungry_gap,stands,1,heard=c0_11h|c0_11t|c0_11hk|c0_11tk,,The harvest has closed the hungry gap. The Louthton valley has not forgotten how it got through the summer before it.,after C0-11
+hungry_crowd,hungry_gap,stands,2,always,,"Last autumn's grain is eaten and this autumn's is still green. The Louthton valley is hungry, and has written to ask for the crown's.",
+hungry_crowd,hungry_gap,help,1,heard=c0_11h|c0_11t|c0_11hk|c0_11tk,,"They want to stop being afraid of the summer. Put grain by while there is some, and do not let contentment fall.",
+hungry_crowd,hungry_gap,help,2,always,,"They want bread before the harvest. The grain policy opens your stores to them or shuts them, and people who have eaten can cut their own wheat.",
+hungry_crowd,gap_again,stands,1,flag=gap_fed,,"The valley came to the hungry gap a second time, and you opened the stores.",C0-25
+hungry_crowd,gap_again,stands,2,flag=gap_shared,,"The valley came to the hungry gap a second time, and you let it share out the grain by a list of its own.",
+hungry_crowd,gap_again,stands,3,flag=gap_shut,,"The valley came to the hungry gap a second time and meant to feed itself, and you put a stop to it.",
+hungry_crowd,gap_again,stands,4,always,,The valley has come to the hungry gap a second time.,a save from before the stages were kept
+hungry_crowd,gap_again,help,1,flag=gap_shut,fed,"They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it.",
+hungry_crowd,gap_again,help,2,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",the conditions of chapter_arcs.csv
+hungry_crowd,gap_again,help,3,flag=gap_shared&flag=c0_charter_tithe&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",
+hungry_crowd,gap_again,help,4,always,fed,"They want to stop being afraid of the summer. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would settle it.",
+hungry_crowd,sermons,stands,1,flag=sermons_stopped,,"You stopped the sermons in the market towns. It is quiet at the market crosses, and what was said there is said at home now.",C0-26
+hungry_crowd,sermons,stands,2,flag=church_bread,,Cassian's words have reached the market towns. At the church doors there you had bread handed out beside them.,
+hungry_crowd,sermons,stands,3,flag=prophet_debated,,Cassian's words have reached the market towns. You went to the market cross and answered them yourself.,
+hungry_crowd,sermons,stands,4,always,,"Cassian's words have reached the market towns, and you have let people listen.",
+hungry_crowd,sermons,help,1,flag=sermons_stopped,fed,"They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it.",
+hungry_crowd,sermons,help,2,flag=gap_shut,fed,"They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it.",
+hungry_crowd,sermons,help,3,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",the conditions of chapter_arcs.csv
+hungry_crowd,sermons,help,4,flag=gap_shared&flag=c0_charter_tithe&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",
+hungry_crowd,sermons,help,5,flag=gap_shared&flag=church_bread&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",
+hungry_crowd,sermons,help,6,flag=gap_shared&flag=prophet_debated&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",
+hungry_crowd,sermons,help,7,always,fed,"They want to stop being afraid of the summer. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would settle it.",
+spears,riders,stands,1,always,,Riders came over the western border in the first summer and went home again. They had not come for a war. They had come to see what was there.,
+spears,riders,help,1,always,,"They will remember where nobody was watching. Post regiments on the border road, and have the Spymaster's people look west.",
+spears,muster,stands,1,year>=3,,In the second year five regiments were counted in their tents beyond the western border. They have not come over it.,no host crossed
+spears,muster,stands,2,always,,"Five regiments stand in tents beyond the western border, with bakers. Nobody feeds an army that size for nothing.",
+spears,muster,help,1,year>=3,,Do not strip the west of its men yet.,
+spears,muster,help,2,always,,"They are waiting for your harvest. Drill your regiments, call on the houses for their men, and hold the towns in the west. Tribute may keep some of them at home.",
+spears,spears_come,stands,1,always,,An army has come over the western border with its bakers behind it. This time it came for the towns.,
+spears,spears_come,help,1,always,,"What it takes and keeps, you have lost. Bring your regiments together, beat it in the field, and relieve any town that it besieges.",

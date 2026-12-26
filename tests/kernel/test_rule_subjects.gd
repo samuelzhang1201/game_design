@@ -99,7 +99,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what a page or a card shows
 	"pages": [
-		"CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks", "LedgerResolvers",
+		"Chronicle", "CourierCard", "FactionCards", "Ledger", "LedgerCards", "LedgerFlows", "LedgerLinks", "LedgerResolvers",
 		"MapCards", "MapObjects", "MapRegiments", "RealmCards", "WarEconomy", "WarFolio", "WarGround",
 		"WarPieceSlip", "WarRoom",
 	],
