@@ -56,6 +56,12 @@ func test_the_letter_offers_the_storm_while_there_is_a_way_in() -> void:
 		"siege.walls.breached", "letter.siege.odds", "letter.siege.awaits_order"])
 
 
+func test_a_hosts_change_of_mode_is_no_letter_of_ours() -> void:
+	var before := _letters().size()
+	SiegeLetters.route(siege.repo, siege.state, [{"type": "host_mode", "host": "main", "mode": HostMind.MODE_WITHDRAW, "why": "", "day": 1}])
+	assert_eq(_letters().size(), before)
+
+
 func test_it_says_how_many_days_the_ladders_want() -> void:
 	var id := Siege.of_town(siege.state, siege.town)
 	var need := TownMilitia.works_rule(siege.repo, siege.town).ladder_man_days
