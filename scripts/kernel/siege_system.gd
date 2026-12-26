@@ -178,8 +178,8 @@ static func news(events: Array) -> Array:
 
 
 ## The crown's sieges (records with `units` and the player's realm as
-## attacker, id order) after the hosts': each active one runs the shared day
-## (siege_day, no lead host); one with no unit left in it is lifted, `recalled` when the king
+## attacker, id order) after the hosts': each active one, and one whose units were driven
+## from the town in today's storm, runs the shared day (siege_day, no lead host); one with no unit left in it is lifted, `recalled` when the king
 ## called the last of them away. Then
 ## each town the crown occupies is held or freed (_crown_hold_day).
 static func crown_sieges(repo: DataRepository, state: GameState, battle_events: Array, events: Array) -> void:
@@ -194,7 +194,7 @@ static func crown_sieges(repo: DataRepository, state: GameState, battle_events: 
 			continue
 		if rec.units.is_empty():
 			_crown_lifted(repo, state, id, "recalled", events)
-		elif record_active(repo, state, id):
+		elif record_active(repo, state, id) or bool(_assault_day(repo, state, rec.town, [], rec.units, battle_events)["fought"]):
 			siege_day(repo, state, "", id, battle_events, events)
 		elif not rec.units.any(func(c: String) -> bool:
 				return state.regiments.has(c) and ArmySystem.fit_count(repo, state, c) > 0):
@@ -494,6 +494,10 @@ static func siege_day(repo: DataRepository, state: GameState, lead: String, id: 
 		return hosts
 	if bool(a["breach"]):
 		_fall(repo, state, lead, id, hosts, events)
+		return []
+	if crown and not record_active(repo, state, id):
+		# all of them were thrown back from the town: nobody is there to go on with the siege today
+		rec.arm_assault(false)
 		return []
 	# the men's plan for today (SiegeTactics), the engines and the
 	# bombardment against the repair, the ladders, then the blockade's day:
