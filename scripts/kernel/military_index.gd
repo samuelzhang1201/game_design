@@ -81,3 +81,9 @@ static func is_dead(state: GameState, person: String) -> bool:
 	var c: Character = state.characters.get(person)
 	return c != null and (c.is_dead() or cohorts_of(state, person).any(
 		func(id: String) -> bool: return state.military_cohorts[id].dead > 0))
+
+
+## Whether an enemy holds `person` prisoner.
+static func is_captive(state: GameState, person: String) -> bool:
+	return cohorts_of(state, person).any(func(id: String) -> bool:
+		return state.military_cohorts[id].captured_current > 0)

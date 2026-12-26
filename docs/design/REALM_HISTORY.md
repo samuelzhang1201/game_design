@@ -95,10 +95,10 @@ Malvern knew all of it, and the father's half of the promise is in his hands.
 
 Four things, each of them small, and none explained:
 
-1. **The opening**: that the king's father was captain of the guard, and that a king without an heir resigned the crown to him.
-2. **The wax**: reading accounts, the Steward comes to a monastery, wax, forty pounds, as always, and asks whether it is still to be paid. The answer changes little and is remembered.
-3. **The empty place**: Nora, or somebody of her mother's house, mentions that a seal is missing from the deed.
-4. **A line of a ballad**: Corvin sings of the king who resigned, and the street falls quiet.
+1. **The opening** *(built)*: that the king's father was captain of the guard, and that a king without an heir resigned the crown to him.
+2. **The wax** *(built: C0-22W)*: reading accounts, the Steward comes to a monastery, wax, forty pounds, as always, and asks whether it is still to be paid. The answer changes little and is remembered. The line does not say which monastery, and the oldest book, thirty years old, already says "as always".
+3. **The empty place** *(built: C0-22E)*: the deed comes up with the old books, and Nora sees that the seal of her mother's house is missing from it. O-kala, asked, answers with a civil letter that does not mention it.
+4. **A line of a ballad** *(built: C0-31F, C0-31G, C0-31C)*: in the lament for Malvern Corvin sings an old verse, "with his own two hands he laid it down, and forty swords to hold the light", and the street falls quiet. It is what the street says (§3.2).
 
 The promise, the boy and Isabeau's use of either belong to later chapters. The event "The Orphan of the Old Line" (EV-19, `game_story/RANDOM_EVENTS.md`) comes after the prologue, and its grandson of "the king your line replaced" is the first proof that Godfrey had a child.
 

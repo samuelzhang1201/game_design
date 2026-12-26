@@ -23,7 +23,7 @@ Beyond the King's Words — Chapter 0 Design Doc
 
 | 东西 | 在哪 |
 |---|---|
-| 61 段正文（第一幕 22 拍 + 8 个变体，第二幕 C0-20~C0-22、C0-25、C0-26 共 20 段，第三幕开场 C0-30、C0-31 共 11 段；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
+| 63 段正文（第一幕 22 拍 + 8 个变体，第二幕 C0-20~C0-22（含 C0-22W、C0-22E）、C0-25、C0-26 共 22 段，第三幕开场 C0-30、C0-31 共 11 段；场景散文 + 标题） | `game_story/chapter_0/chapter_0_events.md`，**运行时加载** |
 | 54 行事件表（50 行序章，4 行战事） | `data/story/chapter_events.csv` |
 | 143 行选项表 | `data/story/chapter_event_choices.csv` |
 | 61 行分支表 | `data/story/chapter_branches.csv` |
