@@ -5,10 +5,11 @@ extends SceneTree
 ## go to `--out` (appended) or are printed; tools/balance/kings_table.py makes the tables of them.
 ##
 ##   Godot --headless --path . -s tools/balance/kings.gd -- [--kings quiet,steward] [--seeds 1,2,3,4,5]
-##         [--months 36] [--out FILE] [--without ACTION,ACTION] [--bal key=value,key=value] [--answers MONTHS]
+##         [--months 36] [--out FILE] [--without ACTION,ACTION] [--bal key=value,key=value] [--answers MONTHS [--from 1]]
 ##
 ## `--answers 3` plays every event's answers too, each from the same save and three months on, and writes a line an
-## event with the figures behind each answer in place of the reign's line: that takes ten times as long.
+## event with the figures behind each answer in place of the reign's line: that takes ten times as long,
+## and `--from 7 --months 12` tries only the events of those months, so that it can be split.
 ## `--without` leaves orders out: the same reign without them shows what they are worth. `--bal` overrides a
 ## balance value for the run. The same king, seed and data give the same line. Not a CI check: a reign of
 ## 36 months takes minutes, and reigns of different kings and seeds can run side by side.
@@ -42,7 +43,7 @@ func _initialize() -> void:
 			var began := Time.get_ticks_msec()
 			var after := int(__arg("--answers", "0"))
 			if after > 0:
-				for row: Dictionary in reign.answers(king, int(seed_value), int(__arg("--months", "36")), after):
+				for row: Dictionary in reign.answers(king, int(seed_value), int(__arg("--from", "1")), int(__arg("--months", "36")), after):
 					__write(JSON.stringify(row))
 				print("%s, seed %s: answers played, %d s" % [king, seed_value, (Time.get_ticks_msec() - began) / 1000.0])
 				continue

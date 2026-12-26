@@ -58,6 +58,8 @@ var without: Array[String] = []
 var __realm := ""
 var __fork_months := 0  ## how long each answer of an event is tried on a copy (answers); 0 for a plain reign
 var __forks: Array = []
+var __fork_from := 1    ## the months whose events are tried
+var __fork_to := 0
 var __random: RandomOrders
 var __orders := {}     ## action code -> {given, refused, moved: {figure -> sum}}
 var __battles := {}    ## battle id -> "won", "lost" or "drawn"
@@ -68,6 +70,8 @@ var __held := {}       ## the crown's towns a foe holds today
 var __turns: Array[String] = []   ## each town that changed hands, with the day
 var __plundered := {}  ## "host cell" of every manor a host took gold from
 var __gold := {}       ## why -> what it brought or took of the treasury this year
+var __why := {}        ## figure -> why -> how far it moved it in the reign
+var __hosts := {}      ## host -> its modes and targets as they changed, with the day
 var __events: Array[String] = []
 var __missed: Array[String] = []  ## the bond's lines that failed
 var __ending := ""
@@ -80,7 +84,7 @@ func _init(data: DataRepository) -> void:
 
 
 ## One reign of `king` on `seed_value`, `months` long: {king, seed, months, start, month: a row for each month's
-## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, men_lost, war, turns, gold, events,
+## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, men_lost, war, turns, why, minds, hosts, gold, events,
 ## ending, missed, state (a hash of the last state), error ("" or why it stopped)}.
 func play(king: String, seed_value: int, months: int) -> Dictionary:
 	__begin()
@@ -91,16 +95,19 @@ func play(king: String, seed_value: int, months: int) -> Dictionary:
 		"month": [], "year": {}, "gold": {}}
 	out["error"] = __reign(king, months, out)
 	out.merge({"orders": __orders, "battles": __tally(), "men_lost": __men_lost, "war": __war, "turns": __turns, "events": __events,
-		"ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
+		"why": __why, "minds": __minds(), "hosts": __hosts, "ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
 	return out
 
 
 ## The events of a reign of `king`, each with all its answers tried from the same save: [{king, seed, event,
 ## month, taken, answers: {choice id: the figures `after` months later}}]. Behind the answer the king rules on as he does.
-func answers(king: String, seed_value: int, months: int, after: int) -> Array:
+## Only the events of the months `from` to `to` are tried, so that a reign can be split into short runs.
+func answers(king: String, seed_value: int, from: int, to: int, after: int) -> Array:
 	__fork_months = after
+	__fork_from = from
+	__fork_to = to
 	__forks = []
-	play(king, seed_value, months)
+	play(king, seed_value, to)
 	__fork_months = 0
 	for row: Dictionary in __forks:
 		row.merge({"king": king, "seed": seed_value, "after": after})
@@ -135,12 +142,18 @@ func __reign(king: String, months: int, out: Dictionary) -> String:
 		var rules := __rules_as(king, month)
 		__answer(rules)
 		__rule(rules)
+		var before := __figures()
 		var day := player.play_day()
 		if day.status != Progress.COMPLETE:
 			return "stopped on day %d: %s" % [__state().absolute_day(), day.error]
 		__look()
+		if not day.ticked:
+			__moved(before, "the days between")
 		if day.ticked:
 			__count_gold()
+			for line in player.kernel.current_report.metric_deltas:
+				if line.metric in FIGURES:
+					__because(line.metric, Msg.key_of(line.reason), line.delta)
 			(out["month"] as Array).append(__figures())
 			if month % 12 == 0 or month == months:
 				out["year"][str(month)] = __full_row()
@@ -159,6 +172,8 @@ func __begin() -> void:
 	__turns = []
 	__plundered = {}
 	__gold = {}
+	__why = {}
+	__hosts = {}
 	__events = []
 	__missed = []
 	__ending = ""
@@ -208,14 +223,16 @@ func __answer(king: String) -> void:
 			choice = (__random.of(event.choices) as PendingEvent.Choice).choice_id
 		else:
 			choice = player.pick_of(ANSWERS[king], player.rows_of(event.event_id, event.choices), 0).choice_id
-		if __fork_months > 0 and event.choices.size() > 1:
+		if __fork_months > 0 and event.choices.size() > 1 and __state().tick >= __fork_from and __state().tick <= __fork_to:
 			__fork(king, choice)
 		if event.event_id in ["c0_12", "c0_12p"]:
 			__read_bond()
 		if event.event_id in Policies.ENDINGS:
 			__ending = event.event_id
 		__events.append("%s>%s(%d)" % [event.event_id, choice, __state().tick])
+		var before := __figures()
 		player.run(&"apply_event_choice", [choice])
+		__moved(before, "answer " + event.event_id)
 
 
 ## Which lines of the bond that stands the reckoning's figures miss.
@@ -239,6 +256,7 @@ func __order(request: ActionRequest) -> bool:
 	var row: Dictionary = __orders.get_or_add(request.action_code, {"given": 0, "refused": 0, "moved": {}})
 	row["given" if done.ok else "refused"] += 1
 	if done.ok:
+		__moved(before, "order " + request.action_code)
 		var after := __figures()
 		for figure: String in FIGURES + PURSES:
 			var by: float = after[figure] - before[figure]
@@ -538,6 +556,36 @@ func __send(code: String, at: Vector2i) -> void:
 
 # ---- what is measured --------------------------------------------------
 
+func __because(figure: String, why: String, by: float) -> void:
+	if not is_zero_approx(by):
+		var sums: Dictionary = __why.get_or_add(figure, {})
+		sums[why] = snappedf(float(sums.get(why, 0.0)) + by, 0.01)
+
+
+## What moved since `before`, all of it for one reason.
+func __moved(before: Dictionary, why: String) -> void:
+	for figure: String in FIGURES:
+		__because(figure, why, float(__state().metrics.get(figure, 0.0)) - float(before[figure]))
+
+
+## What moved the opinion of each who sits in the council at the end: {character: {seat, why: {reason: sum}}}.
+## A decision's own drift is told by the order it was given for.
+func __minds() -> Dictionary:
+	var out := {}
+	for seat: String in __state().council:
+		var who: Character = __state().characters.get(__state().council[seat])
+		if who == null:
+			continue
+		var sums := {}
+		for line in who.opinion_log:
+			var why := Msg.key_of(line.reason)
+			if why == OpinionDrift.REASON:
+				why = "%s %s" % [line.reason["params"]["stance"], Msg.key_of(line.reason["params"]["label"])]
+			sums[why] = int(sums.get(why, 0)) + int(line.delta)
+		out[who.id] = {"seat": seat, "why": sums}
+	return out
+
+
 func __figures() -> Dictionary:
 	var out := {}
 	for figure: String in FIGURES + PURSES:
@@ -598,6 +646,10 @@ func __look() -> void:
 			__turns.append("%s %s day %d" % [town, "taken" if held.has(town) else "given back", s.absolute_day()])
 	__held = held
 	for host: String in s.ai_hosts:
+		var now := ("%s %s %s" % [s.ai_hosts[host].mode, s.ai_hosts[host].target_id, s.ai_hosts[host].kept_home]).strip_edges()
+		var before: Array = __hosts.get_or_add(host, [])
+		if before.is_empty() or before[-1].get_slice(": ", 1) != now:
+			before.append("%d: %s" % [s.absolute_day(), now])
 		for cell: String in s.ai_hosts[host].raided:
 			if s.ai_hosts[host].raided[cell].taken > 0:
 				__plundered["%s %s" % [host, cell]] = true
