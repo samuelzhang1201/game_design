@@ -10,7 +10,7 @@ extends RefCounted
 
 ## The events that do not make a letter by themselves. Any other kind does: a battle's start and
 ## end, a unit that breaks, a raid's spoils.
-const QUIET: Array[String] = ["join", "merge", "duel", BattleEnvoys.STEP, "battle_event", "round", "withdrawal"]
+const QUIET: Array[String] = ["join", "merge", "duel", BattleEnvoys.STEP, BattleKingsRite.STEP, "battle_event", "round", "withdrawal"]
 
 
 ## Files the letters of the day's battles, `fights` (the events of battles, sieges and raids), or

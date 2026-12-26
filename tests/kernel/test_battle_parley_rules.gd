@@ -35,16 +35,7 @@ func _char(martial: int, bold: int, health: int = 50) -> Character:
 
 ## A formed contact battle with a named commander on each side.
 func _battle() -> Dictionary:
-	var repo := SuiteData.with_standoff(SuiteData.loaded())
-	var s := Scenario.contact(repo, 10)
-	BattleContacts.detect_contacts(repo, s)
-	var b: Battle = s.battles[0]
-	var formed := {}
-	for side: String in ["att", "def"]:
-		for code: String in b.side(side).units:
-			formed[code] = s.absolute_day()
-	b.ground.formed_day = formed
-	return {"repo": repo, "state": s, "battle": b}
+	return Scenario.formed()
 
 
 func test_odds_follow_skill_boldness_health_and_are_held() -> void:

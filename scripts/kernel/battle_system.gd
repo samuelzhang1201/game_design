@@ -470,6 +470,7 @@ static func close(repo: DataRepository, state: GameState, b: Battle, why: String
 	events.append({"kind": "end", "battle_id": b.id, "why": why, "winner": winner,
 		"att": att.duplicate(), "def": def.duplicate(), "rounds": b.rounds, "town": b.town,
 		"place_x_m": b.at().x, "place_y_m": b.at().y, "left": left.duplicate(true)})
+	events.append_array(BattleKingsRite.settle_banner(repo, state, b, winner))
 	BattleBreak.let_leavers_go(repo, state, b)
 	b.book.report_outcome = BattleRecord.Outcome.new(why, winner, b.town)
 	BattleReport.note(b, events)
