@@ -136,9 +136,9 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
 - **A far figure wears a faint rim of sky light.** It parts him from ground as
   dark as himself, grows with distance and is gone up close. It is pale and cool,
   never the selection's amber, and never strong enough to whiten a horse.
-- **A regiment is always its men.** A unit has the same twelve figures outside a battle
-  as when it enters one, of the same size, whatever its headcount: its strength is on its
-  card. It is never drawn as one figure. Quartered or on the march they stand and walk
+- **A regiment is always its men.** Each figure stands for a hundred men, and the
+  commander is one figure more. A unit has the same figures outside a battle as when it
+  enters one, of the same size, so its strength is seen at a glance. Quartered or on the march they stand and walk
   loosely, without ranks; a battle draws them up in its block, and they fall out of it
   again when they leave the field: a beaten unit as soon as it has given up its place and
   nobody strikes it. The commander, the king and a courier are as tall as the men; a king
@@ -166,8 +166,8 @@ The aesthetic principles, distilled from past rulings. Each is a judgement about
   earth, never smoke or steam: plain on a road, half as much on grass, white on
   snow, next to none in rain. It adds weight and never costs a man: no piece is
   hidden by its own dust, and one behind another's dims as a whole.
-- **Units fight as blocks, never as a mixed crowd.** A unit in a battle is twelve
-  figures, four files by three ranks, or the arrangement of its tactic: a line
+- **Units fight as blocks, never as a mixed crowd.** A unit in a battle stands
+  four files wide, a figure for a hundred men, or in the arrangement of its tactic: a line
   with its rear turned outward, a tight square, a wedge, two troops. Each is told
   from the others by its outline alone, at the zoom a battle is played at, and the
   same places are its picture on the button. Opposed blocks close until their front

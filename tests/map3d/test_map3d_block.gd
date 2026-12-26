@@ -1,5 +1,5 @@
 extends GutTest
-## A unit in a battle is a compact block of twelve figures (Map3DBlock): how it is laid out, and how
+## A unit in a battle is a compact block, a figure for a hundred men (Map3DBlock): how it is laid out, and how
 ## six a side look on the map from the stand-off to the first rout: no figure in a block of the other
 ## side, every commander close behind his own rear rank, a blow only while the kernel has its unit in
 ## a fight.
@@ -16,17 +16,13 @@ const HORSE := ["cavalry", "cavalry", "infantry", "archers", "cavalry", "infantr
 var _revision := 0  ## the last one _hold_state fed
 
 
-func test_a_block_is_full_at_the_start_whatever_the_headcount_and_loses_a_figure_a_twelfth() -> void:
+func test_a_figure_stands_for_a_hundred_men() -> void:
 	var repo := SuiteData.repo()
-	assert_eq(Map3DBlock.full(repo), 12, "four files by three ranks")
-	for men: int in [1, 50, 400, 1000]:
-		assert_eq(Map3DBlock.figures(repo, men, men), 12, "%d men" % men)
-	assert_eq(Map3DBlock.figures(repo, 0, 1000), 0)
-	assert_eq(Map3DBlock.figures(repo, 917, 1000), 12, "83 of 1000 lost: not a twelfth yet")
-	assert_eq(Map3DBlock.figures(repo, 916, 1000), 11)
-	assert_eq(Map3DBlock.figures(repo, 500, 1000), 6)
-	assert_eq(Map3DBlock.figures(repo, 1, 1000), 1, "the last man is drawn")
-	assert_eq(Map3DBlock.figures(repo, 1200, 1000), 12, "men who joined it make no block larger")
+	assert_eq(repo.bal("map3d_figure_men"), 100.0)
+	var wants := {0: 0, 1: 1, 100: 1, 101: 2, 400: 4, 450: 5, 900: 9, 1000: 10}
+	for men: int in wants:
+		assert_eq(Map3DBlock.figures(repo, men), wants[men], "%d men" % men)
+	assert_eq(Map3DBlock.full(repo), 10, "the largest unit")
 
 
 func test_a_block_fills_from_its_front_and_each_rank_from_its_middle() -> void:
@@ -141,7 +137,7 @@ func test_the_men_walk_into_the_places_of_the_tactic_that_is_weighed() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
 	repo.balance["battle_standoff_days"] = 9
 	var arms := ["infantry", "cavalry", "archers"]
-	var f := DrawnUp.field(repo, 7, arms, arms, 400)
+	var f := DrawnUp.field(repo, 7, arms, arms, 1000)
 	__lead(f)
 	DrawnUp.draw_up(f)
 	var layer := _view(f)
@@ -325,7 +321,7 @@ func _check(seen: Seen, what: String) -> void:
 ## Six a side: they form and stand off, the lines close, they fight, and one breaks.
 func _battle(att: Array, def: Array) -> void:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
-	var f := DrawnUp.field(repo, 7, att, def, 400)
+	var f := DrawnUp.field(repo, 7, att, def, 500)
 	DrawnUp.fixed_losses(repo, 60)
 	__lead(f)
 	repo.balance["battle_standoff_days"] = 9  # until the test has seen them stand off
@@ -333,7 +329,7 @@ func _battle(att: Array, def: Array) -> void:
 	assert_false(f.battle.ground.joined_day >= 0, "they stand off")
 	var layer := _view(f)
 	for code: String in f.battle.ground.cells:
-		assert_eq(layer.built_piece(code).build.figures, 12, code)
+		assert_eq(layer.built_piece(code).build.figures, 5, code)
 	var seen := _play(f, layer, 3.0)
 	_check(seen, "stand-off")
 	assert_eq(seen.blows, {}, "no blow in the stand-off")
@@ -361,13 +357,13 @@ func _battle(att: Array, def: Array) -> void:
 	assert_true(fight.def in f.battle.def.units, "the battle lists it")
 	var piece := layer.built_piece(fight.def)
 	assert_false(piece.in_battle(), "no block")
-	assert_eq(piece.build.figures, 12, "its twelve men")
+	assert_eq(piece.build.figures, 5, "its five hundred men")
 	_check(_play(f, layer, 2.0), "flight")
 
 
 func test_a_block_that_loses_men_as_it_closes_keeps_its_commander_clear() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
-	var f := DrawnUp.field(repo, 7, FOOT, FOOT, 400)
+	var f := DrawnUp.field(repo, 7, FOOT, FOOT, 500)
 	__lead(f)
 	repo.balance["battle_standoff_days"] = 9
 	DrawnUp.draw_up(f)
@@ -381,7 +377,7 @@ func test_a_block_that_loses_men_as_it_closes_keeps_its_commander_clear() -> voi
 	Personnel.move(repo, f.state, f.def[0], "fit", "dead", 300)
 	__lead(f)
 	layer.refresh()
-	assert_lt(layer.built_piece(f.def[0]).build.figures, 12, "men fall as it goes")
+	assert_lt(layer.built_piece(f.def[0]).build.figures, 5, "men fall as it goes")
 	_check(_play(f, layer, 12.0), "closing with losses")
 
 
@@ -389,7 +385,7 @@ func test_a_block_that_loses_men_as_it_closes_keeps_its_commander_clear() -> voi
 ## block while a pursuer strikes it, and as its men on their road once nobody does.
 func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.repo())
-	var f := DrawnUp.draw_up(DrawnUp.field(repo, 7, ["infantry", "infantry"], ["infantry", "infantry"], 400))
+	var f := DrawnUp.draw_up(DrawnUp.field(repo, 7, ["infantry", "infantry"], ["infantry", "infantry"], 500))
 	repo.balance["battle_standoff_days"] = 1
 	DrawnUp.next_day(f)
 	assert_true(f.battle.ground.joined_day >= 0, "the lines close")
@@ -414,7 +410,7 @@ func test_a_unit_on_its_way_out_is_drawn_on_its_road() -> void:
 	assert_true(code in f.battle.att.units, "the battle lists it")
 	var piece := layer.built_piece(code)
 	assert_false(piece.in_battle(), "no block")
-	assert_eq(piece.build.figures, 12, "its twelve men")
+	assert_eq(piece.build.figures, 5, "its five hundred men")
 	assert_not_null(piece.rally, "its men walk into it")
 	var road := Vector2(0, 1)
 	for i in 20:

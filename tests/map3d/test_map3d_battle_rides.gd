@@ -4,6 +4,7 @@ extends GutTest
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const Drawn := preload("res://tests/fixtures/battle_drawn_up.gd")
+const Personnel := preload("res://tests/kernel/personnel_helpers.gd")
 const FLAGS := "res://assets/3D/units/realm_flags.tres"
 const SEED := 9471
 const FRAMES := 120  ## a day of the clock, as this suite steps it
@@ -16,16 +17,15 @@ func after_each() -> void:
 
 
 ## A battle on the morning its lines close, the crown's last unit horse with `tactic`, and the layer that
-## draws it; the foe's first unit came `losses` times as strong as it stands.
-func _field(tactic: String, att := ["cavalry"], def := ["infantry"], losses := 1) -> Dictionary:
-	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def, 400)
+## draws it; each unit came a thousand strong, and the foe's first has `foes` men left.
+func _field(tactic: String, att := ["cavalry"], def := ["infantry"], foes := 1000) -> Dictionary:
+	var f := Drawn.field(SuiteData.with_standoff(SuiteData.repo()), SEED, att, def, 1000)
 	f.horse = f.att[-1]
 	f.battle.conduct.tactics = {f.horse: tactic}
 	while not BattleDeployment.closes_today(f.repo, f.state, f.battle):
 		_settle(f)
-	for entry: BattleRecord.PersonnelEntry in f.battle.book.personnel_entries.values():
-		if entry.unit_code == f.def[0]:
-			entry.counts["fit"] = int(entry.counts["fit"]) * losses
+	if foes < 1000:
+		assert_true(Personnel.move(f.repo, f.state, f.def[0], "fit", "dead", ArmySystem.fit_count(f.repo, f.state, f.def[0]) - foes).is_ok())
 	var ctx := Map3DContext.new(f.repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
 	ctx.game.state_fn = func() -> GameState: return f.state
 	ctx.game.clock_fn = func() -> int: return 1
@@ -107,7 +107,7 @@ func test_each_tactic_rides_its_own_way_and_is_home_before_the_day_ends() -> voi
 			assert_true(seen.left < across.min() and seen.right > across.max(), "a column strikes at either flank")
 		else:
 			assert_gt(seen.far, rear, tactic + ": they come out behind him")
-		assert_gt(seen.duels, 2, tactic + ": they strike")
+		assert_gt(seen.duels, 1, tactic + ": they strike")
 		assert_gt(seen.near, 17.0, tactic + ": nobody is ridden through")
 		assert_lt(seen.jump, 30.0, tactic + ": they ride all the way, never set down elsewhere")
 		assert_eq(_men(f, f.horse), home, tactic + ": each is back in his place")
@@ -117,7 +117,7 @@ func test_each_tactic_rides_its_own_way_and_is_home_before_the_day_ends() -> voi
 ## A foe down to a few files: no way is missing, and each strikes only where a man is left before him.
 func test_every_ride_is_laid_out_against_a_front_of_any_width() -> void:
 	var field := Map3DBattleRide.Field.new()
-	for slot in 12:
+	for slot in 10:
 		@warning_ignore("integer_division")
 		var rank := slot / 4
 		field.home[slot] = Vector2(Map3DBlock.file_of(slot, 4) - 1.5, -rank) * 30.0
@@ -135,7 +135,7 @@ func test_every_ride_is_laid_out_against_a_front_of_any_width() -> void:
 		for tactic: String in ["raid_rear", "strike_flank", "charge"]:
 			var ways := Map3DBattleRide.ways(tactic, field)
 			var told := "%s against %d" % [tactic, files]
-			assert_eq(ways.size(), 12, told)
+			assert_eq(ways.size(), 10, told)
 			assert_true(ways.values().all(func(way: Map3DBattleRide.Way) -> bool: return way.out[-1].is_finite()), told)
 			assert_true(ways.values().any(func(way: Map3DBattleRide.Way) -> bool: return way.strikes), told + ": they strike")
 
@@ -143,7 +143,7 @@ func test_every_ride_is_laid_out_against_a_front_of_any_width() -> void:
 func test_a_charge_at_a_thinned_block_rides_nobody_through() -> void:
 	for left: int in [1, 2, 3]:
 		DevMode.on = true  # his men to a head, not in steps
-		var f := _field("charge", ["cavalry"], ["infantry"], ceili(12.0 / left))
+		var f := _field("charge", ["cavalry"], ["infantry"], left * 100)
 		var foe: Map3DPiece = f.layer._build.pieces[f.def[0]]
 		assert_eq(foe.battle.groups.size(), left)
 		var seen := {"near": INF, "far": -INF}

@@ -1,6 +1,6 @@
 extends GutTest
-## Map3DBattleGroups: a unit in a battle drawn as a block of twelve figures, four files by three
-## ranks (Map3DBlock), laid out round the one point the kernel holds for it.
+## Map3DBattleGroups: a unit in a battle drawn as a block of figures, one for each hundred men, four
+## files by three ranks for a full unit (Map3DBlock), laid out round the one point the kernel holds for it.
 
 const SuiteData = preload("res://tests/suite_data.gd")
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
@@ -47,22 +47,22 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
 	var rows := sampled.groups
 	var at := Units.at_m(repo, state, foe)
-	assert_eq(rows.size(), 12)
+	assert_eq(rows.size(), 10, "a figure for each hundred men")
 	var men := 0
 	for slot: int in rows.size():
 		men += rows[slot].count
-		assert_between(rows[slot].count, 83, 84, "slot %d stands for its twelfth" % slot)
+		assert_eq(rows[slot].count, 100, "slot %d stands for its hundred" % slot)
 		assert_eq(rows[slot].role, "front" if slot < 4 else "reserve")
 		assert_eq(Vector2i(rows[slot].x_m, rows[slot].y_m), at, "the kernel's one point")
 	assert_eq(men, 1000, "the figures stand for the men the crown reckons he has")
 	var piece := Map3DBattleGroups.build(repo, reg, sampled)
 	add_child_autofree(piece.build.node)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
-	assert_eq(piece.build.figures, 12)
-	assert_eq(Map3DBattleGroups.evidence(piece).size(), 12, "one model a figure")
+	assert_eq(piece.build.figures, 10)
+	assert_eq(Map3DBattleGroups.evidence(piece).size(), 10, "one model a figure")
 	var spots := _spots(piece)
 	var pitch := piece.battle.shape.pitch
-	for slot in 12:
+	for slot in 10:
 		var ahead: Vector2 = spots[slot % 4]
 		@warning_ignore("integer_division")
 		assert_almost_eq(spots[slot], ahead - Vector2(0, slot / 4 * pitch.y), Vector2(0.01, 0.01), "slot %d stands behind its file's front man" % slot)
@@ -75,11 +75,11 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	assert_true(Personnel.move(repo, state, foe, "fit", "dead", 160).is_ok())
 	frozen = SaveLoad.state_hash(state)
 	var after := Map3DBattleGroups.sample(ctx, ctx.game, foe)
-	assert_eq(after.groups.size(), 9, "790 men left: he is reckoned at three quarters")
+	assert_eq(after.groups.size(), 8, "790 men left: he is reckoned at three quarters")
 	Map3DBattleGroups.sync(repo, reg, piece, after)
-	assert_eq(piece.build.figures, 9)
+	assert_eq(piece.build.figures, 8)
 	Map3DBattleGroups.place(ctx, ctx.cam, piece, Vector2.ZERO, false)
-	assert_eq(_spots(piece), spots.slice(0, 9), "a figure lost moves no place")
+	assert_eq(_spots(piece), spots.slice(0, 8), "a figure lost moves no place")
 	assert_eq(SaveLoad.state_hash(state), frozen, "nor does a loss drawn change it")
 
 
@@ -191,7 +191,7 @@ func test_only_a_unit_in_a_battle_has_rows() -> void:
 	assert_true(Map3DBattleGroups.sample(ctx, ctx.game, code).groups.is_empty(), "no fit man, no figure")
 	Personnel.replace(repo, state, code, 1)
 	var sampled := Map3DBattleGroups.sample(ctx, ctx.game, code)
-	assert_eq(sampled.groups.size(), 12, "a unit starts its battle as a full block, whatever its headcount")
+	assert_eq(sampled.groups.size(), 1, "one man is one figure, not a full block")
 	assert_eq([sampled.groups[0].x_m, sampled.groups[0].y_m], [1, 2], "round the unit's point")
 	var reloaded := Scenario.roundtrip(state)
 	ctx.game.state_fn = func() -> GameState: return reloaded
@@ -241,14 +241,14 @@ func test_hand_computed_world_points_and_facing() -> void:
 		+ MapCoords.facing_vector(37) * piece.battle.shape.front), 0.0, 0.001, "and turns about in its rank, its place kept")
 
 
-func test_a_unit_starts_as_twelve_figures_whatever_its_headcount() -> void:
+func test_a_unit_stands_as_a_figure_for_each_hundred_of_its_men() -> void:
 	var repo := SuiteData.repo()
 	var state := SuiteData.campaign(repo, 7)
 	var code := String(state.regiments.keys()[0])
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 2.0})
 	ctx.game.state_fn = func() -> GameState: return state
 	var men := [0, 1, 100, 101, 900, 1000]
-	var wants := [0, 12, 12, 12, 12, 12]
+	var wants := [0, 1, 1, 2, 9, 10]
 	for i: int in men.size():
 		Personnel.replace(repo, state, code, men[i])
 		state.battles.assign([_battle_of(state, code, Vector2i(200, 300))])
@@ -336,10 +336,10 @@ func test_reload_and_casualty_remove_stale_nodes() -> void:
 	var survivor: Node3D = piece.battle.groups[0].figure.build.node
 	var animator: AnimationPlayer = piece.battle.groups[0].figure.build.anims[0]
 	var phase := animator.current_animation_position
-	var removed: Node3D = piece.battle.groups[11].figure.build.node
-	Personnel.move(repo, state, code, "fit", "wounded", 17)  # a twelfth of 201 men
+	var removed: Node3D = piece.battle.groups[2].figure.build.node
+	Personnel.move(repo, state, code, "fit", "wounded", 17)  # 184 of 201 left: two figures of three
 	piece = layer._build.piece_of(layer.ctx, layer.ctx.game, code)
-	assert_eq(piece.build.figures, 11)
+	assert_eq(piece.build.figures, 2)
 	assert_eq(piece.battle.groups[0].figure.build.node, survivor, "those left keep their models")
 	assert_true(removed.is_queued_for_deletion())
 	assert_almost_eq(animator.current_animation_position, phase, 0.0001, "and play on where their clips are")
@@ -381,7 +381,7 @@ func test_group_mode_preserves_unit_seams() -> void:
 	assert_gt(piece.seat.camp_scale, 0.0, "camp scale must retain the ordinary model reference scale")
 	assert_true(layer.has_method("group_geometry"))
 	if layer.has_method("group_geometry"):
-		assert_eq(layer.group_geometry()[code].size(), 12)
+		assert_eq(layer.group_geometry()[code].size(), Map3DBlock.figures(repo, ArmySystem.fit_count(repo, state, code)))
 	assert_eq(layer.screen_rects().keys(), [code])
 	var child: Node3D = piece.battle.groups[0].figure.build.node
 	var source_xz := Vector2(child.global_position.x, child.global_position.z)
@@ -617,7 +617,7 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	layer.ctx = ctx
 	layer.cam = ctx.cam
 	layer.game = ctx.game
-	var want := [0, 12, 12, 12, 12, 12]
+	var want := [0, 1, 1, 2, 9, 10]
 	var ns := [0, 1, 100, 101, 900, 1000]
 	for i: int in ns.size():
 		Personnel.replace(repo, state, code, ns[i])
@@ -628,7 +628,7 @@ func test_nonbattle_fit_count_and_same_day_recovery_rebuild() -> void:
 	var key: Array = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game).duplicate(true)
 	Personnel.move(repo, state, code, "wounded", "fit", 100)
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "same-day fit changes invalidate ordinary formations")
-	assert_eq(int(layer._build.piece_of(layer.ctx, layer.ctx.game, code).build.figures), 12)
+	assert_eq(int(layer._build.piece_of(layer.ctx, layer.ctx.game, code).build.figures), 10)
 
 
 func test_zero_fit_has_no_model_hit_box_and_fleet_keeps_counter_path() -> void:
@@ -680,7 +680,7 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 			assert_gt(battle.ground.cells_version, 0)
 			assert_false(battle.to_dict().has("groups"))
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)
-		assert_eq(sampled.groups.size(), 12, "a full block, whatever size the save names")
+		assert_eq(sampled.groups.size(), 10, "a figure for each hundred men, whatever size the save names")
 		assert_eq(first.call(sampled), Units.at_m(repo, state, foe), "round the unit's point")
 		if not laid_out:
 			assert_eq(SaveLoad.state_hash(state), frozen, "drawing an older battle does not lay it out")

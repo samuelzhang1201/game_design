@@ -71,11 +71,15 @@ func _cut(ctx: Map3DContext, game: Map3DGameView) -> void:
 		drawn[code] = true
 		if not walk.has_position(code):
 			walk.settle(ctx, cam, game, code, piece)
-	# the GHOSTS (Map3DGameView.ghosts): where the crown last knew a foe, its unit's
-	# piece (a host's: its first column's), whole whatever it was reckoned at, see-through, standing still
+	# the GHOSTS (Map3DGameView.ghosts): where the crown last knew a foe, its unit's piece (a host's: its
+	# first column's) with the men it was reckoned at, whole when nobody knew, see-through, standing still
 	for g: Dictionary in game.ghosts():
 		var key := Sighting.GHOST_CODE + String(g["key"])
 		var men := Map3DBlock.full(ctx.repo)
+		if int(g["men"]) > 0:
+			men = mini(men, Map3DBlock.figures(ctx.repo, int(g["men"])))
+		if pieces.has(key) and (pieces[key] as Map3DPiece).build.figures != men:
+			drop(key)
 		if not pieces.has(key) and build(ctx, key, Units.row(ctx.repo, Sight.model_unit(
 				game.state(), String(g["kind"]), String(g["code"])), game.state()), men) != null:
 			Map3DCourierRide.fade((pieces[key] as Map3DPiece).build.node, ghost_alpha)
@@ -120,7 +124,7 @@ func piece_of(ctx: Map3DContext, game: Map3DGameView, code: String) -> Map3DPiec
 		drop(code)
 		was = null
 		if not left.is_empty(): walk.put(code, fought)
-	var figures := Map3DFormation.figures_of(ctx.repo, ArmySystem.fit_count(ctx.repo, game.state(), code))
+	var figures := Map3DBlock.figures(ctx.repo, KnownStrength.men_drawn(ctx.repo, game.state(), code))
 	if figures == 0:
 		if pieces.has(code): drop(code)
 		return null

@@ -24,7 +24,7 @@ func _half_extents(repo: DataRepository, state: GameState) -> Dictionary:
 		if Map3DFormation.figure_of(repo, reg) != arm:
 			continue  # a royal unit rides whatever its arm, whose radius it has
 		var built := Map3DFormation.of_regiment(repo, reg,
-			Map3DFormation.figures_of(repo, ArmySystem.fit_count(repo, state, code)), 1.6)
+			Map3DBlock.figures(repo, ArmySystem.fit_count(repo, state, code)), 1.6)
 		if built == null:
 			continue
 		var k := Map3DUnits.scale_for(repo, repo.bal("map3d_fov_deg"), view_h, ref_m,

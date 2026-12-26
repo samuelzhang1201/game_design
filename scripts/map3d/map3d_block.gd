@@ -28,17 +28,15 @@ static func place_of(repo: DataRepository, tactic: String, slot: int) -> BlockPl
 	return out
 
 
+## The figures of the largest unit there is (`battle_unit_full_men`).
 static func full(repo: DataRepository) -> int:
-	return int(repo.bal("map3d_block_files")) * int(repo.bal("map3d_block_ranks"))
+	return figures(repo, int(repo.bal("battle_unit_full_men")))
 
 
-## How many figures stand for `fit` men of the `brought` the unit came with: a full block at the
-## start of a battle, whatever the headcount, and one fewer for every such share lost.
-static func figures(repo: DataRepository, fit: int, brought: int) -> int:
-	if fit <= 0:
-		return 0
-	var most := full(repo)
-	return clampi(ceili(float(most) * fit / maxi(brought, fit)), 1, most)
+## How many figures stand for `men`, in a battle and outside one: one for each `map3d_figure_men`,
+## the last of them for what is left over. The unit's commander is not among them (Map3DCommanderRider).
+static func figures(repo: DataRepository, men: int) -> int:
+	return ceili(maxi(men, 0) / repo.bal("map3d_figure_men"))
 
 
 ## The rank of `slot`, 0 the front: slots fill a block from the front, so it thins from the back.
