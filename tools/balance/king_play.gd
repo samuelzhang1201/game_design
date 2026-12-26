@@ -7,7 +7,8 @@ extends RefCounted
 ## come, by a policy of chapter0_policies.gd; what a battle asks is answered as the commanders would.
 ##
 ##   quiet     no order; the cheapest answers
-##   steward   each month the council's first suggestion that answers a concern; the war below; the cheapest
+##   steward   each month the council's first suggestion that answers a concern (he has it propose orders for ever);
+##             the war below; the cheapest
 ##   builder   granaries, markets, harbours, mills and workshops on the crown's land, and what they need
 ##             first, as long as the lord's civil goods last; puts on the market what the factor sells on in a month, so that his
 ##             price stays up: his own goods first, to the people while they are under the chaplain's line
@@ -111,6 +112,8 @@ func _init(data: DataRepository) -> void:
 func play(king: String, seed_value: int, months: int) -> Dictionary:
 	__begin()
 	player.start(seed_value)
+	if king in ["steward", "mended"]:   # they live by the council's proposals, the whole reign
+		player.run(&"keep_council_phase", [CouncilPhase.GUIDED])
 	player.run(&"next_tick")   # the opening month, as GameRoot opens it
 	__random = RandomOrders.new(repo, seed_value * 7919)
 	var out := {"king": king, "seed": seed_value, "months": months, "without": without, "only": only, "start": __figures(),

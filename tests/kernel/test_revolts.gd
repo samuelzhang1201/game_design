@@ -366,7 +366,12 @@ func test_a_month_with_a_revolt_in_it() -> void:
 	var engine := TickEngine.new(data)
 	var month := s.tick
 	for i in 32:
-		assert_eq(Play.day(engine, s, true).status, Progress.COMPLETE)
+		var out := Play.day(engine, s, true)
+		while out.status == "blocked" and out.decision["kind"] == "battle_event":   # as the commander would have it
+			var token: String = out.decision["token"]
+			engine.resolve_decision(s, token, BattleEvents.commander_choice(data, s, s.battle_events[token]))
+			out = Play.day(engine, s, true)
+		assert_eq(out.status, Progress.COMPLETE, "%s" % [out.decision])
 		assert_eq(StateRules.broken(data, s), [] as Array[String], "day %d" % i)
 	assert_eq(s.tick, month + 1)
 	assert_true(s.revolt.is_open())

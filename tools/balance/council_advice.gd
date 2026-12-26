@@ -1,7 +1,7 @@
 extends SceneTree
 ## What the council says over whole reigns (docs/design/COUNCIL_SYSTEM.md, "What the
 ## council raises"): each named policy (tools/balance/chapter0_policies.gd) answers every
-## event and gives no other order, and each month's end prints one CSV line: the state,
+## event and gives no other order, the council proposes orders for the whole reign, and each month's end prints one CSV line: the state,
 ## the concerns and the orders proposed. After each reign a line says how many
 ## different sets of orders it saw, the longest run of months one set stood, and the
 ## months contentment stood under 20 with no word of the people.
@@ -38,6 +38,7 @@ func _init() -> void:
 
 func __reign(player: Policies, policy: String, months: int, seed_value: int) -> void:
 	player.start(seed_value)
+	player.run(&"keep_council_phase", [CouncilPhase.GUIDED])
 	var seen := {}
 	var last := ""
 	var run := 0

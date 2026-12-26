@@ -126,13 +126,24 @@ func test_the_card_says_its_terms_and_how_far_it_is() -> void:
 	assert_true("walls" in MapCards.burg_card(repo, s, town).features)
 
 
-## The Marshal proposes it from the month of the muster on, while the treasury stays over the Steward's line.
+## The Marshal speaks of the open towns while a wall can still be finished in time, until one is ordered.
+func test_the_marshal_reminds_the_king_in_time() -> void:
+	var told := func() -> Array:
+		return ConcernScanner.scan(s, repo).filter(func(c: Dictionary) -> bool: return c["metric"] == ConcernScanner.OPEN_TOWNS)
+	for month: int in [13, 17]:
+		s.tick = month
+		assert_eq(told.call(), [], "not in month %d" % month)
+	s.tick = 14
+	assert_eq(told.call().map(func(c: Dictionary) -> String: return c["seat"]), ["marshal"])
+	__order()
+	assert_eq(told.call(), [])
+
+
+## A council that proposes orders answers it with the most exposed town, while the treasury stays over the
+## Steward's line.
 func test_the_marshal_proposes_the_most_exposed_town() -> void:
 	var proposed := func() -> Array:
-		return SuggestionGenerator.new(repo, sys)._standing_menu(s).filter(
-			func(sug: Dictionary) -> bool: return (sug["request"] as ActionRequest).action_code == "TOWN_WALL")
-	assert_eq(proposed.call(), [], "not before")
-	s.tick = int(repo.bal("town_wall_advice_tick"))
+		return SuggestionGenerator.new(repo, sys)._candidates_for({"metric": ConcernScanner.OPEN_TOWNS}, s)
 	s.metrics["treasury"] = ConcernScanner.line_of(s, repo, "treasury") + gold
 	assert_eq((proposed.call()[0]["request"] as ActionRequest).params["town"], TownWalls.most_exposed(repo, s))
 	assert_eq(TownWalls.works_of(repo, s, TownWalls.most_exposed(repo, s)), "town")

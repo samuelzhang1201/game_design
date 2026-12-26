@@ -153,12 +153,14 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 	card.known = Intel.level(repo, state, about)
 	card.actions.append(MapObjects.spy_send_action(repo, state, card.center))
 	if state != null and owner == repo.resolve_realm("player_realm"):
-		var works := RealmOrders.works(repo)
+		var works := RealmOrders.works(repo, state, code)
 		ActionSystem.check_offers(works, repo, state)
 		card.actions.append_array(works)
 	card.say("held_by", MapObjects.house_of(repo, code), house_page(repo, state, MapManors.province_house(repo, state, code)))
 	card.say("seat", repo.burg_label(prov.capital_burg))
 	card.say("weather", Weather.describe(repo, state, code))
+	if state != null and owner == repo.resolve_realm("player_realm"):
+		__say_road(card, repo, state)
 	var urban: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.urban_population" % code)
 	var rural: Variant = WorldFigures.value_of(repo, state, "economy.provinces.%s.rural_population" % code)
 	if not card.is_full():
@@ -212,6 +214,15 @@ static func province_card(repo: DataRepository, state: GameState, code: String) 
 		__say_troubles(card, repo, state)
 	card.production = production_of(repo, codes)
 	return card
+
+## The province's road: what it brings the king a month and since when, or what one would bring.
+static func __say_road(card: FactCard.Land, repo: DataRepository, state: GameState) -> void:
+	var gain := Msg.grouped(ProvinceRoads.gain_of(repo, state, card.code))
+	if ProvinceRoads.stands(state, card.code):
+		card.say("road", Msg.make("card.road.stands", {"gold": gain, "tick": state.province_road[card.code]}))
+	elif gain != "0":
+		card.say("road", Msg.make("card.road.would_bring", {"gold": gain}))
+
 
 ## The hazards in play in the province that the crown knows, and the last
 ## time the province changed hands.
@@ -437,7 +448,8 @@ static func __fill_stats(card: FactCard.Manor, repo: DataRepository, state: Game
 		Msg.make("card.tip.people_town" if MapManors.burg_of(repo, cell) != "" else "card.tip.people", {"people": people})))
 	var tariff := int(line["tariff"])
 	card.stats.append(FactCard.Stat.month("manor_tax", int(line["tax"]), Msg.make("card.tip.tax", {"gold": int(line["tax"]),
-		"tariff": Msg.make("card.tip.tariff", {"gold": tariff}) if tariff > 0 else ""})))
+		"tariff": Msg.make("card.tip.tariff", {"gold": tariff}) if tariff > 0 else "",
+		"road": Msg.make("card.tip.road", {"gold": int(line["road"])}) if int(line["road"]) > 0 else ""})))
 	card.stats.append(FactCard.Stat.month("manor_strategic", int(line["strategic"]), Msg.make("card.tip.strategic", {"gold": int(line["strategic"])})))
 	card.stats.append(FactCard.Stat.month("manor_civil", int(line["civil"]), Msg.make("card.tip.civil", {"gold": int(line["civil"])})))
 	var focus := ManorFocus.focus_of(repo, state, cell)

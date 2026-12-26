@@ -24,6 +24,9 @@ const BGM_VOLUME_DB := -12.0
 
 var _pause_status: Label
 var _pause_said := Msg.ok()
+## The pause menu's row for the council's help. No setting of the player's file: it belongs to the
+## reign and is saved with it (GameState.council_phase_kept).
+var __council_help: Button
 var _bgm: AudioStreamPlayer
 ## The design viewport (project.godot window/size): all UI is authored
 ## against this and scaled to the player's screen by the canvas_items+expand
@@ -180,8 +183,8 @@ func __lay_reign(story: Array[ConversationBeats.Beat] = []) -> void:
 ## this one, under the title as it lies; the title hands its map over and the
 ## screen is laid in the next, so no single frame does both. It opens with the
 ## game background as a nameless narration beat —
-## and only that: the
-## council's matters then wait on the table by the seal until the player
+## and only that: the first event of the main story opens behind it (ShellDay.bring_story), and the
+## council's other matters wait on the table by the seal until the player
 ## clicks that minister (audience_with).
 func begin_new_reign() -> void:
 	var claimed: bool = await __claim_entry()
@@ -210,8 +213,7 @@ func begin_new_reign() -> void:
 ## the title stays), then the title leaves exactly as Take the Throne does —
 ## the sweep to the loaded reign's home, the map laid on the table.
 ## A save of another pack swaps the world under the title, so
-## that one goes straight in. A decision still pending waits on the table with
-## its presenter, as it does in play.
+## that one goes straight in. An event still pending opens or waits as it does in play.
 func continue_saved_reign() -> void:
 	var claimed: bool = await __claim_entry()
 	if not claimed:
@@ -230,8 +232,7 @@ func continue_saved_reign() -> void:
 	__lay_reign()
 
 ## Load Game from the pause menu: the court reconvenes on the loaded state,
-## suggestions returning next tick; a decision still pending waits on the
-## table with its presenter.
+## suggestions returning next tick; an event still pending opens or waits as it does in play.
 func load_saved_reign() -> void:
 	var loaded: Kernel.Result = await session.ask(&"load_campaign", [session.save_path])
 	if loaded != Kernel.Result.OK:
@@ -260,9 +261,10 @@ func _land_on_table() -> void:
 		move_child(_pause_menu, get_child_count() - 1)
 
 
-## The frame: the king's map, then the play clock while time may run.
+## The frame: the king's map, the main story's event, then the play clock while time may run.
 func _process(delta: float) -> void:
 	day.refresh_king_map()
+	day.bring_story()
 	if day.time_may_run():
 		session.clock.step(delta, reports.none_waiting, day.on_day_ended)
 
@@ -310,7 +312,8 @@ func _build_pause_menu() -> void:
 	(col.get_node("LoadGame") as Button).pressed.connect(load_saved_reign)
 	(col.get_node("Restart") as Button).pressed.connect(restart_reign)
 	_pause_status = col.get_node("Status")
-	for b: Button in game_settings.buttons() + [quit_button()]:
+	__council_help = GameSettings.menu_button("", __turn_council_help, "CouncilHelp")
+	for b: Button in [__council_help] + game_settings.buttons() + [quit_button()]:
 		col.add_child(b)
 		col.move_child(b, _pause_status.get_index())
 	place_overlay(_pause_menu)
@@ -401,6 +404,7 @@ func __reword_scenes() -> void:
 			SceneWords.apply(n)
 	if _pause_status != null:
 		__say_in_pause(_pause_said)
+		__word_council_help()
 
 ## DEV MODE: the showing map follows at once, a map made later on its first
 ## sync; the LEDGER's fog lifts on its next snapshot.
@@ -425,7 +429,27 @@ func toggle_pause_menu() -> void:
 	if state == State.MENU or _pause_menu == null:
 		return
 	__say_in_pause(Msg.ok())
+	__word_council_help()
 	_pause_menu.visible = not _pause_menu.visible
+
+
+## The council proposes orders for ever, or only in its first year.
+func __turn_council_help() -> void:
+	var kept := session.kernel.state.council_phase_kept
+	var reminded := not CouncilPhase.of(session.kernel.data, session.kernel.state).proposes
+	await session.ask(&"keep_council_phase", ["" if kept != "" else CouncilPhase.GUIDED])
+	__word_council_help()
+	if current_screen is CourtScreen and session.kernel.current_report != null:   # its column shows what may be proposed now
+		(current_screen as CourtScreen).enter_court(session.kernel.current_report)
+	# the proposals are made at a month's close: past the first year they come back with the next
+	__say_in_pause(Msg.make("ui.menu.council_help_next_month") if reminded else Msg.ok())
+
+
+func __word_council_help() -> void:
+	var state_now := session.kernel.state
+	if state_now != null:
+		__council_help.text = Words.say(null, null, "ui.settings.council_help_first_year" if state_now.council_phase_kept == "" \
+			else "ui.settings.council_help_always")
 
 
 func _on_menu_save() -> void:

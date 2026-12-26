@@ -18,9 +18,11 @@ const FEWEST := 2
 ## is passed over. Each carries its `source`: "concern" when a concern of the month
 ## raised it, "standing" for the menu's. The conversation stage offers only the former
 ## as replies; the court's order bar shows both. `treasury_income` is the month's (TickReport.income),
-## null when it is not known.
+## null when it is not known. None in a phase in which the council only reminds (CouncilPhase).
 func generate(state: GameState, concerns: Array, treasury_income: Variant = null) -> Array:
 	var out: Array = []
+	if not CouncilPhase.of(data, state).proposes:
+		return out
 	for concern: Dictionary in concerns:
 		var heard: Array[String] = []
 		for cand: Dictionary in _candidates_for(concern, state, treasury_income):
@@ -66,8 +68,10 @@ func __may_propose(state: GameState, out: Array, cand: Dictionary) -> bool:
 ## orders the council has for the month is settled at its close; whether one is still
 ## proposed, for how much and in what words is worked out when it is said: an order whose
 ## trouble is over, or that the crown can no longer give, is not here. `concerns` are today's
-## (ConcernScanner.today).
+## (ConcernScanner.today). A king who has just let the council only remind is offered none of them.
 static func today(data: DataRepository, state: GameState, report: TickReport, concerns: Array) -> Dictionary[String, Dictionary]:
+	if not CouncilPhase.of(data, state).proposes:
+		return {}
 	var generator := SuggestionGenerator.new(data, ActionSystem.new(data))
 	var answers: Dictionary[String, Dictionary] = {}
 	var settled := not report.metric_deltas.is_empty()   # else it is told as it was written
@@ -196,6 +200,8 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 				+ _law_sug(state, "marshal", "envoys", 0, "on", "honour_envoys")
 		ConcernScanner.EMPTY_SEATS:
 			return __recruits(state)
+		ConcernScanner.OPEN_TOWNS:
+			return __wall_town(state)
 		"faction":
 			return _faction_sug(state, String(concern["seat"]), String(concern["faction"]))
 	return []
@@ -308,24 +314,32 @@ func __in_steps(gold: int) -> int:
 	return maxi(gold, 0) / step * step
 
 
-## A wall for the open town nearest to the raider realm's, from the month the council knows of its muster
-## (town_wall_advice_tick) and while it leaves the treasury over the line the Steward worries at.
+## A wall for the open town nearest to the raider realm's, while it leaves the treasury over the line the
+## Steward worries at.
 func __wall_town(state: GameState) -> Array:
 	var gold := int(data.bal("town_wall_gold"))
-	var town := TownWalls.most_exposed(data, state) if state.tick >= int(data.bal("town_wall_advice_tick")) \
-		and int(state.metrics["treasury"]) - gold >= ConcernScanner.line_of(state, data, "treasury") else ""
-	if town == "":
+	var town := TownWalls.most_exposed(data, state)
+	if town == "" or int(state.metrics["treasury"]) - gold < ConcernScanner.line_of(state, data, "treasury"):
 		return []
 	return [_sug("marshal", ActionRequest.make("TOWN_WALL", {"town": town}), "wall_town",
 		{"town": town, "gold": Msg.grouped(gold), "days": int(data.bal("town_wall_days"))})]
+
+
+## A road where it brings the king most, among those his own purse can pay. [] when there is none.
+func __road(state: GameState) -> Array:
+	for province in ProvinceRoads.sites(data, state):
+		var price := ProvinceRoads.price_of(data, state, province)
+		if price <= float(state.metrics["lord_gold"]):
+			return [_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": ProvinceRoads.PROJECT, "province": province}),
+				"build_road", {"price": Msg.grouped(price), "gain": Msg.grouped(ProvinceRoads.gain_of(data, state, province)), "province": province})]
+	return []
 
 
 ## What a minister would see done when nothing presses.
 func _standing_menu(state: GameState) -> Array:
 	return [
 		_sug("marshal", ActionRequest.make("LEVY_RAISE"), "raise_levies"),
-		_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "road"}), "build_road"),
-	] + __wall_town(state) + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
+	] + __road(state) + _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
 		+ _law_sug(state, "chancellor", "patronage", 0, "scholars", "keep_scholars") \
 		+ _law_sug(state, "steward", "guild_charter", 0, "granted", "charter_guilds") \
 		+ _law_sug(state, "marshal", "tournaments", 0, "on", "hold_tournaments") \

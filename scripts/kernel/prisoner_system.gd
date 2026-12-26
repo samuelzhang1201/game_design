@@ -365,6 +365,30 @@ static func release(repo: DataRepository, state: GameState, event_id: String, se
 	return Answer.new()
 
 
+## The regiment `code` is about to change over to `realm`: whom it holds of that realm, and whom that realm
+## holds of it, go free. What a third side holds of it stays held.
+static func make_peace(repo: DataRepository, state: GameState, code: String, realm: String, reason: Variant) -> Answer:
+	var out: Array[PrisonerBatch.Selection] = []
+	var ids := state.prisoner_batches.keys()
+	ids.sort()
+	for id: String in ids:
+		var batch := state.prisoner_batches[id]
+		if not batch.is_held():
+			continue
+		var place: MilitaryCohort = state.military_cohorts.get(batch.source_cohort)
+		if (batch.holder_code == code and batch.origin_realm == realm) \
+				or (place != null and place.unit_code == code and Units.realm_of(repo, batch.holder_code, state) == realm):
+			var some := PrisonerBatch.Selection.new()
+			some.batch_id = id
+			some.count = batch.held()
+			some.wounded_count = batch.wounded_subset
+			some.named_ids = batch.named_ids.duplicate()
+			out.append(some)
+	if out.is_empty():
+		return Answer.new()
+	return release(repo, state, "peace:%d:%s" % [state.absolute_day(), code], out, reason)
+
+
 ## Closes the batch of every named captive whose own place on the roster is dead:
 ## nobody holds him any more ("dead", with no holder). A death off the field asks
 ## it in the step that kills him (MilitaryRoster.person_died), and a loaded save

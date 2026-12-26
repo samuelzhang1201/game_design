@@ -8,11 +8,14 @@ extends RefCounted
 ## ETA and the laws received. A hidden foe or an unknown town never reaches it. Whole
 ## metres and days.
 
-## A town the crown knows: a realm town, or one a filed report covers (the same
-## gate as the town card: Intel.level above `basic`, else a `town_people` report).
+## A town the crown knows: a realm town, one of a province that rose against it (it was the king's until
+## then), or one a filed report covers (the same gate as the town card: Intel.level above `basic`, else
+## a `town_people` report).
 static func known_town(repo: DataRepository, state: GameState, burg: String) -> bool:
 	if not repo.burgs.has(burg):
 		return false
+	if state.revolt != null and MapOwnership.owner_of(repo, state, repo.province_of_burg(burg)) == state.revolt.realm:
+		return true
 	var town := MapTargets.on_map(repo, MapTarget.burg(burg))
 	return Intel.level(repo, state, town) != "basic" \
 		or not Intel.estimate(repo, state, town, "town_people").is_empty()
