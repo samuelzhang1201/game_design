@@ -451,7 +451,7 @@ static func __court_home(state: GameState, family: String) -> void:
 
 
 ## The columns nobody in arms can call on any longer are the crown's again, where they stand,
-## without a commander who is still away from the court.
+## without a commander who is still away from the court. Whom they and the crown hold of each other goes free.
 static func __bring_home(repo: DataRepository, state: GameState) -> void:
 	var called: Dictionary[String, int] = {}
 	if state.revolt.is_open():
@@ -459,6 +459,9 @@ static func __bring_home(repo: DataRepository, state: GameState) -> void:
 	for code in HostMind.columns_of(state, state.revolt.host):
 		if called.has(code) or Battle.of(state, code) != null:
 			continue
+		var freed := PrisonerSystem.make_peace(repo, state, code, repo.resolve_realm(__OUR_REALM), Msg.make("army.personnel.war_over"))
+		if not freed.is_ok():
+			push_error("Revolts: %s" % [freed.error])
 		Regiment.go_over(state, code, repo.resolve_realm(__OUR_REALM), "").order = ArmySystem.ORDER_STANDBY
 		var leader := UnitRoster.commander_of(state, code)
 		if leader != "" and Character.LEFT_COURT in (state.characters[leader] as Character).flags:

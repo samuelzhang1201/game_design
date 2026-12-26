@@ -236,6 +236,32 @@ func test_the_crowns_occupation_ends_with_the_war() -> void:
 	assert_eq(MapOwnership.town_holder(repo, s, town), ours)
 
 
+## Whom a regiment that comes home holds of the crown's, and whom the crown holds of it, go free; the war's end does
+## not leave a man the prisoner of his own side.
+func test_prisoners_of_each_other_go_free() -> void:
+	var theirs_one := HostMind.columns_of(s, s.revolt.host)[0]
+	var our_one: String = s.regiments.keys().filter(func(c: String) -> bool:
+		return Units.can_fight(repo, s, c) and not Units.is_naval(repo, c, s) and ArmySystem.fit_count(repo, s, c) > 100)[0]
+	__take(our_one, theirs_one)
+	__take(theirs_one, our_one)
+	assert_eq(StateRules.broken(repo, s, false), [] as Array[String])
+	assert_true(PrisonerSystem.held_counts(s, our_one).commoners > 0 and PrisonerSystem.held_counts(s, theirs_one).commoners > 0)
+	Revolts.end(repo, s, Revolt.WON, "a test")
+	Revolts.step_day(repo, s)
+	assert_true(s.regiments.has(theirs_one))
+	for code: String in [our_one, theirs_one]:
+		assert_eq(PrisonerSystem.held_counts(s, code).commoners, 0, code)
+	assert_eq(StateRules.broken(repo, s, false), [] as Array[String])
+
+
+## `holder` takes five commoners of `code`.
+func __take(code: String, holder: String) -> void:
+	var from: String = UnitRoster.cohort_ids_of(s, code).filter(func(id: String) -> bool:
+		return s.military_cohorts[id].fit > 5 and s.military_cohorts[id].identity != "noble")[0]
+	assert_true(PrisonerSystem.capture(repo, s, PrisonerSystem.Capture.new("a test:" + code, 0, {holder: 1},
+		[MenMove.OfCohort.new(from, "fit", "captured_current", 5)], "a test")).is_ok())
+
+
 func test_the_king_knows_the_towns_that_were_his() -> void:
 	for town: String in __towns(theirs):
 		assert_true(ArmyTasks.known_town(repo, s, town), town)

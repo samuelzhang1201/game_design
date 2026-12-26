@@ -223,6 +223,9 @@ msgstr "任命统领因在编人数上限而拆出的部队"
 msgid "army.personnel.surrender_captured"
 msgstr "敌军统领接受投降；余下将士无论伤健，尽数被俘。"
 
+msgid "army.personnel.war_over"
+msgstr "双方已经罢兵"
+
 msgid "army.personnel.would_not_rebel"
 msgstr "军官不肯随所部叛乱"
 

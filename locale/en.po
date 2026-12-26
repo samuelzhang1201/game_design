@@ -248,6 +248,9 @@ msgstr "Appointed to the unit split off by the living-personnel cap"
 msgid "army.personnel.surrender_captured"
 msgstr "The enemy commander accepts their surrender; every man left, fit or wounded, is taken."
 
+msgid "army.personnel.war_over"
+msgstr "the war between them is over"
+
 msgid "army.personnel.would_not_rebel"
 msgstr "The officer would not follow the regiment into revolt"
 
