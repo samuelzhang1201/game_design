@@ -286,8 +286,8 @@ func _hosts(repo: DataRepository, s: GameState) -> String:
 ## What the crown SEES as the day ends (Sighting): the enemy units in sight by host, and the ghosts the map would
 ## draw by source with their places in km; "" when it knows of nothing.
 func _sight(repo: DataRepository, s: GameState) -> String:
-	var seen := Sighting.seen_foes(repo, s)
-	var ghosts := Sighting.ghosts(repo, s)
+	var seen := Sight.seen_foes(repo, s)
+	var ghosts := Sight.ghosts(repo, s)
 	if seen.is_empty() and ghosts.is_empty():
 		return ""
 	var by_host: Dictionary = {}

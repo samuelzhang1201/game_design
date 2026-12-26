@@ -120,7 +120,7 @@ func test_a_march_puts_up_the_fan_and_a_halt_takes_it_down() -> void:
 	var v := await _view()
 	var scouts := func() -> bool:
 		return v._units._build.pieces.keys().any(func(code: String) -> bool:
-			return not Sighting.scout_shape(session.kernel.data, session.kernel.state, code).is_empty())
+			return not Sight.scout_shape(session.kernel.data, session.kernel.state, code).is_empty())
 	assert_eq(v._units.scout_codes().is_empty(), not scouts.call())
 	var data := session.kernel.data
 	var code: String = v._units._build.pieces.keys().filter(func(c: String) -> bool:

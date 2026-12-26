@@ -439,7 +439,7 @@ func __close_in(ours: Array, foes: Array, at: Vector2i) -> void:
 	var body := __together(ours)
 	var strike := __power(body, "attack") > against
 	__war["striking" if strike else "gathering"] += 1
-	var seen := Sighting.seen_foes(repo, __state())
+	var seen := Sight.seen_foes(repo, __state())
 	var known := foes.filter(func(c: String) -> bool: return c in seen)
 	var muster := Units.at_m(repo, __state(), body[0]) if strike else __muster_place(at)
 	for code: String in ours:

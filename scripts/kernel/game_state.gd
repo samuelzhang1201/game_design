@@ -347,7 +347,7 @@ var town_takes: Array[TownTake] = []
 ## ("seen" | "spy" | "rumour"), men (an estimate, 0 unknown)}. Ints and
 ## strings.
 var sightings: Dictionary[String, Sighting] = {}
-## A foe unit's code -> when it was last touched and last in the scouts' sight (Sighting.scout_day).
+## A foe unit's code -> when it was last touched and last in the scouts' sight (Sight.scout_day).
 ## An old save has none.
 var scout_log: Dictionary[String, ScoutedOn] = {}
 ## The last id handed to a foe or a battle (a higher id is a newer one).

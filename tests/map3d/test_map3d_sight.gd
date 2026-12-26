@@ -3,7 +3,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## The map draws what the crown SEES (GAME_RULES.md, sight): out of DEV MODE
 ## Map3DContext.regiments() is the player's units and the foe units within
-## sight (Sighting.seen_foes), each at its true place; ghosts() is the rest of
+## sight (Sight.seen_foes), each at its true place; ghosts() is the rest of
 ## what the crown knows, as data. DEV MODE draws every realm's units, no ghost.
 
 var repo: DataRepository
@@ -41,7 +41,7 @@ func _two_foes() -> Array:
 	Play.place(repo, s, unit, at, ArmySystem.ORDER_STANDBY)
 	for c: String in codes:
 		Play.place(repo, s, c, at + Vector2i(0, 500000), ArmySystem.ORDER_STANDBY)
-	Play.place(repo, s, codes[0], at + Vector2i(Sighting.sight_m(repo), 0), ArmySystem.ORDER_STANDBY)
+	Play.place(repo, s, codes[0], at + Vector2i(Sight.sight_m(repo), 0), ArmySystem.ORDER_STANDBY)
 	return [String(codes[0]), String(codes[1])]
 
 
@@ -51,7 +51,7 @@ func test_out_of_dev_mode_the_map_draws_the_seen_foe_and_not_the_unseen() -> voi
 	var drawn := _codes(ctx.game.regiments())
 	assert_true(foes[0] in drawn, "the foe within sight is drawn")
 	assert_false(foes[1] in drawn, "the foe out of sight is not")
-	assert_eq(drawn.size(), mine.size() + Sighting.seen_foes(repo, s).size(), "the player's units and the seen")
+	assert_eq(drawn.size(), mine.size() + Sight.seen_foes(repo, s).size(), "the player's units and the seen")
 	assert_true(ctx.game.fogged(foes[0]), "a seen foe is still under the fog")
 	assert_false(ctx.game.fogged(mine[0]))
 
@@ -66,11 +66,11 @@ func test_dev_mode_is_unchanged() -> void:
 
 func test_a_foe_that_moves_out_of_sight_leaves_the_map_and_becomes_a_ghost() -> void:
 	var foes := _two_foes()
-	Sighting.update(repo, s)
+	Sight.update(repo, s)
 	assert_eq(ctx.game.ghosts(), [], "seen now: its piece, no ghost")
 	var e: Regiment = s.foes[foes[0]]
 	var was := e.at()
-	Play.place(repo, s, foes[0], was + Vector2i(3 * Sighting.sight_m(repo), 0), ArmySystem.ORDER_STANDBY)
+	Play.place(repo, s, foes[0], was + Vector2i(3 * Sight.sight_m(repo), 0), ArmySystem.ORDER_STANDBY)
 	assert_false(foes[0] in _codes(ctx.game.regiments()), "the cache follows the move")
 	var gs := ctx.game.ghosts()
 	assert_eq(gs.size(), 1)

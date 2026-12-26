@@ -403,7 +403,7 @@ static func warnings(repo: DataRepository, state: GameState) -> Array[Missive]:
 ## wave in raid_rumour_lead_days. Hosts of this campaign (state.ai_hosts; a save
 ## without hosts hears nothing) that cross within raid_rumour_lead_days of one
 ## another are one wave, opened by the first to cross (ties to the earlier
-## code). The rumour's letter (warnings) and its ghost (Sighting.update) both
+## code). The rumour's letter (warnings) and its ghost (Sight.update) both
 ## ask this.
 static func rumoured_host(repo: DataRepository, state: GameState) -> String:
 	var lead := int(repo.bal("raid_rumour_lead_days"))

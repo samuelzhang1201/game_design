@@ -206,11 +206,11 @@ func _cut() -> Array:
 		var sp := camera.unproject_position(ground) / s
 		if frame.has_point(sp):
 			var code := r.regiment_code
-			var men := Sighting.men_of(repo, src.game.state(), code)
+			var men := Sight.men_of(repo, src.game.state(), code)
 			var text := str(men)
 			if src.game.fogged(code):
 				# an enemy unit the crown sees: its men as the seers' estimate (Sighting)
-				text = "≈" + Intel.num(Sighting.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0))
+				text = "≈" + Intel.num(Sight.about(repo, men, int(repo.bal("player_sight_estimate_quality")), 0))
 			points.append(ArmyCounters.Point.at(r, sp, text))
 	if points.is_empty():
 		return []

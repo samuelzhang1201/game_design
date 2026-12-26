@@ -360,7 +360,7 @@ func test_hidden_mutation_keeps_one_stale_unknown_symbol_and_no_unseen_symbol() 
 	Play.place(repo, st, foes[0], at + Vector2i(100, 0), ArmySystem.ORDER_STANDBY)
 	view.look_at_pack(MapCoords.metres_to_pack(repo, at), 2000)
 	assert_has(view._hud.armies().markers().map(func(m: ArmyMark) -> String: return m.code), foes[0])
-	Sighting.update(repo, st)
+	Sight.update(repo, st)
 	Play.place(repo, st, foes[0], at + Vector2i(0, 5000000), ArmySystem.ORDER_STANDBY)
 	var markers := view._hud.armies().markers()
 	var looks := func(list: Array) -> Array: return list.map(func(m: Map3DSymbolMarker) -> Array:

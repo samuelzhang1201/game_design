@@ -73,7 +73,7 @@ func per_revision(name: StringName, make: Callable) -> Variant:
 func regiments() -> Array[Unit]:
 	return per_revision(&"regiments_dev" if dev else &"regiments", func() -> Array[Unit]: return sight.regiments(repo, state(), dev))
 func fogged(code: String) -> bool: return not dev and ArmySystem.is_foe(state(), code)
-func ghosts() -> Array: return [] if dev else Sighting.ghosts(repo, state())
+func ghosts() -> Array: return [] if dev else Sight.ghosts(repo, state())
 ## The couriers on the road, as they stood at the kernel's last revision.
 func couriers() -> Array[Courier]:
 	if state() == null:

@@ -48,7 +48,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	assert_eq(Words.text(repo, s, ghosts[0]["line"]), "Rumoured at the border, a day ago", "read the next morning")
 	# the hosts gather beyond the crown's sight: nothing seen until they cross
 	while s.absolute_day() <= first:
-		assert_eq(Sighting.seen_foes(repo, s), [], "day %d: no host in sight" % s.absolute_day())
+		assert_eq(Sight.seen_foes(repo, s), [], "day %d: no host in sight" % s.absolute_day())
 		Play.day(engine, s, true)
 	# the main host comes into sight of the realm
 	var main := Play.host(repo, "main")
@@ -56,7 +56,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	while seen_on < 0 and s.absolute_day() <= first + 10:
 		var today := s.absolute_day()
 		Play.day(engine, s, true)
-		var seen := Sighting.seen_foes(repo, s).filter(func(c: String) -> bool:
+		var seen := Sight.seen_foes(repo, s).filter(func(c: String) -> bool:
 			return String(s.foes[c].host) == main)
 		if seen.is_empty():
 			continue
@@ -68,7 +68,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 			assert_eq(s.sightings[c].day, today, "refreshed as the day ended")
 			assert_eq(s.sightings[c].men % 100, 0, "an estimate, rounded")
 		for c: String in s.foes:
-			if not c in Sighting.seen_foes(repo, s):
+			if not c in Sight.seen_foes(repo, s):
 				assert_false(c in drawn, c + " is out of sight: not drawn")
 		assert_false(s.sightings.has(Sighting.HOST_KEY + main), "the main host is seen: its rumour is done")
 	assert_gt(seen_on, first - 1, "the main host is seen after it crosses (day %d)" % seen_on)
@@ -77,7 +77,7 @@ func test_the_no_orders_run_sees_the_invasion() -> void:
 	var codes: Array = s.foes.keys()
 	codes.sort()
 	for c: String in codes:
-		if Sighting.men_of(repo, s, c) > 0 and not c in Sighting.seen_foes(repo, s) and not s.sightings.has(c):
+		if Sight.men_of(repo, s, c) > 0 and not c in Sight.seen_foes(repo, s) and not s.sightings.has(c):
 			hidden = c
 			break
 	assert_ne(hidden, "", "a column the crown has not seen")

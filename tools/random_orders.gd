@@ -72,7 +72,7 @@ func params_of(code: String, state: GameState) -> Dictionary:
 			var near: Battle = of(beside, null)
 			return {"battle_id": near.id if near != null else battle}
 		"ARMY_MARCH":
-			var seen := Sighting.seen_foes(repo, state)
+			var seen := Sight.seen_foes(repo, state)
 			if not seen.is_empty() and chance(0.5): return {"regiment": unit, "foe": of(seen)}
 			var ways: Array = [MapCoords.metres_to_pack(repo, __place(state))] if chance(0.3) else []
 			return {"regiment": unit, "x": pack.x, "y": pack.y, "waypoints": ways}

@@ -192,7 +192,7 @@ static func foes_near(repo: DataRepository, state: GameState, at: Vector2) -> Di
 
 ## The foe columns foes_near counts — within spy_radius_km of a point (PACK
 ## px) by their live place in whole metres, with men under arms — in code
-## order. A spy's ghosts are these (Sighting.on_spy).
+## order. A spy's ghosts are these (Sight.on_spy).
 static func foe_codes_near(repo: DataRepository, state: GameState, at: Vector2) -> Array:
 	var here := MapCoords.pack_to_metres(repo, at)
 	var reach := int(round(repo.bal("spy_radius_km") * 1000.0))
@@ -232,6 +232,6 @@ static func observe(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	var id := MissiveLog.add(repo, state, report(repo, state, at, q, bias))
 	# what he saw of the enemy's columns stays on the map as their ghosts
 	# His own estimate, no new roll
-	Sighting.on_spy(repo, state, at, q, bias)
+	Sight.on_spy(repo, state, at, q, bias)
 	return {"type": "spy_report", "courier": c.id, "missive": id, "regiment": "",
 		"place": Intel.place_label(repo, state, at), "weather": ""}

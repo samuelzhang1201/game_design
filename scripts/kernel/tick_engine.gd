@@ -262,7 +262,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			], in_parts)
 		"SIGHTING_AND_INTEL_REFRESH":
 			BorderWatch.day(data, state)
-			Sighting.scout_day(data, state)
+			Sight.scout_day(data, state)
 		"FIXED_TACTICAL_SUBSTEPS":
 			return _resolve_battles(state, in_parts)
 		"SIEGES":
@@ -281,7 +281,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 			if state.day_resolution.protocol_version == 3:
 				KingSystem.step_day(data, state)
 			CampSystem.finish_day(data, state, state.absolute_day())
-			Sighting.update(data, state)
+			Sight.update(data, state)
 		"SUPPLY_AND_CONDUCT":
 			return __run_pieces([
 				func() -> void:
@@ -553,7 +553,7 @@ func _before_battles(state: GameState) -> Array:
 	# foe at hand of a column of ours is told BEFORE the battle letter that its
 	# contact may start.
 	BorderWatch.day(data, state)
-	Sighting.scout_day(data, state)
+	Sight.scout_day(data, state)
 	return done
 
 
@@ -580,7 +580,7 @@ func _after_battles(state: GameState) -> void:
 	# when every column has marched and fought: the rumour's host ghost on its
 	# day, each foe the crown sees refreshed where it stands, the stale and
 	# the destroyed forgotten.
-	Sighting.update(data, state)
+	Sight.update(data, state)
 	# The supply lines' day: the towns
 	# refill their garrisons, the wagons roll, before the host eats.
 	# a supply warrant a courier delivered today sets its wagons out: said first
