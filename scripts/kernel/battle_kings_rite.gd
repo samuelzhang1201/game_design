@@ -6,14 +6,20 @@ extends RefCounted
 
 const STEP := "rite"
 
-## The king's answers: "raise:<person>" to banneret, to pray with the men, to strike at once, or none.
+## The king's answers: "raise:<person>" to banneret, to pray with the men, to unfurl the
+## royal banner, to strike at once, or none.
 const RAISE := "raise:"
 const PRAY := "pray"
+const BANNER := "banner"
 const STRIKE := "strike"
 const PASS := "pass"
 
 ## What the strength a strike took from the enemy is marked by (Battle.Modifier.token).
 const __STRUCK := ":struck"
+## The last day of the heart the banner gives: past any battle's end (Battle.Side.inspire_until).
+const __TO_THE_END := HostMind.FOR_GOOD
+## The line of a battle lost under the banner, a rite's line by its `rite`.
+const __BANNER_LOST := "banner_lost"
 
 
 ## Whether the king has a rite to do: he is there. The enemy has none, nor has a king's commander.
@@ -30,7 +36,7 @@ static func decision(repo: DataRepository, state: GameState, battle: Battle) -> 
 	out.step = STEP
 	for man: String in may_be_raised(repo, state, battle):
 		out.choices.append(RAISE + man)
-	out.choices.append(PRAY)
+	out.choices.append_array([PRAY, BANNER])
 	if Msg.is_ok(strike_refusal(repo, state, battle)):
 		out.choices.append(STRIKE)
 	out.choices.append(PASS)
@@ -87,14 +93,57 @@ static func perform(repo: DataRepository, state: GameState, battle: Battle, aske
 		__raise(repo, state, battle, man, effects)
 	elif choice == PRAY:
 		__pray(repo, state, battle, asked.token, effects)
+	elif choice == BANNER:
+		__unfurl(repo, state, battle, effects)
 	elif choice == STRIKE:
 		__strike(repo, state, battle, asked.token, effects)
-	var line := {"kind": STEP, "battle_id": battle.id, "token": asked.token,
-		"crown_side": BattleParley.crown_side(state, battle), "rite": "raise" if man != "" else choice, "man": man,
-		"effects": effects, "att": battle.att.codes(), "def": battle.def.codes(), "town": battle.town,
-		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
+	var done := BattleRite.KingsRite.new()
+	done.kind = "raise" if man != "" else choice
+	done.man = man
+	done.effects = effects.duplicate(true)
+	battle.talk.rites.king = done
+	var line := __line(state, battle, asked.token, done.kind, man, effects)
 	BattleReport.note(battle, [line])
 	return line
+
+
+static func __line(state: GameState, battle: Battle, token: String, rite: String, man: String, effects: Array) -> Dictionary:
+	return {"kind": STEP, "battle_id": battle.id, "token": token,
+		"crown_side": BattleParley.crown_side(state, battle), "rite": rite, "man": man,
+		"effects": effects, "att": battle.att.codes(), "def": battle.def.codes(), "town": battle.town,
+		"place_x_m": battle.at().x, "place_y_m": battle.at().y}
+
+
+## Whether the royal banner flies over the crown's men in `battle`.
+static func banner_flies(battle: Battle) -> bool:
+	return battle.talk.rites != null and battle.talk.rites.king != null and battle.talk.rites.king.kind == BANNER
+
+
+## The end of `battle`, won by `winner` ("" for nobody): what the king pays for a field lost under his
+## banner, as the day's line of it; [] when it did not fly or the field was not lost. The winner's units
+## tell whose the field is: a beaten side may have none left.
+static func settle_banner(repo: DataRepository, state: GameState, battle: Battle, winner: String) -> Array:
+	if not banner_flies(battle) or winner == "" \
+			or battle.side(winner).counted().any(func(code: String) -> bool: return state.regiments.has(code)):
+		return []
+	var effects: Array = []
+	var token := "banner:%d" % battle.id
+	BattleParley.charge_court(repo, state, token, Msg.make("battle.reason.rite_banner_lost"),
+		{"legitimacy": -int(repo.bal("rite_banner_lost_legitimacy")), "every": -int(repo.bal("rite_banner_lost_opinion"))}, effects)
+	var line := __line(state, battle, token, __BANNER_LOST, "", effects)
+	line["crown_side"] = BattleParley.other_side(winner)
+	return [line]
+
+
+## `gone` is folded into `survivor`: what the king did there stands for both, and a banner that flew
+## over either flies over the whole line.
+static func fold(state: GameState, survivor: Battle, gone: Battle) -> void:
+	if gone.talk.rites == null or gone.talk.rites.king == null:
+		return
+	if survivor.talk.rites.king == null or banner_flies(gone):
+		survivor.talk.rites.king = gone.talk.rites.king.clone() as BattleRite.KingsRite
+	if banner_flies(survivor):
+		survivor.side(BattleParley.crown_side(state, survivor)).inspire_until = __TO_THE_END
 
 
 ## The king cuts the tails from the man's pennon: his regard and his house's, his prestige, his unit's
@@ -127,6 +176,14 @@ static func __pray(repo: DataRepository, state: GameState, battle: Battle, token
 	if church.moved():
 		effects.append({"kind": "church", "who": repo.resolve_realm("player_realm"), "delta": roundi(church.delta), "reason": prayed})
 	__first_round(repo, state, battle, token, int(repo.bal("rite_pray_foe_permille")), Msg.make("battle.reason.rite_first_blow"))
+
+
+## The royal banner goes up beside the king: every man takes heart, and loses it more slowly to the end
+## of the battle. The price is due if the field is lost (settle_banner).
+static func __unfurl(repo: DataRepository, state: GameState, battle: Battle, effects: Array) -> void:
+	var side := battle.side(BattleParley.crown_side(state, battle))
+	BattleParley.move_morale(state, side.codes(), int(repo.bal("rite_banner_morale")), Msg.make("battle.reason.rite_banner"), effects)
+	side.inspire_until = __TO_THE_END
 
 
 ## The king gives the word before the heralds are back: the enemy is unready, his hosts never talk

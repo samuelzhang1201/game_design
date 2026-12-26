@@ -549,7 +549,7 @@ func test_every_rite_is_in_sight_with_its_price() -> void:
 		await wait_process_frames(3)
 		var window := (parley.get_node("Window") as Control).get_global_rect()
 		var scroll := parley.find_child("Scroll", true, false) as ScrollContainer
-		for name: String in ["raise", "pray", "strike"]:
+		for name: String in ["raise", "pray", "banner", "strike"]:
 			var button: Button = parley.find_child(name, true, false)
 			assert_true(button != null and scroll.get_global_rect().encloses(button.get_global_rect()), "%s: %s" % [locale, name])
 		assert_true(window.encloses((parley.find_child("pass", true, false) as Control).get_global_rect()), locale + ": nothing at all")

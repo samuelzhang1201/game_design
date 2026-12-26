@@ -21,6 +21,8 @@ static func asked(repo: DataRepository, state: GameState, battle: Battle, pendin
 			__tell_raise(repo, state, battle, choice.trim_prefix(BattleKingsRite.RAISE), option)
 		elif choice == BattleKingsRite.PRAY:
 			__tell_prayer(repo, state, option)
+		elif choice == BattleKingsRite.BANNER:
+			__tell_banner(repo, option)
 		elif choice == BattleKingsRite.STRIKE:
 			__tell_strike(repo, option)
 		out.options.append(option)
@@ -65,6 +67,13 @@ static func __tell_raise(repo: DataRepository, state: GameState, battle: Battle,
 static func __tell_prayer(repo: DataRepository, state: GameState, option: DecisionView.RiteAnswer) -> void:
 	option.gains = [Msg.make("battle.rite.gain.pray", {"morale": BattleKingsRite.prayer_morale(repo, state), "church": int(repo.bal("rite_pray_church"))})]
 	option.price = [Msg.make("battle.rite.price.pray", {"percent": __percent(int(repo.bal("rite_pray_foe_permille")) - 1000)})]
+
+
+static func __tell_banner(repo: DataRepository, option: DecisionView.RiteAnswer) -> void:
+	option.gains = [Msg.make("battle.rite.gain.banner", {"morale": int(repo.bal("rite_banner_morale")),
+		"percent": __percent(1000 - BattleOrders.rule_of(repo, "inspire").inspire_morale_decay_permille)})]
+	option.price = [Msg.make("battle.rite.price.banner", {"legitimacy": int(repo.bal("rite_banner_lost_legitimacy")),
+		"amount": int(repo.bal("rite_banner_lost_opinion"))})]
 
 
 static func __tell_strike(repo: DataRepository, option: DecisionView.RiteAnswer) -> void:
