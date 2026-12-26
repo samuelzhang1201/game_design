@@ -1964,7 +1964,7 @@ func _seed_war_spread() -> void:
 			codes.append(r.regiment_code)
 	var lead := _war_focus if _war_focus != "" else String(codes[0])
 	var at := ArmyRoute.position_of(session.kernel.data, session.kernel.state, Units.row(session.kernel.data, lead, session.kernel.state))
-	var k := WarSheets.px_per_unit(session.kernel.data)
+	var k := MapCoords.px_per_unit(session.kernel.data)
 	var placed := 0
 	for c: String in codes:
 		if placed >= _war_spread:
@@ -2021,7 +2021,7 @@ func _seed_war_hint() -> void:
 		if not bool(q["naval"]) and (_war_focus == "" or String(q["code"]) == _war_focus):
 			at = q["at"]
 			break
-	var k := WarSheets.px_per_unit(session.kernel.data)
+	var k := MapCoords.px_per_unit(session.kernel.data)
 	var spot := at + Vector2(24.0, -5.0) * k if _war_focus_px.x < 0.0 else _war_focus_px
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st, Missive.new("spy", "credible", st.absolute_day(),
 		MapTarget.point(spot), "Spy report — " + Intel.place_label(session.kernel.data, st, spot),

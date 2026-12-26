@@ -13,7 +13,7 @@ func before_each() -> void:
 
 func test_every_sheet_is_a_graticule_cell_grown_by_the_collar() -> void:
 	var deg := repo.bal("war_sheet_deg")
-	var collar := repo.bal("war_sheet_collar_km") * WarSheets.px_per_unit(repo)
+	var collar := repo.bal("war_sheet_collar_km") * MapCoords.px_per_unit(repo)
 	var all := WarSheets.series(repo)
 	assert_gt(all.size(), 0)
 	for s: Dictionary in all:
@@ -30,12 +30,12 @@ func test_ids_are_column_letters_and_row_numbers_from_the_north_west() -> void:
 
 
 func test_columns_past_z_are_lettered_like_a_ledger() -> void:
-	assert_eq(WarSheets.column_letters(0), "A")
-	assert_eq(WarSheets.column_letters(25), "Z")
-	assert_eq(WarSheets.column_letters(26), "AA")
-	assert_eq(WarSheets.column_letters(35), "AJ")
-	assert_eq(WarSheets.column_letters(51), "AZ")
-	assert_eq(WarSheets.column_letters(52), "BA")
+	assert_eq(MapCoords.column_letters(0), "A")
+	assert_eq(MapCoords.column_letters(25), "Z")
+	assert_eq(MapCoords.column_letters(26), "AA")
+	assert_eq(MapCoords.column_letters(35), "AJ")
+	assert_eq(MapCoords.column_letters(51), "AZ")
+	assert_eq(MapCoords.column_letters(52), "BA")
 	assert_eq(WarSheets.id_of(26, 0), "AA1")
 	assert_eq(WarSheets.id_of(35, 17), "AJ18")
 

@@ -190,7 +190,7 @@ func test_the_chart_letters_every_nth_column_and_numbers_every_nth_row() -> void
 	assert_eq(rows.size(), ceili(float(g.y) / every))
 	assert_eq((cols[0] as Label3D).text, "A")
 	if cols.size() > 1:
-		assert_eq((cols[1] as Label3D).text, WarSheets.column_letters(every))
+		assert_eq((cols[1] as Label3D).text, MapCoords.column_letters(every))
 
 
 func test_a_click_on_a_land_cell_of_the_chart_asks_for_its_sheet() -> void:

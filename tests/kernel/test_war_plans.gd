@@ -43,7 +43,7 @@ func test_the_sides_are_the_foreign_kingdoms_then_unknown() -> void:
 
 func test_a_piece_is_placed_in_whole_metres() -> void:
 	var at := _land() + Vector2(3, 2)
-	var id := WarPlans.edit_of(state).place(repo, "cavalry", 2000, _foreign(), at, 90)
+	var id := WarPlans.edit_of(state).place(repo, "cavalry", 2000, _foreign(), at, WarGround.on_land(repo, at), 90)
 	assert_eq(id, "p1")
 	var p := state.war_plans.pieces[id]
 	assert_eq([p.arm, p.heads, p.side, p.facing_deg], ["cavalry", 2000, _foreign(), 90])
@@ -58,32 +58,32 @@ func test_heads_are_clamped_and_stepped() -> void:
 
 
 func test_refusals() -> void:
-	assert_eq(state.war_plans.refusal(repo, "infantry", _foreign(), _sea()), Msg.make("war.plan.refused.on_land"))
-	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "fleet", _foreign(), _land())), "no supposed fleet")
-	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "infantry", "nowhere", _land())), "an unknown side")
-	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "infantry", repo.resolve_realm("player_realm"), _land())),
+	assert_eq(state.war_plans.refusal(repo, "infantry", _foreign(), WarGround.on_land(repo, _sea())), Msg.make("war.plan.refused.on_land"))
+	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "fleet", _foreign(), WarGround.on_land(repo, _land()))), "no supposed fleet")
+	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "infantry", "nowhere", WarGround.on_land(repo, _land()))), "an unknown side")
+	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "infantry", repo.resolve_realm("player_realm"), WarGround.on_land(repo, _land()))),
 		"never the crown's own realm")
-	assert_true(Msg.is_blank(state.war_plans.refusal(repo, "infantry", WarPlans.UNKNOWN, _land())))
-	assert_eq(WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _sea()), "", "a refusal places nothing")
+	assert_true(Msg.is_blank(state.war_plans.refusal(repo, "infantry", WarPlans.UNKNOWN, WarGround.on_land(repo, _land()))))
+	assert_eq(WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _sea(), WarGround.on_land(repo, _sea())), "", "a refusal places nothing")
 	assert_true(state.war_plans.pieces.is_empty())
 
 
 func test_the_cap_holds() -> void:
 	repo.balance["war_plan_pieces_max"] = 2
-	WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land())
-	WarPlans.edit_of(state).place(repo, "archers", 1000, _foreign(), _land())
-	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "infantry", _foreign(), _land())))
-	assert_eq(WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land()), "")
+	WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land(), WarGround.on_land(repo, _land()))
+	WarPlans.edit_of(state).place(repo, "archers", 1000, _foreign(), _land(), WarGround.on_land(repo, _land()))
+	assert_false(Msg.is_blank(state.war_plans.refusal(repo, "infantry", _foreign(), WarGround.on_land(repo, _land()))))
+	assert_eq(WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land(), WarGround.on_land(repo, _land())), "")
 
 
 func test_move_edit_and_remove_each_raise_the_revision() -> void:
-	var id := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land())
+	var id := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land(), WarGround.on_land(repo, _land()))
 	var rev := state.war_plans.rev
-	assert_true(WarPlans.edit_of(state).move_piece(repo, id, _land() + Vector2(5, 0), 180))
+	assert_true(WarPlans.edit_of(state).move_piece(repo, id, _land() + Vector2(5, 0), WarGround.on_land(repo, _land() + Vector2(5, 0)), 180))
 	assert_gt(state.war_plans.rev, rev)
 	assert_almost_eq(state.war_plans.pieces[id].at_px(repo).distance_to(_land() + Vector2(5, 0)), 0.0, 0.01)
 	assert_eq(state.war_plans.pieces[id].facing_deg, 180)
-	assert_false(WarPlans.edit_of(state).move_piece(repo, id, _sea(), 0), "never onto the sea")
+	assert_false(WarPlans.edit_of(state).move_piece(repo, id, _sea(), WarGround.on_land(repo, _sea()), 0), "never onto the sea")
 	rev = state.war_plans.rev
 	assert_true(WarPlans.edit_of(state).edit_piece(repo, id, "archers", 3050, WarPlans.UNKNOWN))
 	assert_gt(state.war_plans.rev, rev)
@@ -95,19 +95,19 @@ func test_move_edit_and_remove_each_raise_the_revision() -> void:
 
 func test_the_default_side() -> void:
 	var at := _land()
-	assert_eq(WarPlans.default_side(repo, state, at, ""), WarPlans.UNKNOWN, "our own ground: no holder to take")
-	assert_eq(WarPlans.default_side(repo, state, at, _foreign()), _foreign(), "else the last side chosen")
+	assert_eq(WarGround.side_at(repo, state, at, ""), WarPlans.UNKNOWN, "our own ground: no holder to take")
+	assert_eq(WarGround.side_at(repo, state, at, _foreign()), _foreign(), "else the last side chosen")
 
 
 func test_clear_takes_only_what_lies_in_the_rect() -> void:
-	var a := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land())
+	var a := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land(), WarGround.on_land(repo, _land()))
 	var far := Vector2(-1, -1)
 	for id: int in repo.cells:
 		var c: Dictionary = repo.cells[id]
 		if not MapTerrain.is_water(c) and MapTerrain.cell_center(repo, c).distance_to(_land()) > 200.0:
 			far = MapTerrain.cell_center(repo, c)
 			break
-	var b := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), far)
+	var b := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), far, WarGround.on_land(repo, far))
 	var rect := Rect2(_land() - Vector2(50, 50), Vector2(100, 100))
 	assert_eq(state.war_plans.pieces_in(repo, rect).keys(), [a])
 	assert_eq(WarPlans.edit_of(state).clear(repo, "pieces", rect), 1)
@@ -192,7 +192,7 @@ func test_strokes_in_reads_bounds_so_a_crossing_stroke_shows_on_both_rects() -> 
 # --- the save ---------------------------------------------------------------
 
 func test_plans_survive_the_json_save_whole() -> void:
-	WarPlans.edit_of(state).place(repo, "infantry", 1500, _foreign(), _land(), 45)
+	WarPlans.edit_of(state).place(repo, "infantry", 1500, _foreign(), _land(), WarGround.on_land(repo, _land()), 45)
 	WarPlans.edit_of(state).draw(repo, "phase", "ink", _path(), 0.0, "i5")   # a name shaped like the save's int code
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(var_to_str(back.war_plans.to_dict()), var_to_str(state.war_plans.to_dict()))
@@ -206,12 +206,12 @@ func test_an_old_save_loads_with_no_plans() -> void:
 	var back := GameState.from_dict(d)
 	assert_eq(back.war_plans.pieces.size(), 0)
 	assert_eq(back.war_plans.strokes.size(), 0)
-	assert_eq(WarPlans.edit_of(back).place(repo, "infantry", 1000, _foreign(), _land()), "p1")
+	assert_eq(WarPlans.edit_of(back).place(repo, "infantry", 1000, _foreign(), _land(), WarGround.on_land(repo, _land())), "p1")
 
 
 func test_restore_puts_a_snapshot_back() -> void:
 	var before := state.war_plans.clone()
-	WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land())
+	WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), _land(), WarGround.on_land(repo, _land()))
 	WarPlans.edit_of(state).restore(before)
 	assert_eq(state.war_plans.pieces.size(), 0)
 	assert_gt(state.war_plans.rev, before.rev, "a restore is a change the caches must see")
@@ -220,7 +220,7 @@ func test_restore_puts_a_snapshot_back() -> void:
 func test_no_engine_rule_reads_the_plans() -> void:
 	var a := SuiteData.campaign(repo, 42)
 	var b := SuiteData.campaign(repo, 42)
-	WarPlans.edit_of(b).place(repo, "cavalry", 5000, _foreign(), _land())
+	WarPlans.edit_of(b).place(repo, "cavalry", 5000, _foreign(), _land(), WarGround.on_land(repo, _land()))
 	WarPlans.edit_of(b).draw(repo, "arrow", "red", _path(), 0.0, "")
 	var engine_a := TickEngine.new(repo)
 	var engine_b := TickEngine.new(repo)
@@ -237,9 +237,9 @@ func test_no_engine_rule_reads_the_plans() -> void:
 ## The rake's tip reads a supposed piece within war_plan_contact_km.
 func test_the_piece_nearest_a_point_within_reach() -> void:
 	var at := _land()
-	var id := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), at)
+	var id := WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), at, WarGround.on_land(repo, at))
 	var km := repo.bal("war_plan_contact_km")
-	var px := km * WarSheets.px_per_unit(repo)
+	var px := km * MapCoords.px_per_unit(repo)
 	assert_same(state.war_plans.piece_near(repo, at + Vector2(px * 0.5, 0), km), state.war_plans.pieces[id])
 	assert_null(state.war_plans.piece_near(repo, at + Vector2(px * 1.5, 0), km), "beyond reach")
 
@@ -262,7 +262,7 @@ func test_the_opposing_points_are_the_other_sides() -> void:
 	var o := _land()
 	var blue := WarPlans.edit_of(state).draw(repo, "arrow", "blue", PackedVector2Array([o, o + Vector2(20, 0)]), 0.0, "")
 	var red := WarPlans.edit_of(state).draw(repo, "front", "red", PackedVector2Array([o + Vector2(0, 40), o + Vector2(20, 40)]), 0.0, "")
-	assert_ne(WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), o + Vector2(3, 2), 0), "", "premise: on land")
+	assert_ne(WarPlans.edit_of(state).place(repo, "infantry", 1000, _foreign(), o + Vector2(3, 2), WarGround.on_land(repo, o + Vector2(3, 2)), 0), "", "premise: on land")
 	var ours: Array = [o + Vector2(-50, 0)]
 	var for_red := state.war_plans.opposing_points(repo, "red", ours, red)
 	assert_eq(for_red.size(), 3, "the blue stroke's two points and our piece")
@@ -282,7 +282,7 @@ func test_a_front_drawn_with_a_facing_keeps_it() -> void:
 
 func test_a_red_arrow_drawn_for_a_supposed_piece_goes_with_it() -> void:
 	var o := _land()
-	var p := WarPlans.edit_of(state).place(repo, "cavalry", 2000, _foreign(), o, 0)
+	var p := WarPlans.edit_of(state).place(repo, "cavalry", 2000, _foreign(), o, WarGround.on_land(repo, o), 0)
 	var arrow := WarPlans.edit_of(state).draw(repo, "arrow", "red", _path(), 0.0, "", false, -1, p)
 	var free := WarPlans.edit_of(state).draw(repo, "front", "red", _path(), 0.0, "")
 	assert_eq(state.war_plans.strokes[arrow].of, p)

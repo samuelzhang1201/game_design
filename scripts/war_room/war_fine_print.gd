@@ -126,7 +126,7 @@ static func strokes(repo: DataRepository, state: GameState, sheet: Dictionary, t
 		var nx := int(repo.bal("war_fine_contour_grid"))
 		var nz := WarRoomTable.rows_for(r, nx)
 		var heights := bake.heights(r, nx, nz)
-		var spacing := repo.bal("war_fine_contour_label_km") * WarSheets.px_per_unit(repo) * k
+		var spacing := repo.bal("war_fine_contour_label_km") * MapCoords.px_per_unit(repo) * k
 		# a figure keeps off the roads, trails and rivers it would sit on
 		# (a trail's dashes would run through a "1000"): half a
 		# four-figure height's length along its contour, and a little air

@@ -158,7 +158,7 @@ func test_a_shift_never_loses_or_doubles_a_marker() -> void:
 ## war_table_max_depth_m; one cell is never narrowed.
 func test_union_table_fits_the_oak() -> void:
 	var deg := repo.bal("war_sheet_deg")
-	var collar := repo.bal("war_sheet_collar_km") * WarSheets.px_per_unit(repo)
+	var collar := repo.bal("war_sheet_collar_km") * MapCoords.px_per_unit(repo)
 	var one := MapCoords.cell_rect(repo, Vector2i(3, 2), deg).grow(collar)
 	var one_sheet := {"rect": one, "cols": 1, "rows": 1}
 	assert_almost_eq(WarRoomTable.width_for(repo, one_sheet), repo.bal("war_table_w_m"), 0.0001, "one cell: as wide as ever")
