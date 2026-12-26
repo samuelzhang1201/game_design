@@ -157,7 +157,7 @@ func test_he_stands_alone_ahead_of_the_first_rank_and_takes_no_place() -> void:
 		rider.stand()
 		assert_true(rider.visible)
 		# no formation place, no number: the piece's figures are its fit groups, he is none of them
-		var men := Map3DFormation.figures_of(repo, ArmySystem.fit_count(repo, state, code))
+		var men := Map3DBlock.figures(repo, ArmySystem.fit_count(repo, state, code))
 		assert_eq((piece.build.figs as Array).size(), men)
 		assert_eq(int(piece.build.figures), men)
 		assert_false((piece.build.figs as Array).has(rider))
@@ -755,6 +755,9 @@ func _walk_in(drawn_up: bool, right_m := 0.0, bal := {}) -> Dictionary:
 		if Vector2(state.regiments[code].x_m, state.regiments[code].y_m).distance_to(
 				Vector2(state.foes[foe].x_m, state.foes[foe].y_m)) < 2000:
 			own = code
+	for code: String in [own, foe]:  # full units: a small block is in its place before a rider is round it
+		var cohort := StateRecord.edit(state.military_cohorts, UnitRoster.cohort_ids_of(state, code)[0]) as MilitaryCohort
+		cohort.fit += 1000 - ArmySystem.fit_count(repo, state, code)
 	var ctx := _ctx(repo, state)
 	var at := ctx.to_world(Units.position_of(repo, state, Units.row(repo, own, state)))
 	ctx.cam.camera.position = Vector3(at.x, 500.0, at.y + 500.0)
@@ -933,7 +936,7 @@ func test_from_his_blocks_far_side_he_gallops_round_and_stands_as_his_men_do() -
 	# walk-in, Map3DBattleWalk.walk_share), the crown's horse gallop in
 	# as many figures as in the battle and as large, so that how far each starts is the fixture's alone
 	const SAME := {"map3d_piece_size": 1.0}
-	var f := _walk_in(false, 420.0, SAME)
+	var f := _walk_in(false, 400.0, SAME)
 	var repo: DataRepository = f["repo"]
 	var layer: Map3DLayerUnits = f["layer"]
 	var foot := String(f["foe"])

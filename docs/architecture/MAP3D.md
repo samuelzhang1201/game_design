@@ -58,6 +58,7 @@ The same rule holds inside a part that has grown several jobs.
 - **The units layer** (`Map3DLayerUnits`) coordinates; it owns the screen boxes. Its parts:
   - `Map3DUnitBuild` owns the pieces, the drawn set and the men leaving a battlefield. It says `piece_ready` and `dropped`.
   - `Map3DUnitWalk` owns where each piece is drawn, its track, its yaws and its day's march. Its `Map3DUnitStands` finds the open ground a unit that marches nowhere is drawn on, by its place in the kernel.
+  - `Map3DMarchMen` walks the men of a marching unit. `Map3DUnitWalk` moves the piece along its road and wheels it no faster than its men can follow; each man, and the commander, walks to his place in it only the way he faces, his clip as fast as the ground he covers. So the figures of a marching piece stand at places in the world: whoever seats the piece anew has them laid again (`Map3DUnitRig.seat` does).
   - `Map3DUnitAction` picks and plays the clips, and owns the halts held to the next footfall.
   - `Map3DPoses` poses the figures: it advances the players of the pieces and of their commanders, last in the units' frame, as often as their height on the screen asks (`balance.csv` `map3d_pose_*`): near ones in every frame, smaller ones a number of times a second, those off the view not at all. A clip keeps its pace whatever the rate. A figure that leaves its piece (the fallen, the men leaving a field) is handed back to the engine (`Map3DAnimator.by_hand`), which also poses the champions, the envoys, the king and the couriers.
   - `Map3DUnitFires` hangs the torches in the fists (the bone `army_art.csv` `torch` names) and lays the campfires, by night only. The Fires layer casts their light, out of the tier's `fire_lights`, and `Map3DFireShadows` picks the few that throw shadows.
@@ -76,13 +77,13 @@ The same rule holds inside a part that has grown several jobs.
 
 ### A unit piece
 
-A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, `Map3DFormation.crowd`, of as many figures as its block has when a battle begins, each `map3d_piece_size` times a battle figure's height), each figure of a battle block and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
+A unit piece is a `Map3DPiece` (`scripts/map3d/map3d_piece.gd`). Its build, a `Map3DPieceBuild`, is made once and not written after: by `Map3DFormation` for a piece outside a battle (a loose crowd, `Map3DFormation.crowd`, of one figure for each `map3d_figure_men`, as in a battle, each `map3d_piece_size` times a battle figure's height), each figure of a battle block and each champion of a duel, by `Map3DBattleGroups` for a battle block. Everything that changes after the build sits in a typed part, and each part has one writer. Another file reads a part's fields, and asks its owner when it needs a change.
 
 | Part | Holds | Written by | Others ask |
 |---|---|---|---|
 | `seat` | the stand it was seated at, the camera's scale, its ground and lift | `Map3DUnitWalk` (key, scale), `Map3DUnitRig` (ground, lift) | `Map3DUnitWalk.size_seat`, `Map3DUnitRig.planted` |
 | `clip` | the action its figures play, the row's blend, a halt held to its next footfall | `Map3DUnitAction`, with its `Map3DUnitSettle` (the halt) | `Map3DUnitAction.set_action` |
-| `lag` | each figure's lag, the pace last set, whether its players run | `Map3DUnitRig` | `Map3DUnitRig.drop_pace`, `Map3DUnitRig.run` |
+| `lag` | the pace last set, whether its players run; its men on their feet on the march | `Map3DUnitRig` (pace, players), `Map3DMarchMen` (men) | `Map3DUnitRig.drop_pace`, `Map3DUnitRig.run` |
 | `turn` | a stepped turn under way | `Map3DUnitTurn` | |
 | `rally` | its men walking back to their places | `Map3DRally` | |
 | `battle` | a battle block's figures, its shape (`Map3DBlock.Shape`), its clock, its drawn bounds | `Map3DBattleGroups`, with `Map3DFall` | `Map3DBattleGroups.stand_on` |

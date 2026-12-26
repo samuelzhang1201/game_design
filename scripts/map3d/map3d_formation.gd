@@ -1,19 +1,13 @@
 class_name Map3DFormation
 extends RefCounted
 ## A unit's piece outside a battle: a loose CROWD of as many figures as its block has in one
-## (`figures_of`), each on a spot of its own (`crowd`). The maths is pure and the one
+## (Map3DBlock.figures), each on a spot of its own (`crowd`). The maths is pure and the one
 ## scene-tree function, build(), only instances and places figures. Never reaches for
 ## the session.
 
 const TRIES := 32  ## ways out of the middle a figure of a crowd tries
 const LOOSE := 0.05  ## the most a figure stands off past its own room, a share of it
 const LEVEL := 0.2  ## nearer than this share of its room to abreast of another, or behind him, is level
-
-
-## How many figures show `men` people outside a battle: the full block they enter one with
-## (Map3DBlock.figures), whatever the headcount, so a battle's start adds and takes nobody.
-static func figures_of(repo: DataRepository, men: int) -> int:
-	return Map3DBlock.figures(repo, men, men)
 
 
 ## Where the `count` figures of unit `code` stand round its middle, in the model's own metres
@@ -149,7 +143,6 @@ static func piece(repo: DataRepository, scene: PackedScene, art: FigureArt, code
 	b.extent = half
 	b.figure_extent = ext
 	b.pitch = pitch
-	b.lag_cap = repo.bal("map3d_march_lag_cap_share") * minf(ext.x, ext.y)
 	b.stand_deg = art.stand_deg
 	b.size = art.size
 	b.stride_m = art.stride_m

@@ -45,7 +45,7 @@ static func begin(piece: Map3DPiece, starts: Array[Map3DPiece.Stand]) -> void:
 
 
 ## The figures still on their way stood where they have got to, on the ground under them: after
-## every seating or trail of the piece, which put them in their places. The first call pairs
+## every seating of the piece, which put them in their places. The first call pairs
 ## them with their starts (Map3DBattleWalk.lanes: no two ways cross).
 static func lay(repo: DataRepository, piece: Map3DPiece, height_at: Callable) -> void:
 	var rally := piece.rally
@@ -97,7 +97,7 @@ static func step(repo: DataRepository, piece: Map3DPiece, code: String, delta: f
 			rally.men[i] = null
 			fig.rotation.y = 0.0
 			fig.scale = rally.sizes[i]
-			fig.position = piece.build.slots[i] + _trail(piece, i)
+			fig.position = piece.build.slots[i]
 			Map3DDuelPace.hand_back(anim, piece, "%s:%d" % [code, i], Map3DClipTune.of(repo))
 			Map3DUnitRig.drop_pace(piece)  # he takes the piece's own pace again (Map3DUnitRig.keep_pace)
 			continue
@@ -206,12 +206,7 @@ static func _forward(yaw: float) -> Vector2:
 	return Vector2(-sin(yaw), -cos(yaw))
 
 
-## How far figure `i` trails its slot on the march (Map3DUnitRig.lag).
-static func _trail(piece: Map3DPiece, i: int) -> Vector3:
-	return piece.lag.lags[i] if not piece.lag.lags.is_empty() else Vector3.ZERO
-
-
 ## Figure `i`'s own place in the piece, world XZ.
 static func _place_of(piece: Map3DPiece, i: int) -> Vector2:
-	var at: Vector3 = piece.build.node.transform * (piece.build.slots[i] + _trail(piece, i))
+	var at: Vector3 = piece.build.node.transform * (piece.build.slots[i] as Vector3)
 	return Vector2(at.x, at.z)
