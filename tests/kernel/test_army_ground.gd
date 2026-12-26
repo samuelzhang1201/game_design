@@ -318,6 +318,43 @@ func test_first_come_first_in() -> void:
 	assert_ne(Units.position_of(repo, s, Units.row(repo, b, s)), tp)
 
 
+## The capital's seated unit on the road out of it, the order to garrison delivered before the day's
+## walk began: the unit and the column that still walks this day.
+func _garrisoned_as_it_leaves(s: GameState) -> Dictionary[String, DayColumn]:
+	var code := String(_capital(s)["seat"])
+	var way := _open_way(s, code)
+	assert_ne(way, Vector2.ZERO, "an open way out of the camp")
+	ArmyRoute.set_march(repo, s, code, _field_from(Units.position_of(repo, s, Units.row(repo, code, s)), way))
+	var columns: Dictionary[String, DayColumn] = {
+		code: DayColumn.of_unit(s.regiments[code], ArmyMarch.day_walk_budget(repo, s, code))}
+	ArmyRoute.set_garrison(repo, s, code)
+	assert_eq(ArmySeats.seat_of(repo, s, _cap()), code, "it still stands on the town's point")
+	return columns
+
+
+func test_a_unit_told_to_garrison_as_it_leaves_gives_up_the_seat_it_walks_away_from() -> void:
+	var s := _state()
+	var columns := _garrisoned_as_it_leaves(s)
+	var code: String = columns.keys()[0]
+	ArmyMarch.march_day_saved(repo, s, 10, 0, columns)
+	assert_ne(Units.at_m(repo, s, code), _land_m(), "it has set out")
+	assert_eq(ArmySeats.seat_of(repo, s, _cap()), "", "the seat is free as soon as it has set out")
+	for substep in range(1, 10):
+		ArmyMarch.march_day_saved(repo, s, 10, substep, columns)
+	assert_false(MapCoords.within_m(Units.at_m(repo, s, code), _land_m(), int(CampSlots.town_reach_m(repo, _cap()))),
+		"the day's walk took it out of the town")
+	assert_eq(ArmySeats.seat_of(repo, s, _cap()), "")
+	assert_eq(ArmySeats.camped_by(repo, s, code), "", "it camps in the open")
+
+
+func test_a_seated_unit_that_settles_again_stays_on_its_seat() -> void:
+	var s := _state()
+	var code := String(_capital(s)["seat"])
+	ArmyGround.settle(repo, s, code)
+	assert_eq(ArmySeats.seat_of(repo, s, _cap()), code)
+	assert_eq(Units.at_m(repo, s, code), _land_m())
+
+
 func test_a_foreign_town_is_the_field() -> void:
 	var s := _state()
 	var code := String(_capital(s)["seat"])
