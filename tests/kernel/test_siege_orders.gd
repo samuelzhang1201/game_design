@@ -62,7 +62,7 @@ func test_the_men_are_divided_and_make_the_ladders() -> void:
 	assert_eq(siege.record().ladders, 200, "a day's work a man")
 	repo.siege_tactics["walls"].ladder_man_days = 400
 	siege.day()
-	assert_true(SiegeStorm.possible(repo, siege.record()))
+	assert_true(SiegeStorm.possible(repo, siege.state, siege.record()))
 	assert_eq(siege.give(_storm()), Msg.ok())
 	assert_eq(siege.give(_storm()), Msg.make("order.refused.siege_storm_ordered", {"town": town}), "once is enough")
 
