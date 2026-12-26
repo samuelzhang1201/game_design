@@ -204,10 +204,45 @@ static func arrival_headline(repo: DataRepository, state: GameState, code: Strin
 ## copy of its row; `ground` as there). A courier delivering today changes nothing: his
 ## order takes effect as the day ENDS, after the march. Nothing is written.
 static func day_path_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Array:
+	var walked := day_walk_of(repo, state, code, ground)
+	return walked.passed + [walked.at]
+
+
+## The same with the `share` of the day it takes: a foe stops the column where the two draw up against
+## each other (BattleApproach), he too having walked his day so far. An unseen foe stops it as well, for
+## there the two see each other: the map shows the halt when it happens, and never where he was before.
+static func day_walk_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> MarchWalk:
 	var record: Regiment = state.regiments.get(code)
 	var entry: Regiment = record.clone() as Regiment if record != null else null
 	var walked := march_ahead(repo, state, code, entry, ground)
-	return walked.passed + [walked.at]
+	if record == null or ground == null or walked.at == record.at():
+		return walked
+	var today := MarchDay.new(code, record.at(), walked, day_walk_budget(repo, state, code))
+	var share := BattleApproach.share_before_foes(repo, state, today, __foes_near(repo, state, today, ground))
+	if share >= 1.0:
+		return walked
+	var road: Array = walked.passed + [walked.at]
+	var stopped := MarchRoute.walk(record.at(), road, mini(floori(today.metres * share), ceili(MarchRoute.length_from(record.at(), road))))
+	stopped.share = share
+	return stopped
+
+
+## The day of each foe who may come in sight of `own` today: farther off than the sight and both
+## their marches, he cannot.
+static func __foes_near(repo: DataRepository, state: GameState, own: MarchDay, ground: MarchGround) -> Array[MarchDay]:
+	var out: Array[MarchDay] = []
+	var reach := BattleApproach.sight_m(repo) + own.metres
+	for foe: String in state.foes:
+		var record: Regiment = state.foes[foe]
+		var marches := record.order == ArmySystem.ORDER_MARCH
+		var far := reach + (day_walk_budget(repo, state, foe) if marches else 0)
+		if not MapCoords.within_m(Vector2i(own.road[0]), record.at(), far) or not Units.can_fight(repo, state, foe):
+			continue
+		if not ground.foe_days.has(foe):
+			var walked := march_ahead(repo, state, foe, record.clone() as Regiment, ground)
+			ground.foe_days[foe] = MarchDay.new(foe, record.at(), walked, day_walk_budget(repo, state, foe))
+		out.append(ground.foe_days[foe])
+	return out
 
 
 ## Where the day now running's march leaves a regiment whose state row is `entry`

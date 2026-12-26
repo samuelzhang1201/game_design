@@ -13,15 +13,6 @@ func before_all() -> void:
 	repo = SuiteData.repo()
 
 
-## A unit has as many figures outside a battle as when it enters one, whatever its headcount.
-func test_a_unit_has_its_block_s_figures_outside_a_battle() -> void:
-	assert_eq(Map3DBlock.full(repo), 12)
-	assert_eq(Map3DFormation.figures_of(repo, 0), 0, "nobody fit, nobody drawn")
-	for men: int in [1, 100, 450, 1000]:
-		assert_eq(Map3DFormation.figures_of(repo, men), 12, "%d men" % men)
-		assert_eq(Map3DFormation.figures_of(repo, men), Map3DBlock.figures(repo, men, men), "as its battle begins")
-
-
 func test_no_figure_of_a_crowd_stands_in_another_s_room() -> void:
 	for n in 40:
 		var spots := Map3DFormation.crowd("unit_%d" % n, 12, ROOM)

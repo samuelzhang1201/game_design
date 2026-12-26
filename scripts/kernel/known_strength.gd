@@ -40,6 +40,29 @@ static func of(repo: DataRepository, state: GameState, battle: Battle, code: Str
 	return out
 
 
+## The men the map draws `code` with in no battle: a foe's as in one, in the seers' whole steps; an
+## own unit's fit men, or, while word of its last battle is still on the road, what the king last
+## heard. 0 for one with no fit man, who is not drawn.
+static func men_drawn(repo: DataRepository, state: GameState, code: String) -> int:
+	var fit := ArmySystem.fit_count(repo, state, code)
+	if fit == 0 or DevMode.on:
+		return fit
+	if Units.is_foe(state, code):
+		return __stepped(repo, Sight.men_of(repo, state, code))
+	if not awaits_report(repo, state, code):
+		return fit
+	var known := known_unit(repo, state, code)
+	if known != null:
+		return known.fit
+	var last: BattleRecord = null
+	for record: BattleRecord in state.battle_records.values():
+		if record.participants.any(func(unit: Variant) -> bool: return unit.code == code) \
+				and (last == null or record.battle_id > last.battle_id):
+			last = record
+	var came := __brought(last.entries, code, ["fit"]) if last != null else 0
+	return came if came > 0 else fit
+
+
 ## What the crown knows of the foe on `side` once a battle is over, out of its record
 ## (BattleReport.snapshot): what he brought and how many fled, unit by unit in the same whole steps as
 ## his bar; the dead and the wounded as our men count them on the field, a span; the captured as they

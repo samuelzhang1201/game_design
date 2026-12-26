@@ -302,24 +302,25 @@ func test_a_piece_no_longer_drawn_is_freed() -> void:
 	assert_true(units.has_piece(key), "back again, it is built anew")
 
 
-## A ghost is a whole piece whatever the crown reckons him at: his strength is on his card.
-func test_a_ghost_is_a_whole_piece_whatever_it_was_reckoned_at() -> void:
+## A ghost has the men the crown reckons him at, and is a whole unit when nobody knows.
+func test_a_ghost_has_the_men_it_was_reckoned_at() -> void:
 	var v := _view()
 	v.set_military(true)
 	var foes: Array = session.kernel.state.foes.keys()
 	foes.sort()
 	var foe := String(foes[0])
 	var units := v._units as Map3DLayerUnits
-	for reckoned: int in [0, 100, 350]:  # 0: nobody knows
+	var wants := {0: 10, 100: 1, 350: 4}  # 0: nobody knows
+	for reckoned: int in wants:
 		session.fixture(func(st: GameState) -> void:
 			Sighting.record(st, "unit:" + foe, Sighting.unit_entry(st, foe, "spy", reckoned)))
 		units.refresh()
-		assert_eq((units._build.pieces[Sighting.GHOST_CODE + "unit:" + foe] as Map3DPiece).build.figures, 12, "%d men" % reckoned)
+		assert_eq((units._build.pieces[Sighting.GHOST_CODE + "unit:" + foe] as Map3DPiece).build.figures, wants[reckoned], "%d men" % reckoned)
 
 
 ## The drawn set is cut once per change of the state it reads, not per camera
 ## move — but men lost on a stopped clock, with the camera still and the day
-## unchanged, are seen: a hundred move no figure, the last fit man takes the piece off the map.
+## unchanged, are seen: a hundred are a figure, the last fit man takes the piece off the map.
 func test_men_lost_on_a_stopped_clock_are_seen_with_the_camera_still() -> void:
 	var v := _view()
 	v.set_military(true)
@@ -333,8 +334,9 @@ func test_men_lost_on_a_stopped_clock_are_seen_with_the_camera_still() -> void:
 		session.fixture(func(s: GameState) -> void:
 			assert_true(People.move(session.kernel.data, s, code, "fit", "wounded", men, why).is_ok()))
 		units.step(0.0)
+	var had := was.build.figures
 	lose.call(100, "a_hundred")
-	assert_same(units._build.pieces[code], was, "the same figures in the same places")
+	assert_eq((units._build.pieces[code] as Map3DPiece).build.figures, had - 1, "a figure fewer")
 	lose.call(ArmySystem.fit_count(session.kernel.data, session.kernel.state, code), "the_rest")
 	assert_false(units.has_piece(code), "nobody fit, nobody drawn, no pan needed")
 

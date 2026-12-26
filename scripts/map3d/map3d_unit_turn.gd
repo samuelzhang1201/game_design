@@ -1,8 +1,8 @@
 class_name Map3DUnitTurn
 extends RefCounted
 ## How an ordinary piece turns. WALKING it faces its day's route across a stretch of road either side
-## of where it is drawn (`follow`), so at a corner it wheels round over the road it walks while
-## its men keep marching. STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped
+## of where it is drawn (`follow`), so at a corner it wheels round over the road it walks, no faster
+## than its men can walk with it (Map3DMarchMen.wheel). STANDING, a turn of `map3d_unit_pivot_min_deg` or more is stepped
 ## (`pivot`): each figure is posed by its arm's turn -> pose provider (Map3DLocomotionPolicy.policy,
 ## the Map3DPivotProvider solve; the gun crew by its model's own pivot clips, `_provider`) while the
 ## piece's yaw runs from its old way to its new one as the provider's contract has it (yaw0 - turn x

@@ -15,7 +15,7 @@ extends SceneTree
 ## which goes home by itself, must have left beaten), the towns that fell, the day and month it was
 ## decided (the last host turned for home), the battles won and lost, the men lost on each side and
 ## the plunder. "open" is a war not over when the run ends, `--days` after the crossing.
-## A TURNED line tells when a host turned for home and why; `--trace` adds a line a battle.
+## A TURNED line tells when a host turned for home and why; `--trace` adds a line for each battle that begins or ends.
 ## `--set` plays with other values of `data/battle/balance.csv` and the other balance tables.
 
 const Play := preload("res://tests/invasion_play.gd")
@@ -63,8 +63,8 @@ func __option(name: String, fallback: String) -> String:
 
 
 func __crossing() -> int:
-	return __repo.raid_hosts.filter(func(row: Dictionary) -> bool: return String(row["role"]) in __roles.split("|")).map(
-		func(row: Dictionary) -> int: return int(row["appear_day"])).min()
+	return __repo.raid_hosts.filter(func(host: RaidHost) -> bool: return host.role in __roles.split("|")).map(
+		func(host: RaidHost) -> int: return host.appear_day).min()
 
 
 func __before_the_wave(seed_value: int) -> GameState:
@@ -113,10 +113,10 @@ func __war(state: GameState, days: int) -> String:
 		for event: Dictionary in engine.day_siege:
 			tally["towns"] += 1 if event.get("kind", "") == "siege_fallen" else 0
 		for event: Dictionary in engine.day_battles:
+			if event.get("kind", "") in ["start", "end"] and "--trace" in OS.get_cmdline_user_args():
+				print("%s day %d %s" % [String(event["kind"]).to_upper(), state.absolute_day() - __crossing(), event])
 			if event.get("kind", "") == "end" and int(event["rounds"]) > 0:
 				tally[__result(state, event)] += 1
-				if "--trace" in OS.get_cmdline_user_args():
-					print("BATTLE day %d %s town=%s att %d def %d rounds %d why %s" % [state.absolute_day() - __crossing(), __result(state, event), event["town"], event["att"].size(), event["def"].size(), event["rounds"], event["why"]])
 	var over := __over(state)
 	var held := state.occupations.size()
 	var won: bool = over and held == 0 and (tally["beaten"] > 0 or __option("--wave", "foray") == "invasion")

@@ -12,7 +12,7 @@ var build: Map3DPieceBuild
 var seat := Seat.new()
 ## The clip its figures play. Owner: Map3DUnitAction (Map3DUnitRig.play_piece).
 var clip := Clip.new()
-## Its march's pace and its figures' trail. Owner: Map3DUnitRig.
+## Its march's pace (owner: Map3DUnitRig) and its men on their feet (owner: Map3DMarchMen).
 var lag := Lag.new()
 ## A standing turn being stepped; null when none. Owner: Map3DUnitTurn.
 var turn: Turn
@@ -54,10 +54,12 @@ class Clip:
 
 
 class Lag:
-	var lags: Array = []  ## each figure's trail behind its slot, Vector3; [] before it first moved
-	var taus: Array = []  ## each figure's hashed lag time, float
-	var vmax := 0.0  ## the fastest walk its trail follows
-	var lagging := false  ## a figure still trails, or the piece moved this frame
+	var men: Array[Walker] = []  ## each figure on its own feet on the march; [] while all stand in their places
+	var places := PackedVector2Array()  ## where the crowd's places were last frame, world XZ
+	var centre := Vector2.ZERO  ## and its middle
+	var slot_of := PackedInt32Array()  ## the place each man has in the crowd; [] while each has his own
+	var retaken := false  ## the places have turned at once: the men take them anew
+	var scale := 0.0  ## the scale they walk at
 	var pace_key: Array = []  ## [pace, walking] its rates were last set for
 	var running := true  ## its players run (off screen they are stopped: Map3DUnits.show_piece)
 
@@ -108,6 +110,19 @@ class Walk:
 		to = p_to
 		t0 = p_t0
 		s = p_s
+
+
+## A man of a unit on the march (Map3DMarchMen).
+class Walker extends Stand:
+	var tau := 0.3  ## seconds in which he makes up what he is off his place
+	var speed := 0.0  ## world metres a second he goes
+	var moved := 0.0  ## the ground he covered this frame
+	var turns := false  ## his feet step round this frame
+	var there := false  ## in a place that stands, facing as he should
+
+	func _init(p_xz: Vector2, p_yaw: float, p_tau: float) -> void:
+		super(p_xz, p_yaw)
+		tau = p_tau
 
 
 ## A man walking out of a battle into his place.

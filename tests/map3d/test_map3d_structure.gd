@@ -116,6 +116,8 @@ const PIECE_WRITERS := {
 	"seat": ["map3d_unit_walk.gd", "map3d_unit_rig.gd"],
 	"clip": ["map3d_unit_action.gd", "map3d_unit_settle.gd"],
 	"lag": ["map3d_unit_rig.gd"],
+	"lag.slot_of": ["map3d_march_men.gd"],
+	"lag.retaken": ["map3d_march_men.gd"],
 	"turn": ["map3d_unit_turn.gd"],
 	"rally": ["map3d_rally.gd"],
 	"build": ["map3d_formation.gd", "map3d_battle_groups.gd"],

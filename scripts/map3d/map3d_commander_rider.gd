@@ -65,6 +65,10 @@ var _state: GameState  ## the state he last stood under: a swapped one (a loaded
 var _from: Stand  ## where the rider of the piece this one replaced stood; null once he rides on from there
 var _joining := false  ## he is riding to his block for the first time, and it is still walking to its own place
 var _anchor := Vector2.ZERO  ## where his battle block's root stood, world xz
+var _afoot: Map3DPiece.Walker  ## he goes with his men on the march (`_march`); null while he stands or rides
+var _march_to := Vector2.ZERO  ## where his place ahead of them was last frame, world xz
+var _middle := Vector2.ZERO  ## where their middle was
+var _bearing := 0.0  ## and the way it lies from their middle: it goes round them, never through
 var _men: Dictionary[int, Vector2] = {}  ## where his block's men stood when he last did (_stands_of)
 
 
@@ -221,6 +225,12 @@ func stand(delta := 0.0) -> void:
 		_layer.stir()
 	_seen = _piece.lag.running
 	var fight := battle and st != null and BattlePresentation.unit_phase(_repo, st, Battle.of(st, _code), _code) == "fight"
+	if not battle and st == _state and _from == null and _drawn and not _moving and _piece.lag.running \
+			and not _piece.seat.key.is_empty() and (_afoot != null or not _piece.lag.men.is_empty()):
+		_march(root, delta)
+		Map3DAnimator.run(_anim, true)
+		return
+	_afoot = null
 	if st != _state:  # a swapped state (a loaded save): he stands where he belongs at once
 		_state = st
 		_drawn = false
@@ -260,6 +270,64 @@ func stand(delta := 0.0) -> void:
 				_repo.bal("map3d_commander_gallop_stride_m" if _gallops else "map3d_commander_walk_stride_m"),
 				_clip_s(clip), k))
 	Map3DAnimator.run(_anim, visible and _piece.lag.running)
+
+
+## Outside a battle, his men on their feet (Map3DMarchMen): he goes as they do, to his place ahead of
+## them, only the way he faces and with his horse's legs on the ground he covers, until all stand.
+func _march(root: Node3D, delta: float) -> void:
+	visible = true
+	var k := _scale_m(false)
+	var root_k := root.transform.basis.get_scale().x
+	var lead := _lead_place(k / root_k) * root_k
+	var centre: Vector2 = _piece.seat.key[0]
+	var ahead := float(_piece.seat.key[1])  # the way his men's crowd lies
+	var own := _gait_m(_gallops) * k
+	var clock := _game.clock_speed()
+	if _afoot == null:
+		_bearing = ahead
+		_middle = centre
+	elif delta > 0.0 and clock > 0:
+		_bearing = rotate_toward(_bearing, ahead, _repo.bal("map3d_march_wheel_share") * maxf(own * clock, centre.distance_to(_middle) / delta) / lead.length() * delta)
+		_middle = centre
+	var out := Basis(Vector3.UP, _bearing) * lead
+	var place := centre + Vector2(out.x, out.z)
+	if _afoot != null and _march_to.distance_to(place) > 4.0 * lead_ahead_m():
+		_afoot.xz = place  # his piece was set down elsewhere
+		_march_to = place
+	if _afoot == null:
+		_afoot = Map3DPiece.Walker.new(Vector2(global_position.x, global_position.z), ahead + _yaw,
+			Map3DMarchLag.tau(_code, -1, _repo.bal("map3d_march_lag_min_s"), _repo.bal("map3d_march_lag_max_s")))
+		_march_to = place
+	var halted := _piece.lag.men.is_empty() and is_zero_approx(angle_difference(_bearing, ahead))
+	if delta > 0.0 and clock > 0:
+		Map3DMarchMen.follow(_repo, _afoot, place, (place - _march_to) / (delta * clock), ahead, own, not halted, delta * clock)
+		_march_to = place
+		var rate := _afoot.moved / delta / own
+		if rate > 0.0 or _afoot.turns:
+			_play(_gait, maxf(rate, Map3DMarchMen.TREAD * clock if _afoot.turns else 0.0))
+		elif halted:
+			_play(Map3DSituations.commander(_piece.clip.action, false, _gallops, false), 1.0)
+	else:
+		_play(Map3DSituations.commander(_piece.clip.action, false, _gallops, false), 1.0)
+	var at := root.global_transform.affine_inverse() * Vector3(_afoot.xz.x, root.global_position.y, _afoot.xz.y)
+	_at = Vector2(at.x, at.z)
+	_yaw = _afoot.yaw - ahead
+	transform = Transform3D(Basis(Vector3.UP, _yaw).scaled(Vector3.ONE * k / root_k), Vector3(_at.x, 0.0, _at.y))
+	Map3DUnitRig.plant_figs(_repo, _ctx.height_at, root, _piece.height_m(), [self])
+	if _afoot.there and halted:
+		_afoot = null
+
+
+## His place ahead of his men's first rank outside a battle, in the piece's own frame, at `k` times its scale.
+func _lead_place(k: float) -> Vector3:
+	var points := PackedVector2Array()
+	var reaches := PackedFloat32Array()
+	for slot: Vector3 in _piece.build.slots:
+		points.append(Vector2(slot.x, slot.z))
+		reaches.append(_piece.build.figure_extent.y)
+	var ahead := Vector2(0.0, -1.0)
+	var at := front_of(points, reaches, ahead) + ahead * lead_m(_half.y, _repo.bal("map3d_commander_gap"), k)
+	return Vector3(at.x, 0.0, at.y)
 
 
 ## His figure handed to `layer` as his piece is freed, to ride off the field with his men

@@ -1,5 +1,7 @@
 key,value,notes
-battle_contact_km,5,battles: two hostile regiments within this many km fight in the open
+battle_contact_km,5,"battles: two hostile regiments within this many km fight in the open, whoever they are and whatever they do"
+battle_sight_km,12,"battles: two hostile regiments this many km apart see each other and draw up at once when one of them comes on toward the other over open ground (BattleApproach). It is the crown's sight (player_sight_km), so a foe who comes into view is faced; and from there each has 3 km to its stand-off line (their cells' centres stand battle_standoff_gap_m + battle_cell_m = 6 km apart), under a day's battle_deploy_step_m"
+battle_sight_ahead_deg,60,"battles: a march comes on toward a foe while its way lies within this many degrees of the straight way to him; one that passes farther aside, or goes away, faces nobody (BattleApproach.comes_on)"
 battle_max_units,6,battles: the most regiments one side may bring into a battle
 battle_variance_permille,300,battles: the dice's width on eff per mille: eff = odds + (roll - 500) x this / 1000
 battle_spoils_permille,500,"battles: share of a routed host's plunder the winner takes into the strategic stores, per mille"

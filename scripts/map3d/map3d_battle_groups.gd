@@ -70,13 +70,12 @@ static func fights(ctx: Map3DContext, game: Map3DGameView, battle: Battle) -> Ar
 		func() -> Array[LinePair]: return BattleEngagement.pairs(ctx.repo, game.state(), battle))
 
 
-## The figures of `code`: a full block for the men it brought to the battle, thinned from the back
-## as it loses them (Map3DBlock.figures), its men shared out among them; both as the crown knows
-## them (KnownStrength), so the block tells no more than the unit's bar.
+## The figures of `code`: as many as its men call for (Map3DBlock.figures), who are shared out among
+## them; the block thins from the back as they are lost. The men are those the crown knows of
+## (KnownStrength), so the block tells no more than the unit's bar.
 static func _block(repo: DataRepository, state: GameState, battle: Battle, code: String, tactic: String) -> Array[Map3DPiece.Group]:
-	var known := KnownStrength.of(repo, state, battle, code)
-	var men := known.men
-	var figures := Map3DBlock.figures(repo, men, known.brought)
+	var men := KnownStrength.of(repo, state, battle, code).men
+	var figures := Map3DBlock.figures(repo, men)
 	var at := Units.at_m(repo, state, code)
 	var groups: Array[Map3DPiece.Group] = []
 	for slot in figures:

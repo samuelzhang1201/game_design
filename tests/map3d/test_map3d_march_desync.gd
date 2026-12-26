@@ -2,8 +2,8 @@ extends GutTest
 const Fixture := preload("res://tests/map3d/piece_fixture.gd")
 const SuiteData := preload("res://tests/suite_data.gd")
 ## A group's figures do not march in lock-step: each
-## starts its clip at a hashed phase, jitters its pace (clamped after), and trails
-## its slot by a lag spring. No timers: everything is hashed from regiment id +
+## starts its clip at a hashed phase and makes up what it is off its place in a hashed
+## time of its own (Map3DMarchMen). No timers: everything is hashed from regiment id +
 ## figure index, reproducible, and inside the balance ranges.
 
 var repo: DataRepository
@@ -56,19 +56,6 @@ func test_play_march_starts_now_at_its_phase() -> void:
 		assert_almost_eq(anim.current_animation_position, Map3DMarchLag.phase("reg_a", i) * 2.0, 0.001)
 
 
-func test_jitter_never_exceeds_anim_max() -> void:
-	var lo := repo.bal("map3d_unit_anim_min")
-	var hi := repo.bal("map3d_unit_anim_max")
-	var spread := repo.bal("map3d_march_desync_pace")
-	for i in 12:
-		assert_lte(Map3DMarchLag.pace("reg_a", i, hi, spread, lo, hi), hi, "clamped after the jitter")
-		assert_gte(Map3DMarchLag.pace("reg_a", i, lo, spread, lo, hi), lo)
-	var paces := {}
-	for i in 12:
-		paces[Map3DMarchLag.pace("reg_a", i, 1.0, spread, lo, hi)] = true
-	assert_gte(paces.size(), 6, "the figures do not share one pace")
-
-
 ## An exact-pace arm marches out of step WITHOUT a slipping foot:
 ## each figure has its own stature 1 +/- spread,
 ## hashed, and plays the piece's rate over it — a taller man's longer stride
@@ -98,7 +85,6 @@ func test_an_exact_figure_plays_the_rate_over_its_stature() -> void:
 	var piece := Fixture.piece(node, anims)
 	piece.build.clip_s = 2.0
 	piece.build.stride_m = 4.0
-	piece.build.exact_pace = true
 	piece.build.statures = [0.9, 1.0, 1.25]
 	Map3DUnitRig.keep_pace(repo, piece, Map3DDayMarch.new(Vector2.ZERO, Vector2(800.0, 0.0)), 0.1, 1, "R1")
 	assert_almost_eq((anims[0] as AnimationPlayer).speed_scale, 5.0 / 0.9, 0.0001)
@@ -134,80 +120,12 @@ func test_tau_in_the_balance_range() -> void:
 		assert_between(Map3DMarchLag.tau("reg_a", i, a, b), a, b)
 
 
-func test_lag_spring_by_hand() -> void:
-	# tau 0.5, v (2,0,0), dt 0.5: e^-1 = 0.367879, so each step is
-	# o*0.367879 - 1.0*0.632121 -> -0.632121, -0.864665, -0.950213
-	var v := Vector3(2, 0, 0)
-	var o := Map3DMarchLag.step(Vector3.ZERO, v, 0.5, 0.5, 5.0)
-	assert_almost_eq(o.x, -0.632121, 0.00001)
-	o = Map3DMarchLag.step(o, v, 0.5, 0.5, 5.0)
-	assert_almost_eq(o.x, -0.864665, 0.00001)
-	o = Map3DMarchLag.step(o, v, 0.5, 0.5, 5.0)
-	assert_almost_eq(o.x, -0.950213, 0.00001)
-	o = Map3DMarchLag.step(o, v, 0.5, 0.5, 0.9)
-	assert_almost_eq(o.length(), 0.9, 0.00001, "held to the cap")
-	assert_lt(o.x, 0.0, "behind its slot")
-	# standing: the offset relaxes by e^-1 a step
-	assert_almost_eq(Map3DMarchLag.step(Vector3(-1, 0, 0), Vector3.ZERO, 0.5, 0.5, 5.0).x, -0.367879, 0.00001)
-
-
 func test_blended_play_still_seeks_march_phase() -> void:
 	var anims: Array = [_anim(), _anim()]
 	Map3DAnimator.act(anims, "MARCH", 0.2, "reg_a")
 	for i in 2:
 		var anim: AnimationPlayer = anims[i]
 		assert_almost_eq(anim.current_animation_position, Map3DMarchLag.phase("reg_a", i) * 2.0, 0.001)
-
-
-## A piece of two figures at x = -1 and +1, lag cap 0.2 m (tau range 0.25..0.7).
-func _lag_piece() -> Map3DPiece:
-	var node := Node3D.new()
-	add_child_autofree(node)
-	var figs: Array = []
-	for x in [-1.0, 1.0]:
-		var f := Node3D.new()
-		f.position = Vector3(x, 0, 0)
-		node.add_child(f)
-		figs.append(f)
-	var glow := Node3D.new()
-	glow.name = "Map3DUnitGlow"
-	node.add_child(glow)  # a selection quad, after the figures were taken
-	var piece := Fixture.piece(node, [], figs)
-	piece.build.lag_cap = 0.2
-	piece.build.slots = [Vector3(-1, 0, 0), Vector3(1, 0, 0)]
-	return piece
-
-
-func test_steady_lag_is_tau_over_max_times_cap() -> void:
-	# v limited to cap / max_s = 0.2 / 0.7 = 0.285714 m/s; steady -v*tau:
-	# tau 0.25 -> 0.0714286, tau 0.5 -> 0.142857 (a 3 m/s march alike);
-	# max_s pinned here so the formula is checked, not the tuning
-	repo.balance["map3d_march_lag_max_s"] = 0.7
-	var piece := _lag_piece()
-	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(1, 0), 0.0)  # builds the caches
-	piece.lag.taus = [0.25, 0.5]
-	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(3, 0), 5.0)
-	var figs: Array = piece.build.figs
-	assert_almost_eq((figs[0] as Node3D).position.x, -1.0 - 0.0714286, 0.00001)
-	assert_almost_eq((figs[1] as Node3D).position.x, 1.0 - 0.142857, 0.00001)
-	var glow: Node3D = piece.build.node.get_child(2)
-	assert_eq(glow.position, Vector3.ZERO, "the glow is never a figure")
-
-
-func test_figures_settle_back_and_pause_freezes() -> void:
-	var piece := _lag_piece()
-	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(1, 0), 0.0)
-	piece.lag.taus = [0.25, 0.5]
-	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2(3, 0), 5.0)
-	var figs: Array = piece.build.figs
-	var held := (figs[1] as Node3D).position
-	Map3DUnitRig.lag(repo, piece, "reg_a", Vector2.ZERO, 0.0)
-	assert_eq((figs[1] as Node3D).position, held, "dt 0: a paused column keeps its offsets")
-	for _i in 6:
-		Map3DUnitRig.lag(repo, piece, "reg_a", Vector2.ZERO, 5.0)
-	assert_eq((figs[0] as Node3D).position, Vector3(-1, 0, 0), "settled in its slot")
-	assert_eq((figs[1] as Node3D).position, Vector3(1, 0, 0))
-	assert_eq(piece.build.node.get_child(2).position, Vector3.ZERO, "glow put")
 
 
 ## Battle bodies are lone figures, index 0 under their own code: a looped strike

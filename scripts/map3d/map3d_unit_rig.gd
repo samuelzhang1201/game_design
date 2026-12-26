@@ -81,51 +81,12 @@ static func play_piece(repo: DataRepository, piece: Map3DPiece, code: String, ac
 		Map3DAnimator.act(piece.build.anims, action, blend_s, code, chain)
 
 
-## Each figure trails its slot by a lag spring in the piece's own frame: the
-## piece moved `world_v` (world metres/s) this frame; the figure's offset follows
-## Map3DMarchLag.step with its hashed tau, held to the piece's `lag_cap` and
-## relaxing to its slot once the piece stands; with `height_at` each moved figure is
-## planted again on its ground (`plant`). View-only; nothing is stored in state.
-static func lag(repo: DataRepository, piece: Map3DPiece, code: String, world_v: Vector2,
-		dt: float, height_at: Callable = Callable()) -> void:
-	var node := piece.build.node
-	var trail := piece.lag
-	if world_v == Vector2.ZERO and not trail.lagging:
-		return
-	var figs: Array = piece.build.figs  # taken at build, before any glow quad is a child
-	if trail.lags.is_empty():
-		trail.lags = figs.map(func(_f: Node) -> Vector3: return Vector3.ZERO)
-		trail.taus = range(figs.size()).map(func(i: int) -> float: return Map3DMarchLag.tau(
-			code, i, repo.bal("map3d_march_lag_min_s"), repo.bal("map3d_march_lag_max_s")))
-		trail.vmax = piece.build.lag_cap / maxf(repo.bal("map3d_march_lag_max_s"), 0.0001)
-	# a velocity past cap / max_s would pin every figure to the cap alike; limited,
-	# the steady lag is (tau / max_s) x cap: its own per figure, never past the cap
-	var v: Vector3 = node.transform.basis.inverse() * Vector3(world_v.x, 0.0, world_v.y)
-	v.y = 0.0  # on a slope the walk has a part along the piece's up; the trail is IN its plane
-	v = v.limit_length(trail.vmax)
-	var slots: Array = piece.build.slots
-	var taus: Array = trail.taus
-	var lags: Array = trail.lags
-	var cap := piece.build.lag_cap
-	var live := false
-	for i in mini(figs.size(), slots.size()):
-		var o := Map3DMarchLag.step(lags[i], v, taus[i], dt, cap)
-		if world_v == Vector2.ZERO and o.length() < 0.002 * cap:
-			o = Vector3.ZERO
-		lags[i] = o
-		live = live or o != Vector3.ZERO
-		(figs[i] as Node3D).position = slots[i] + o
-	trail.lagging = live or world_v != Vector2.ZERO
-	if height_at.is_valid():
-		plant(repo, height_at, piece)
-
-
 ## Stands every figure of `piece` on the ground UNDER IT. The piece is one plane, raised until no
 ## ground under its footprint stands above it, so on a slope the low figures hover
 ## by the slope's fall across the piece; each figure's local y is solved so its
 ## foot is at the heightmap under its own (x, z) plus the seat's clearance. The lift
 ## moves a foot sideways on a tilted piece, so it is solved three times. Call after
-## `seat` (which calls it) and `lag` (it reads the figures' own x, z, the slot and its trail).
+## `seat` (which calls it) and Map3DMarchMen.lay (it reads the figures' own x, z).
 static func plant(repo: DataRepository, height_at: Callable, piece: Map3DPiece) -> void:
 	plant_figs(repo, height_at, piece.build.node, piece.build.height_m, piece.build.figs)
 
@@ -171,7 +132,9 @@ static func seat(repo: DataRepository, height_at: Callable, piece: Map3DPiece, x
 	piece.build.node.transform = Transform3D((Basis(Quaternion(Vector3.UP, up))
 		* Basis(Vector3.UP, yaw)).scaled(Vector3(k, k, k)), ground)
 	planted(piece, ground, ground.y - sit.y)
-	if not piece.build.figs.is_empty():
+	if not piece.lag.men.is_empty():
+		Map3DMarchMen.lay(repo, piece, height_at)  # the piece moved, not its men: each stays where he stands
+	elif not piece.build.figs.is_empty():
 		plant(repo, height_at, piece)  # the plane moved: every figure back on its own ground
 
 
@@ -185,44 +148,37 @@ static func heading_for(repo: DataRepository, state: GameState, code: String, ad
 	return heading if heading != Vector2.ZERO else ArmyRoute.heading_of(repo, state, code)
 
 
-## The feet keep pace with the ground, timed from the day's PLAN (Map3DDayMarch.speed,
-## march_rate); at rest each figure plays its own hashed rate near 1
-## (Map3DMarchLag.rest_rate, map3d_unit_rest_desync_pace). A marching figure's
-## speed_scale gets its own hashed jitter, clamped after it. Set only on a change.
+## The pace of the MARCH clip, timed from the day's PLAN (Map3DDayMarch.speed): the true rate at any
+## speed, over each figure's stature (one at stature s strides s times as far, so s times slower keeps
+## its feet). It is what the commander of men in no battle and the men who halt go by; while the men are
+## on their feet each has the rate of his own steps (Map3DMarchMen). At rest each figure plays its own
+## hashed rate near 1 (Map3DMarchLag.rest_rate, map3d_unit_rest_desync_pace). Set only on a change.
 ## A piece with a `phase_map` (army_art.csv, Map3DMarchPhase) instead sets every
-## marching figure each frame to the map's secant over the next `dt`: never held,
-## never jittered, so its planted hooves keep the ground at any clock.
+## marching figure each frame to the map's secant over the next `dt`, so its planted hooves keep the
+## ground at any clock.
 static func keep_pace(repo: DataRepository, piece: Map3DPiece, day: Map3DDayMarch, share: float, clock: int,
 		code: String = "", dt: float = 0.0) -> void:
-	if piece.clip.settling:
-		return  # a halt held to its next footfall walks on at its pace (Map3DUnitSettle)
 	var walking := day.walks(share)
+	if piece.clip.settling or (not walking and piece.clip.action == "MARCH"):
+		return  # halted, it walks its last step at its pace until it takes its guard (Map3DUnitSettle)
 	var knots: PackedFloat64Array = piece.build.phase_map
 	if not knots.is_empty():
 		_keep_phase(piece, knots, walking, day.speed(repo.bal("time_day_seconds"), clock) if walking else 0.0,
 			code, dt)
 		return
-	# an exact-pace arm (army_art.csv exact_pace: the steps match the movement)
-	# plays the true rate at any speed, every figure alike: no bounds, no jitter
-	var exact := piece.build.exact_pace
-	var lo := 0.0 if exact else repo.bal("map3d_unit_anim_min")
-	var hi := INF if exact else repo.bal("map3d_unit_anim_max")
 	var pace := gait_rate(day.speed(repo.bal("time_day_seconds"), clock),
 		piece.build.node.transform.basis.get_scale().x, piece.build.clip_s,
-		piece.build.stride_m, lo, hi) if walking else 1.0
+		piece.build.stride_m, 0.0, INF) if walking else 1.0
 	var key := [pace, walking]
 	if piece.lag.pace_key != key:
 		piece.lag.pace_key = key
 		var anims: Array = piece.build.anims
-		var spread := 0.0 if exact else repo.bal("map3d_march_desync_pace")
 		var statures: Array = piece.build.statures
 		var rest_spread := repo.bal("map3d_unit_rest_desync_pace")
 		for i in anims.size():
-			# a figure at stature s strides s times as far: s times slower keeps its feet
-			var own := pace / float(statures[i]) if exact and i < statures.size() else pace
 			var anim: AnimationPlayer = anims[i]
 			if walking:
-				anim.speed_scale = Map3DMarchLag.pace(code, i, own, spread, lo, hi)
+				anim.speed_scale = pace / (float(statures[i]) if i < statures.size() else 1.0)
 			else:
 				anim.speed_scale = 1.0 if anim.has_meta("duel") else Map3DMarchLag.rest_rate(code, i, rest_spread)
 

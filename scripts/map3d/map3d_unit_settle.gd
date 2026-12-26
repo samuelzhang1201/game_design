@@ -3,7 +3,8 @@ extends RefCounted
 ## The march's last step: a piece that halts from MARCH into GARRISON keeps
 ## walking at its pace until its lead figure's very next FOOTFALL (army_art.csv
 ## `steps`, the MARCH clip's shares where a foot plants), and only then drops
-## into its guard at once (it has stopped, so those steps slide on the spot);
+## into its guard at once. Men who walked to their places on their own feet (Map3DMarchMen) have
+## already stopped them, and drop into their guard without another step;
 ## its arm's settle sound (GameArt.UNIT_SETTLE_SOUNDS) is started
 ## `map3d_unit_settle_hit_s` early so the clank lands ON that footfall, or at once
 ## when the footfall is nearer than that. An arm
@@ -48,7 +49,8 @@ func holds(repo: DataRepository, code: String, piece: Map3DPiece, action: String
 	var hit := repo.bal("map3d_unit_settle_hit_s")
 	# the very next footfall: the piece has stopped, so every step walked meanwhile slides
 	# on the spot; the clank lands up to `hit` late rather than wait
-	var left := wait_s(lead.current_animation_position / clip_s, clip_s, lead.speed_scale, steps, 0.0)
+	var left := 0.0 if is_zero_approx(lead.speed_scale) \
+		else wait_s(lead.current_animation_position / clip_s, clip_s, lead.speed_scale, steps, 0.0)
 	if left == INF:
 		return false
 	_pending[code] = {"action": action, "left": left, "sound_in": maxf(left - hit, 0.0)}

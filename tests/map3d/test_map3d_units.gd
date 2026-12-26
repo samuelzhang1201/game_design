@@ -332,11 +332,9 @@ func test_the_walk_speed_follows_the_route_corners() -> void:
 	assert_almost_eq(day.speed(8.0, 1), 87.5, 0.001)
 
 
-## An exact-pace arm (army_art.csv exact_pace: the steps match the
-## movement): its feet keep the ground at ANY speed — no anim bounds, no
-## per-figure jitter. By hand: 100 m/s world at k 10 is 10 model m/s; a 2 s
-## loop over 4 m is 2 m/s natural, so x5 — past anim_max 2.0, every figure alike.
-func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
+## Every arm's feet keep the ground at ANY speed — no bounds, no per-figure jitter. By hand: 100 m/s world at k 10 is 10 model m/s; a 2 s
+## loop over 4 m is 2 m/s natural, so x5 — every figure alike.
+func test_a_marching_piece_plays_the_true_rate_on_every_figure() -> void:
 	var node := Node3D.new()
 	node.scale = Vector3.ONE * 10.0
 	var anims: Array = []
@@ -347,20 +345,14 @@ func test_an_exact_pace_piece_plays_the_true_rate_on_every_figure() -> void:
 	var piece := Fixture.piece(node, anims)
 	piece.build.clip_s = 2.0
 	piece.build.stride_m = 4.0
-	piece.build.exact_pace = true
 	var day := Map3DDayMarch.new(Vector2.ZERO, Vector2(800.0, 0.0))
 	Map3DUnitRig.keep_pace(repo, piece, day, 0.1, 1, "R1")
 	for a: AnimationPlayer in anims:
 		assert_almost_eq(a.speed_scale, 5.0, 0.0001)
-	piece.build.exact_pace = false
-	piece.lag.pace_key = []
-	Map3DUnitRig.keep_pace(repo, piece, day, 0.1, 1, "R1")
-	assert_lte((anims[0] as AnimationPlayer).speed_scale, repo.bal("map3d_unit_anim_max"),
-		"an arm without it is still held to the bound")
 	node.free()
 
 
-## The infantry is an exact-pace arm, and the piece carries it.
+## The infantry's men have a height and a cadence of their own (army_art.csv exact_pace).
 func test_the_infantry_keeps_exact_pace() -> void:
 	assert_true(repo.army_art["infantry"].exact_pace)
 

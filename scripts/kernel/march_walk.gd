@@ -18,6 +18,8 @@ var limited := false
 var stopped_by: Variant = ""
 ## Whether the day brought it to its end, or to a halt before a unit, which is an arrival too.
 var arrived := false
+## The share of the day it walks: under 1 where a foe it sees stops it on the way. A forecast's only.
+var share := 1.0
 ## Whether its battle holds it, so that no later day of a forecast moves it.
 var held := false
 

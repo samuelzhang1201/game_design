@@ -66,8 +66,8 @@ func test_a_full_and_a_weak_unit_differ_at_a_glance() -> void:
 	assert_almost_eq(strong.men, 1.0, 1e-4)
 	hud.max_px = hud.min_px
 	assert_gt((_bar(foe).men - _bar(own).men) * hud.min_px, 20.0, "even at its smallest, more than twenty px apart")
-	assert_eq(layer.built_piece(own).build.figures, 12, "while both blocks came full")
-	assert_eq(layer.built_piece(foe).build.figures, 12)
+	assert_eq(layer.built_piece(own).build.figures, 3, "and a figure for each hundred men")
+	assert_eq(layer.built_piece(foe).build.figures, 10)
 
 
 func test_a_bar_shortens_and_its_mark_stays() -> void:
@@ -81,7 +81,7 @@ func test_a_bar_shortens_and_its_mark_stays() -> void:
 	assert_eq(ours.steps, 0, "his own men are counted")
 	var theirs := _bar(foe)
 	assert_eq([theirs.men, theirs.brought, theirs.steps], [0.75, 1.0, 4], "a foe in quarters")
-	assert_eq(layer.built_piece(foe).build.figures, 9, "and as many men gone from his block")
+	assert_eq(layer.built_piece(foe).build.figures, 8, "and his block stands for the three quarters known of him")
 	assert_false(theirs.shaken)
 	assert_ne(ours.hue, theirs.hue)
 

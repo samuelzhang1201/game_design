@@ -515,7 +515,8 @@ func play(code: String, action: String) -> void:
 ## The piece's clip from its situations (Map3DUnitAction.sync).
 func _sync_action(code: String) -> void:
 	var piece: Map3DPiece = _build.pieces[code]
-	_act.sync(ctx, game, code, piece, not piece.in_battle() and _walk.walking(ctx, game, code),
+	var afoot := _walk.walking(ctx, game, code) or (game.clock_speed() > 0 and not piece.lag.men.is_empty())
+	_act.sync(ctx, game, code, piece, not piece.in_battle() and afoot,
 		_battle.action_of(code))
 
 

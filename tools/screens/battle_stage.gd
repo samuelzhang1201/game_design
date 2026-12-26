@@ -62,7 +62,9 @@ static func __all_hosts(session: Session) -> void:
 
 
 ## `skip` passes over that many usable spots (--battle-skip N: other ground for a review shot).
-static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> String:
+## `apart_km` (with `arm`; --battle-apart KM) puts the foe that far off instead of 1 km, and the unit
+## marches toward him: no day is run, so a shot shows how the two come in sight of each other.
+static func stage(session: Session, arm: String, foe_arm := "", skip := 0, apart_km := 1) -> String:
 	if foe_arm == "":
 		foe_arm = arm
 	var ours: Array = []
@@ -73,6 +75,10 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 	__all_hosts(session)
 	var foes := session.kernel.state.foes.keys().filter(func(c: String) -> bool: return foe_arm == "" or c.ends_with("_" + foe_arm))
 	foes.sort()
+	if apart_km > 1:  # the strongest of each: neither commander turns away from the other
+		for codes: Array in [ours, foes]:
+			codes.sort_custom(func(a: String, b: String) -> bool:
+				return ArmySystem.fit_count(session.kernel.data, session.kernel.state, a) > ArmySystem.fit_count(session.kernel.data, session.kernel.state, b))
 	if ours.is_empty() or foes.is_empty():
 		push_error("battle encounter showcase needs two real armies")
 		return ""
@@ -85,8 +91,9 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 		var off_km := 3 + int(session.kernel.data.bal("battle_standoff_gap_m")) / 500
 		for code: String in ours:
 			var at: Vector2i = session.kernel.state.regiments[code].at()
-			for d: Vector2i in [Vector2i(1000, 0), Vector2i(-1000, 0), Vector2i(0, 1000), Vector2i(0, -1000)]:
-				var spot := at + d * off_km
+			for way: Vector2i in [Vector2i(1000, 0), Vector2i(-1000, 0), Vector2i(0, 1000), Vector2i(0, -1000)]:
+				var spot := at + way * off_km
+				var d := way * apart_km
 				if found or not grid.clear(spot, spot + d) or grid.is_water(grid.cell_of(spot)) \
 						or grid.is_water(grid.cell_of(spot + d)) \
 						or ArmyTerrain.town_at(session.kernel.data, MapCoords.metres_to_pack(session.kernel.data, spot)) != "" \
@@ -119,8 +126,11 @@ static func stage(session: Session, arm: String, foe_arm := "", skip := 0) -> St
 		theirs.y_m = mine.y_m + off.y
 		theirs.dest_x_m = theirs.x_m
 		theirs.dest_y_m = theirs.y_m
-		theirs.order = ArmySystem.ORDER_STANDBY)
-	session.run(&"advance_day")
+		theirs.order = ArmySystem.ORDER_STANDBY
+		if apart_km > 1:
+			ArmyRoute.set_march_m(session.kernel.data, st, unit, theirs.at()))
+	if apart_km <= 1:
+		session.run(&"advance_day")
 	print("battle staged: %s vs %s" % [ours[0], foes[0]])
 	return String(ours[0])
 
