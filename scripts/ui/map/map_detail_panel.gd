@@ -680,7 +680,7 @@ func _fill_army_group(card: FactCard.Army) -> void:
 		return
 	if same:
 		_title.text = group.name
-		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": session.kernel.data.realm_label(card.kingdom_code)})
+		_subtitle.text = Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.army_of", {"name": Words.realm_name(session.kernel.data, card.kingdom_code)})
 		_subtitle.visible = true
 	var head := _section_head("army_group", Words.say(session.kernel.data, session.kernel.state, "ui.map.army_group.regiments") if same else group.name)
 	head.text += " (%d)" % group.codes.size()

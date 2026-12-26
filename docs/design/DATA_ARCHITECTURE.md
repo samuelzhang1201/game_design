@@ -99,9 +99,9 @@ erDiagram
 
 | 域 | 表（行数） | 说明 |
 | --- | --- | --- |
-| 根目录（手工） | `map_info`（5）、`realm_bindings`（8）、`house_bindings`（7）、`landless_realms`（1）、`command_bindings`（1）、`realm_name_styles`（8，各国地名的风格）、`place_names`（4,710，由 `tools/map_import/name_places.py` 按风格生成的地名）、`place_name_overrides`（手写的名字，最后生效）、可选 `arms_bindings` | 开局没有土地、导出里也没有的王国写在 `landless_realms`（叛军 `rebel_realm`）；把故事里的 `{player_realm}` 等槽位绑到具体王国；把宫廷家族绑到省份；`command_bindings` 说故事里的一片军区（`western`）是哪几个省。**导入器从不写它们** |
+| 根目录（手工） | `map_info`（5）、`realm_bindings`（8）、`house_bindings`（7）、`command_bindings`（1）、`realm_name_styles`（8，各国地名的风格）、`place_names`（4,710，由 `tools/map_import/name_places.py` 按风格生成的地名）、`place_name_overrides`（手写的名字，最后生效）、可选 `arms_bindings` | 把故事里的 `{player_realm}` 等槽位绑到具体王国；把宫廷家族绑到省份；`command_bindings` 说故事里的一片军区（`western`）是哪几个省。**导入器从不写它们** |
 | `geography/` | `cells`（4,833）、`vertices`（9,892）、`biomes`（13）、`coasts`、`rivers`（180）、`routes`（557）、`markers` | 地形本身。格子就是地面，没有渲染图 |
-| `political/` | `kingdoms`（7）、`provinces`（203）、`burgs`（684）、`manors`（3,500）、`borders`、`province_borders`（212）、`diplomacy` | 开局的政治格局。**开局**归属，之后的变化在状态层 |
+| `political/` | `kingdoms`（7）、`provinces`（203）、`burgs`（684）、`manors`（3,500）、`borders`、`province_borders`（212）、`diplomacy`、`landless_realms`（1，手工） | 开局的政治格局。开局没有土地、导出里也没有的王国写在 `landless_realms`（叛军 `rebel_realm`），导入器不写它；它的名字各语言各有一条译文。**开局**归属，之后的变化在状态层 |
 | `economy/` | `provinces`（人口）、`burgs`、`goods`（71）、`production`（5,061）、`markets`（27）、`market_goods`（1,917）、`deals`（10,815）、`kingdoms` | 人口、城镇产出、市场、贸易流 |
 | `military/` | `kingdoms`、`regiments`（82）、`unit_types`、`raid_hosts`（3，手工维护） | 开局兵力；`raid_hosts` 是入侵的两波大军（`camp_day`：各团离开驻地、到集结地扎营的那天；`appear_day`、`role`，以及 `stays_if_flag`：出发那天若该故事旗已立，这支大军永远留在集结地，`ForeignCourts.keeps_home`） |
 | `society/` | `cultures`、`religions`、`zones` | 文化、宗教、区域 |

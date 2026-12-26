@@ -1,5 +1,5 @@
 extends SessionTest
-## The rebels are a realm of the pack without land (data/maps/<id>/landless_realms.csv): nobody
+## The rebels are a realm of the pack without land (data/maps/<id>/political/landless_realms.csv): nobody
 ## meets them before a revolt gives them a province or a host (MapOwnership.realms_in_play). One test
 ## goes over every list of realms, and one over the source, so that a new list is seen.
 

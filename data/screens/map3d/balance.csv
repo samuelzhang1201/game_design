@@ -6,6 +6,7 @@ map_lod_town_scale,1.0,world map: screen px per native map px at/above which tow
 map_lod_village_scale,2.5,world map: scale at/above which every burg gets a pin
 map_lod_town_pop,12000,world map: population a non-capital needs for a pin between the town and village scales
 map_label_scale_px,45.0,world map: kingdom label height in native map px — it scales with zoom like printed lettering
+map_label_fill,1.2,"world map: a kingdom label is lettered no longer than this share of the side of a square as large as its largest piece of land, so that a small realm's name stays on its own ground"
 map_label_min_px,16.0,world map: smallest kingdom label in screen px (below this the label is hidden)
 map_label_fade_from_px,80.0,"3D map: a kingdom name — a word map_label_scale_px pack px tall on the ground, so it grows as the camera comes in — shows whole up to this many screen px and fades out above it (Map3DGeometry.label_fade); ~20 km away at a 720 window"
 map_label_hide_px,110.0,"3D map: the screen px at which a kingdom name has faded out entirely and is hidden — nearer than ~15 km at a 720 window the names are gone, so they are the far, strategic view's lettering only"

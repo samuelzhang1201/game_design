@@ -231,7 +231,7 @@ static func manor_card(repo: DataRepository, state: GameState, cell: int) -> Fac
 	var card := FactCard.Manor.new("manor", MapManors.code_of(repo, cell), label, owner, label)
 	card.subtitle = MapObjects.province_title(repo, province)
 	if repo.kingdoms.has(owner):
-		card.subtitle = Msg.make("map.within", {"inner": card.subtitle, "outer": repo.realm_label(owner)})
+		card.subtitle = Msg.make("map.within", {"inner": card.subtitle, "outer": repo.realm_named(owner)})
 	card.cell = cell
 	card.house = house
 	card.center = MapTerrain.cell_center(repo, repo.cells.get(cell, {"vertex_ids": PackedInt32Array()}))

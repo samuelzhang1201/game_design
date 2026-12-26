@@ -78,22 +78,52 @@ static func set_owner(data: DataRepository, state: GameState,
 	return true
 
 
-## Where a kingdom's name belongs: the area-weighted centre of the provinces
-## it holds, so the label recentres when territory changes hands. Falls back
-## to the pack's own kingdom centre when the pack has no province areas.
+## The provinces of a kingdom's largest piece of land: those it holds that touch one another
+## (MapManors.province_neighbours), the piece with the most ground. In the pack's order.
+static func largest_piece(data: DataRepository, state: GameState, kingdom_code: String) -> Array[String]:
+	var touching := MapManors.province_neighbours(data)
+	var held := provinces_of(data, state, kingdom_code)
+	var best: Array[String] = []
+	var seen := {}
+	for first in held:
+		if seen.has(first):
+			continue
+		var piece: Array[String] = [first]
+		seen[first] = true
+		var walked := 0
+		while walked < piece.size():
+			for other: String in touching.get(piece[walked], []):
+				if other in held and not seen.has(other):
+					seen[other] = true
+					piece.append(other)
+			walked += 1
+		if ground_of(data, piece) > ground_of(data, best):
+			best = piece
+	return best
+
+
+## The ground of `provinces`, in square pixels of the pack.
+static func ground_of(data: DataRepository, provinces: Array[String]) -> float:
+	var sum := 0.0
+	for code in provinces:
+		var area := absf(float(data.provinces[code].area))
+		sum += area if area > 0.0 else 1.0
+	return sum
+
+
+## Where a kingdom's name belongs: the area-weighted centre of its largest piece
+## of land, so the label recentres when territory changes hands and never stands on
+## the ground between two pieces. Falls back to the pack's own kingdom centre for one without land.
 static func label_anchor(data: DataRepository, state: GameState,
 		kingdom_code: String) -> Vector2:
+	var piece := largest_piece(data, state, kingdom_code)
+	if piece.is_empty():
+		return data.kingdoms[kingdom_code].at if data.kingdoms.has(kingdom_code) else Vector2.ZERO
 	var sum := Vector2.ZERO
-	var weight := 0.0
-	for code in provinces_of(data, state, kingdom_code):
-		var area := absf(float(data.provinces[code].area))
-		if area <= 0.0:
-			area = 1.0
-		sum += data.provinces[code].at * area
-		weight += area
-	if weight > 0.0:
-		return sum / weight
-	return data.kingdoms[kingdom_code].at if data.kingdoms.has(kingdom_code) else Vector2.ZERO
+	for code in piece:
+		var one: Array[String] = [code]
+		sum += data.provinces[code].at * ground_of(data, one)
+	return sum / ground_of(data, piece)
 
 
 ## The kingdom holding `town` now: its occupier (GameState.occupations), else

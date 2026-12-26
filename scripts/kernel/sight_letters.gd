@@ -50,9 +50,8 @@ static func __sighting_letter(repo: DataRepository, state: GameState, rows: Arra
 
 
 ## The label of the kingdom a unit serves (its own realm slot, not a fixed one).
-static func __realm_word(repo: DataRepository, state: GameState, code: String) -> String:
-	var k := Units.realm_of(repo, code, state)
-	return repo.realm_label(k)
+static func __realm_word(repo: DataRepository, state: GameState, code: String) -> Variant:
+	return repo.realm_named(Units.realm_of(repo, code, state))
 
 
 ## A unit's arm as a word ("foot", "horse", "guns"), a message.

@@ -18406,6 +18406,9 @@ msgstr "{name}郡"
 msgid "map.province_form.tribe"
 msgstr "{name}部落"
 
+msgid "map.realm.rebels.label"
+msgstr "叛军"
+
 msgid "map.realm_form.empire"
 msgstr "{name}帝国"
 

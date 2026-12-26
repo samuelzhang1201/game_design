@@ -18949,6 +18949,9 @@ msgstr "{name} Shire"
 msgid "map.province_form.tribe"
 msgstr "{name} Tribe"
 
+msgid "map.realm.rebels.label"
+msgstr "Rebel Lords"
+
 msgid "map.realm_form.empire"
 msgstr "Empire of {name}"
 

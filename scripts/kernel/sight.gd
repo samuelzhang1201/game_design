@@ -415,7 +415,7 @@ static func ghost_card(repo: DataRepository, state: GameState, key: String) -> F
 	var men_text: Variant = Msg.make("sighting.card.about", {"men": Msg.num(g.men)}) if g.men > 0 else Intel.unclear()
 	# a host's name opens with its kingdom's: the initial is the kingdom's then
 	var card := FactCard.Army.new("army", Sighting.GHOST_CODE + key, label, kingdom, kingdom_label if label is Dictionary else String(label))
-	card.subtitle = Msg.make("sighting.card.host_of" if g.kind == Sighting.KIND_HOST else "sighting.card.regiment_of", {"kingdom_label": kingdom_label})
+	card.subtitle = Msg.make("sighting.card.host_of" if g.kind == Sighting.KIND_HOST else "sighting.card.regiment_of", {"kingdom_label": repo.realm_named(kingdom)})
 	card.piece = Units.piece_of(repo, reg) if reg != null else ""
 	card.stats.append(FactCard.Stat.new("army_total", men_text, Msg.make("sighting.card.headcount", {"men_text": men_text}), "headcount"))
 	card.say("under_arms", men_text)
