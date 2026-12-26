@@ -20,6 +20,19 @@ static func order_for(repo: DataRepository, state: GameState, codes: Array, town
 		"known_target_id": town, "encounter_policy": ""})
 
 
+## The tasks that have a unit besieging `town` or on the road to it, by id.
+static func tasks_at(state: GameState, town: String) -> Array[ArmyTask]:
+	var ids := state.army_tasks.keys()
+	ids.sort()
+	var out: Array[ArmyTask] = []
+	for id: String in ids:
+		var task := state.army_tasks[id]
+		if task.live_units().any(func(code: String) -> bool:
+				return ArmyTasks.besieging(state, code) == town and ArmyTasks.current(state, code) == task):
+			out.append(task)
+	return out
+
+
 ## The crown's records follow its orders: a unit whose newest order is no longer to besiege the town
 ## (recalled, sent elsewhere, gone) is in the siege no more, and one whose order is joins it, from the
 ## day the first of them has camped at the town, while the rest still march.

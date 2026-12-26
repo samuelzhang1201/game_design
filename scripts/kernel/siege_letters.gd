@@ -71,7 +71,7 @@ static func __facts(repo: DataRepository, state: GameState, town: String, events
 				lines.append_array(__event_lines(e))
 	var rec := SiegeOrders.of(repo, state, town)
 	if rec != null:
-		lines.append_array(__camp_lines(repo, state, rec))
+		lines.append_array(camp_lines(repo, state, rec))
 	var out: Array[Missive.Fact] = []
 	var dated := Msg.make("letter.label.on_date", {"date": Calendar.date_of_day(state.absolute_day()), "label": Msg.make("letter.label.siege")})
 	for line: Dictionary in lines:
@@ -102,7 +102,7 @@ static func __event_lines(e: Dictionary) -> Array:
 
 
 ## How it stands before the town, as the camp sees it.
-static func __camp_lines(repo: DataRepository, state: GameState, rec: Siege) -> Array:
+static func camp_lines(repo: DataRepository, state: GameState, rec: Siege) -> Array:
 	var men := SiegeTactics.pool(repo, state, Siege.of_town(state, rec.town))
 	var lines: Array = [Msg.make("letter.siege.strength_engines" if rec.engines_built > 0 else "letter.siege.strength",
 		{"men": men, "engines": rec.engines_built}),

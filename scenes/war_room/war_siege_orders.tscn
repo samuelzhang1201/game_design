@@ -1,0 +1,97 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/war_room/war_siege_orders.gd" id="1_siege"]
+
+[node name="SiegeOrders" type="VBoxContainer" unique_id=418822301]
+editor_description = "The siege's block on the docked folio: WarSiegeOrders fills it and shows it while the unit lies before an enemy town. STOP: a click here never holds the book up."
+visible = false
+mouse_filter = 0
+theme_override_constants/separation = 2
+script = ExtResource("1_siege")
+
+[node name="SiegeTitle" type="Label" parent="." unique_id=418822302]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioHeader"
+text = "The siege of Hallow Ford"
+
+[node name="Stands" type="Label" parent="." unique_id=418822303]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioValue"
+text = "We are 1,840 fit men before the town. We hold 2 of the 4 ways into the town. Its walls are whole."
+autowrap_mode = 3
+
+[node name="Works" type="VBoxContainer" parent="." unique_id=418822304]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="WorkProto" type="HBoxContainer" parent="Works" unique_id=418822305]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Work" type="Label" parent="Works/WorkProto" unique_id=418822306]
+custom_minimum_size = Vector2(88, 0)
+layout_mode = 2
+theme_type_variation = &"FolioLabel"
+text = "the ladders"
+
+[node name="Men" type="SpinBox" parent="Works/WorkProto" unique_id=418822307]
+custom_minimum_size = Vector2(84, 0)
+layout_mode = 2
+max_value = 1840.0
+rounded = true
+custom_arrow_step = 10.0
+
+[node name="Buys" type="Label" parent="Works/WorkProto" unique_id=418822308]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_type_variation = &"FolioValue"
+text = "ready in 8 days"
+autowrap_mode = 3
+
+[node name="Idle" type="Label" parent="." unique_id=418822309]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioLabel"
+text = "Without work: 40 of 1,840 men"
+
+[node name="Riding" type="Label" parent="." unique_id=418822310]
+unique_name_in_owner = true
+visible = false
+layout_mode = 2
+theme_type_variation = &"FolioValue"
+text = "The order to storm is on the road."
+autowrap_mode = 3
+
+[node name="SiegeButtons" type="HFlowContainer" parent="." unique_id=418822311]
+layout_mode = 2
+theme_override_constants/h_separation = 6
+theme_override_constants/v_separation = 2
+
+[node name="Divide" type="Button" parent="SiegeButtons" unique_id=418822312]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioTab"
+text = "Divide the men so"
+
+[node name="Storm" type="Button" parent="SiegeButtons" unique_id=418822313]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioTab"
+text = "Storm the town"
+
+[node name="Lift" type="Button" parent="SiegeButtons" unique_id=418822314]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioTab"
+text = "Lift the siege"
+
+[node name="SiegeQuote" type="Label" parent="." unique_id=418822315]
+unique_name_in_owner = true
+layout_mode = 2
+theme_type_variation = &"FolioValue"
+text = "2 gold filing + 3 gold courier. Takes effect when the courier arrives."
+autowrap_mode = 3
