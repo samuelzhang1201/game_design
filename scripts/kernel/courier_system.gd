@@ -112,6 +112,15 @@ static func dispatch_king_report(repo: DataRepository, state: GameState, battle_
 		MapCoords.metres_to_pack(repo, from), MapCoords.metres_to_pack(repo, KingSystem.position(state)))
 
 
+## A letter of no battle rides from `from_m` to the king as a battle's report does.
+static func dispatch_letter(repo: DataRepository, state: GameState, letter: Missive, from_m: Vector2i) -> Courier:
+	var order := CourierOrder.Report.new(-1, null, MapManors.field_label(repo, state,
+		letter.subject.code if letter.subject.kind == MapTarget.Kind.BURG else "", from_m))
+	order.letter = letter
+	return __set_out(repo, state, CourierKind.KING_REPORT, "", order,
+		MapCoords.metres_to_pack(repo, from_m), MapCoords.metres_to_pack(repo, KingSystem.position(state)))
+
+
 ## A new courier with `order`, who leaves `from` today for `to`, pack px.
 static func __set_out(repo: DataRepository, state: GameState, kind: String, target: String, order: CourierOrder,
 		from: Vector2, to: Vector2) -> Courier:

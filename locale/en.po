@@ -1875,6 +1875,9 @@ msgstr "SUMMON ITS MEN"
 msgid "card.order.town_wall"
 msgstr "Wall the town: {gold} gold, {days} days"
 
+msgid "card.order.town_wall_whole"
+msgstr "Wall the town: {gold} gold, {days} days. A wall wants men behind it: the town's militia alone cannot hold it against a host."
+
 msgid "card.order.tribute_end"
 msgstr "END THE TRIBUTE"
 
@@ -2132,6 +2135,9 @@ msgstr "{count} wounded return to the ranks each month"
 
 msgid "card.wall.in_building"
 msgstr "in building, {days} days left"
+
+msgid "card.wall.none"
+msgstr "none; needs a regiment"
 
 msgid "card.wall.rests"
 msgstr "in building, {days} days left; the work rests while the town is besieged"
@@ -4720,6 +4726,9 @@ msgstr "Orders to take the seat"
 
 msgid "courier.order.siege_assault"
 msgstr "Order to storm {town}"
+
+msgid "courier.order.siege_letter"
+msgstr "A letter from the camp before {town}"
 
 msgid "courier.order.siege_plan"
 msgstr "The men's division before {town}"
@@ -18609,6 +18618,9 @@ msgstr "Stance: {stance_label} on arrival, facing {compass}"
 msgid "letter.order.stand"
 msgstr "Stand"
 
+msgid "letter.order.storm_town"
+msgstr "Storm {town}"
+
 msgid "letter.order.summon"
 msgstr "Summon House {house}"
 
@@ -18643,6 +18655,66 @@ msgstr "This needs your hand, my lord: {matter}"
 
 msgid "letter.report.needs_too"
 msgstr "And this: {matter}"
+
+msgid "letter.siege.awaits_order"
+msgstr "We can storm the town, and await your order."
+
+msgid "letter.siege.begun"
+msgstr "We have sat down before {town} and the siege has begun."
+
+msgid "letter.siege.breached"
+msgstr "Our engines have broken the walls of {town}. There is a breach that men can go through."
+
+msgid "letter.siege.ladders"
+msgstr "The ladders for the walls of {town} are made."
+
+msgid "letter.siege.ladders_days"
+msgstr "The ladders are {percent} per cent made and will stand in {days_as_days}."
+
+msgid "letter.siege.ladders_part"
+msgstr "The ladders are {percent} per cent made."
+
+msgid "letter.siege.lifted_no_one"
+msgstr "No regiment is left before {town}, and the siege is over."
+
+msgid "letter.siege.lifted_over"
+msgstr "{town} has changed hands, and there is nothing left for us to besiege."
+
+msgid "letter.siege.lifted_recalled"
+msgstr "We have left {town} as you ordered."
+
+msgid "letter.siege.lost_again"
+msgstr "None of our men hold {town} any more, and its manors have gone back to their houses."
+
+msgid "letter.siege.odds"
+msgstr "If we stormed now we would be about {ours} against {theirs}, their walls counted."
+
+msgid "letter.siege.repulsed"
+msgstr "The storm of {town} was thrown back, and we are in our camps again."
+
+msgid "letter.siege.repulsed_ladders"
+msgstr "The storm of {town} was thrown back and the ladders are lost. We must make new ones before we can go over the walls."
+
+msgid "letter.siege.sacked"
+msgstr "The men sacked the town: goods worth {goods} go to your war stores."
+
+msgid "letter.siege.storm_goes_in"
+msgstr "The storm is ordered and goes in."
+
+msgid "letter.siege.strength"
+msgstr "We are {men} fit men before the town."
+
+msgid "letter.siege.strength_engines"
+msgstr "We are {men} fit men before the town, with siege engines: {engines}."
+
+msgid "letter.siege.taken"
+msgstr "{town} is yours after {days_as_days} of siege. Our regiments hold it."
+
+msgid "letter.siege.ways"
+msgstr "We hold {closed} of the {ways} ways into the town."
+
+msgid "letter.siege.yielded"
+msgstr "The garrison of {town} was starving and has given itself up, after {days_as_days} of siege. The town is yours, and our regiments hold it."
 
 msgid "letter.steward.grain"
 msgstr "the crown's stores hold {value} grain, and they should not be under {line}."
@@ -18920,6 +18992,18 @@ msgstr "The end of the revolt — {faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character} and {character_to} have become rivals"
+
+msgid "letter.title.siege_camp"
+msgstr "From the camp before {town}"
+
+msgid "letter.title.siege_lifted"
+msgstr "The siege of {town} is lifted"
+
+msgid "letter.title.siege_lost_again"
+msgstr "{town} is no longer ours"
+
+msgid "letter.title.siege_taken"
+msgstr "{town} is taken"
 
 msgid "letter.title.spy"
 msgstr "Spy report — {place}"
@@ -21036,6 +21120,12 @@ msgstr "Keep this point and click where the march goes next; drag the line to be
 msgid "order.route.add_waypoint.label"
 msgstr "Add waypoint"
 
+msgid "order.route.besiege.hint"
+msgstr "A draft: the units march to camps before the town and besiege it, once the council's resolutions are sealed"
+
+msgid "order.route.besiege.label"
+msgstr "Besiege {town}"
+
 msgid "order.route.cancel.hint"
 msgstr "Give this route up"
 
@@ -21856,6 +21946,21 @@ msgstr "the ladders"
 msgid "siege.tactic.mine"
 msgstr "the mine"
 
+msgid "siege.walls.breached"
+msgstr "Its walls are breached."
+
+msgid "siege.walls.crumbling"
+msgstr "Its walls are near breaking."
+
+msgid "siege.walls.none"
+msgstr "It has no walls."
+
+msgid "siege.walls.whole"
+msgstr "Its walls are whole."
+
+msgid "siege.walls.worn"
+msgstr "Its walls are battered, but hold."
+
 msgid "sighting.ago"
 msgid_plural "sighting.ago"
 msgstr[0] "a day ago"
@@ -22318,6 +22423,9 @@ msgstr "The order is withdrawn."
 
 msgid "ui.map.army.refused_one"
 msgstr "{regiment}: {why}"
+
+msgid "ui.map.army.siege_pencilled"
+msgstr "The siege of {town} is pencilled in."
 
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
@@ -23360,6 +23468,9 @@ msgstr "Ask the Council"
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.addwaypoint.text"
 msgstr "Add waypoint"
 
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.besiege.text"
+msgstr "Besiege Hallow Ford"
+
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.cancel.text"
 msgstr "Cancel"
 
@@ -24164,6 +24275,9 @@ msgstr "By your own orders and answers, not in the monthly figure:"
 
 msgid "ui.top.purse_rest"
 msgstr "{amount_signed} in {count} smaller lines"
+
+msgid "ui.war.deploy.besiege"
+msgstr "{who} → besieges {town}"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} gold"

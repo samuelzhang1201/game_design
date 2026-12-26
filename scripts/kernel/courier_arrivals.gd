@@ -99,7 +99,7 @@ static func ride_ahead(repo: DataRepository, state: GameState, c: Courier) -> Ah
 ## set_out events, the day's dispatch).
 static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
 	if c.is_king_report():
-		__hand_over_report(repo, state, (c.first() as CourierOrder.Report).report)
+		__hand_over_report(repo, state, c.first() as CourierOrder.Report)
 		return CourierSystem.event_of("delivered", c)
 	# a decree writes its place's law and touches no order of the column
 	if c.first() is CourierOrder.Decree:
@@ -127,7 +127,13 @@ static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dicti
 	return ev
 
 
-static func __hand_over_report(repo: DataRepository, state: GameState, report: KingReport) -> void:
+static func __hand_over_report(repo: DataRepository, state: GameState, brought: CourierOrder.Report) -> void:
+	if brought.letter != null:
+		var written := brought.letter.clone()
+		written.day = state.absolute_day()
+		MissiveLog.add(repo, state, written)
+		return
+	var report := brought.report
 	BattleEvents.receive_report(state, report)
 	var facts: Array[Missive.Fact] = []
 	for fact in report.facts:
