@@ -52,3 +52,15 @@ func test_an_arm_with_no_crew_or_a_price_below_0_does_not_open_the_game() -> voi
 	f.close()
 	assert_false(DataCsv.read_lines(_path, func(line: CsvLine) -> void: ArmRule.Hire.of(line)))
 	assert_eq(DataRepository.last_error, "lines/towns.csv row 2, column noble_gold: -1 is below 0")
+
+
+func test_a_line_keeps_the_first_thing_wrong_with_it() -> void:
+	DataRepository.last_error = ""
+	var line := CsvLine.new("towns.csv", ["name", "souls"])
+	line.take(2, ["Ash", "many"])
+	assert_eq(line.text("name"), "Ash")
+	assert_eq(line.error, "", "nothing is wrong yet")
+	line.whole("souls")
+	line.text("river")
+	assert_eq(line.error, "towns.csv row 2, column souls: \"many\" is no whole number")
+	assert_eq(DataRepository.last_error, "", "whoever reads the table hands it on")

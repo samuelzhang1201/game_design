@@ -10,9 +10,8 @@ func test_chains_parse_from_the_row() -> void:
 	assert_eq(Fixture.art({"chains": "ATTACK:ATTACK;SLASH;ATTACK_VAR1|DEFEND:GARRISON"}).chains,
 		{"ATTACK": ["ATTACK", "SLASH", "ATTACK_VAR1"], "DEFEND": ["GARRISON"]})
 	assert_eq(Fixture.art({}).chains, {})
-	Fixture.art({"chains": "ATTACK|:SLASH"})
-	assert_string_contains(DataRepository.last_error, "chains", "a part without both sides is refused at the loading")
-	DataRepository.last_error = ""
+	assert_string_contains(Fixture.art_error({"chains": "ATTACK|:SLASH"}), "chains",
+		"a part without both sides is refused at the loading")
 
 
 func test_the_pick_is_stable_in_range_and_differs_between_figures() -> void:
