@@ -258,6 +258,9 @@ var idle_buildings: Dictionary = {}
 ## Kingdom codes whose trade route the crown has closed: a
 ## closed route still carries its trade in the books, and pays no toll.
 var closed_routes: Array = []
+## Pool of goods (strategic, civil) -> the gold's worth of it the crown has sold and the factor has not
+## yet sold on: what his price falls by (GoodsFactor). A pool of which nothing lies with him is absent.
+var factor_stock: Dictionary[String, int] = {}
 ## flow type -> character id, only flows given away from their seat.
 var governors: Dictionary = {}
 ## character id -> {flow type -> whole gold skimmed on that flow since an
@@ -524,6 +527,7 @@ func to_dict() -> Dictionary:
 		"workshop_rate": encode_values(workshop_rate.duplicate(true)),
 		"idle_buildings": idle_buildings.duplicate(true),
 		"closed_routes": closed_routes.duplicate(),
+		"factor_stock": encode_values(factor_stock.duplicate()),
 		"governors": governors.duplicate(true),
 		"skims": encode_values(skims.duplicate(true)),
 		"caught": encode_values(CaughtSkim.save(caught)),
@@ -821,6 +825,8 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.idle_buildings = d.get("idle_buildings", {}).duplicate(true)
 	# Saves from before the trade routes carry none: every route is open.
 	s.closed_routes = (d.get("closed_routes", []) as Array).duplicate()
+	# Saves from before the factor's price moved carry none: his barns are empty.
+	s.factor_stock.assign(decode_values(d.get("factor_stock", {})))
 	ChangeLog.read(decode_values(d.get("manor_log", [])), s.manor_log)
 	if s.loaded_save_version < 10:
 		ChangeLog.keep_sentences(s.manor_log)
