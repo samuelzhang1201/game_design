@@ -6,6 +6,9 @@ extends RefCounted
 ## of its threads, every figure with its source and its age. No numeric
 ## credibility.
 
+## The stars of the goods the factor buys.
+const FACTORS_GOODS: Array[String] = ["civil_goods", "strategic_goods"]
+
 
 ## The thing whose own card the map already has, null for a node with none
 ## (its card is `entry`).
@@ -40,6 +43,8 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 	var head: Variant = _head(repo, state, kind, rest)
 	if not Msg.is_blank(head):
 		lines.append(head)
+	if kind == "type" and rest in FACTORS_GOODS:
+		lines.append(GoodsFactor.said_of_buildings(repo, state))
 	var folds: Variant = _folds_line(repo, node_id, picture)
 	if not Msg.is_blank(folds):
 		lines.append(folds)
@@ -77,7 +82,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 static func _head(repo: DataRepository, state: GameState, kind: String, rest: String) -> Variant:
 	match kind:
 		"type":
-			if rest in ["civil_goods", "strategic_goods"]:
+			if rest in FACTORS_GOODS:
 				return GoodsFactor.said(repo, state, rest.trim_suffix("_goods"), GoodsFactor.full_permille(repo))
 		"supply_line":
 			if not state.regiments.has(rest) \

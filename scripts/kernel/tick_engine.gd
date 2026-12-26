@@ -35,6 +35,12 @@ var last_month_report: TickReport
 var __in_parts: DayResolution = null
 ## The next piece of the phase under way (__run_pieces); 0 between phases.
 var __piece := 0
+## Every province's wealth rate is worked out in that many pieces of the month's end.
+const WEALTH_SHARES := 4
+## What one piece of the month's end leaves for the next: the month split by purse, and the wealth
+## rates so far. Empty between days: a day in parts always ends before anything else is asked.
+var __month_split: RealmEconomy.PurseSplit = null
+var __wealth_rates := {}
 
 func _init(d: DataRepository) -> void:
 	data = d
@@ -282,6 +288,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 				KingSystem.step_day(data, state)
 			CampSystem.finish_day(data, state, state.absolute_day())
 			Sight.update(data, state)
+			TownMilitia.send_back(data, state)
 		"SUPPLY_AND_CONDUCT":
 			return __run_pieces([
 				func() -> void:
@@ -301,13 +308,15 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 					today.journal.conduct = day_conduct.duplicate(true),
 			], in_parts)
 		"DAILY_ECONOMY":
-			RealmEconomy.step_day(data, state)
-			HouseMen.step_day(data, state)
-			ForeignCourts.step_day(data, state)
-			ArmyPay.step_day(data, state)
-			HouseLevies.step_day(data, state)
-			ArmyPay.unpaid_leave(data, state)
-			Revolts.step_day(data, state)
+			return __run_pieces([
+				func() -> void: RealmEconomy.step_day(data, state),
+				func() -> void: HouseMen.step_day(data, state),
+				func() -> void: ForeignCourts.step_day(data, state),
+				func() -> void: ArmyPay.step_day(data, state),
+				func() -> void: HouseLevies.step_day(data, state),
+				func() -> void: ArmyPay.unpaid_leave(data, state),
+				func() -> void: Revolts.step_day(data, state),
+			], in_parts)
 		"REPORTS":
 			var host_news := MissiveWriter.host_news(data, state, day_ai)
 			if host_news != null:
@@ -396,6 +405,8 @@ func __open_substep(state: GameState) -> void:
 	if not host_arrivals.is_empty():
 		day_ai.append_array(host_arrivals)
 		__keep_host_events(state)
+	if index == 0 or not state.day_resolution.march_entries.is_empty():   # nobody comes in sight while nobody marches
+		Sight.meet(data, state)
 	var contacts := BattleDay.prepare_day(data, state) if index == 0 \
 		else BattleContacts.discover_contacts(data, state)
 	var paused := ArmyTasks.pause_battles(state)
@@ -693,10 +704,20 @@ func _settle_month(state: GameState) -> TickReport:
 
 ## The month's settlement, in order, into a new `last_month_report`.
 func __month_pieces(state: GameState) -> Array[Callable]:
-	return [
+	var pieces: Array[Callable] = [
+		# the month that just ended is settled BEFORE the tick moves: its lines are the month's own
+		# (growth of tick t), and the ledger reasons carry its tick
 		func() -> void:
 			last_month_report = TickReport.new()
-			__month_goods(state, last_month_report),
+			__month_income(state, last_month_report),
+		# the same goods into the towns that hold them: the metrics just raised are the towns' sums
+		func() -> void: TownStores.deposit_month(data, state),
+		func() -> void: __month_costs(state, last_month_report),
+		func() -> void: __month_goods(state, last_month_report),
+	]
+	for share in WEALTH_SHARES:
+		pieces.append(__month_wealth.bind(state, share))
+	pieces.append_array([
 		func() -> void: __month_towns(state),
 		func() -> void:
 			ArmyPay.settle_month(data, state)
@@ -706,14 +727,23 @@ func __month_pieces(state: GameState) -> Array[Callable]:
 		func() -> void: __month_laws(state, last_month_report),
 		func() -> void: __month_supply(state),
 		func() -> void: __month_turn(state, last_month_report),
-	]
+	])
+	return pieces
+
+
+## Share `share` of the provinces' wealth rates (WEALTH_SHARES); the last settles the tiers.
+func __month_wealth(state: GameState, share: int) -> void:
+	if share == 0:
+		__wealth_rates = {}
+	__wealth_rates.merge(Intel.wealth_rates(data, state, share, WEALTH_SHARES))
+	if share == WEALTH_SHARES - 1:
+		# The provinces' wealth tiers are settled with the month: state, so
+		# no reader's timing can decide what a spy's report says.
+		state.wealth_tiers = Intel.tiers_of(__wealth_rates)
+		__wealth_rates = {}
 
 
 func __month_goods(state: GameState, r: TickReport) -> void:
-	# The month that just ended is settled BEFORE the tick moves: its lines
-	# are the month's own (growth of tick t), and the ledger reasons carry
-	# its tick.
-	_settle_economy(state, r)
 	# Buildings eat: with this month's goods in, the lord's input buildings buy
 	# next month's inputs, or stand idle. The province key and
 	# the realm signature carry idle_buildings, so only a
@@ -743,9 +773,6 @@ func __month_goods(state: GameState, r: TickReport) -> void:
 
 
 func __month_towns(state: GameState) -> void:
-	# The provinces' wealth tiers are settled with the month: state, so
-	# no reader's timing can decide what a spy's report says.
-	Intel.settle_wealth_tiers(data, state)
 	# Whatever else moved the strategic pools this month (the workshops'
 	# lines, the industry's inputs) is settled into the towns.
 	TownStores.reconcile(data, state)
@@ -847,19 +874,24 @@ func __month_turn(state: GameState, r: TickReport) -> void:
 	MilitaryRoster.forget_spent(state)
 	r.purses = Purses.close_month(state)
 
+## The month's money at once, as its three pieces settle it (__month_pieces).
+func _settle_economy(state: GameState, r: TickReport) -> void:
+	__month_income(state, r)
+	TownStores.deposit_month(data, state)
+	__month_costs(state, r)
+
+
 ## The month's settlement: the tax of the crown's own manors to the lord's
 ## purse, the dues of every house of the realm to the crown's treasury
 ## (HouseContract.settle_month moves the houses' purses), the crown's share of
-## the other goods, less the loans due (CrownLoans.settle_month), the ministers'
-## salaries and the court's ration; the
-## harvest in autumn. Whole gold, from RealmEconomy's sums. Fills
+## the other goods. Whole gold, from RealmEconomy's sums. Fills
 ## `began_withholding` with the families that began to withhold this month.
-func _settle_economy(state: GameState, r: TickReport) -> void:
+func __month_income(state: GameState, r: TickReport) -> void:
 	# Every key is there: GameState.default_metrics is the one place a
 	# metric's presence is settled, for a fresh campaign and an old save alike.
-	var m := state.metrics
 	HouseContract.ensure(data, state)
 	var p := RealmEconomy.purses(data, state)
+	__month_split = p
 	began_withholding = HouseContract.settle_month(data, state, p.houses)
 	# Two purses. The LORD's: the tax of the manors the player's house holds and
 	# the goods of the provinces it controls, in full.
@@ -872,9 +904,14 @@ func _settle_economy(state: GameState, r: TickReport) -> void:
 	_apply(r, state, "strategic", float(p.crown.strategic),
 		Msg.make("world.month.crown_strategic"))
 	_apply(r, state, "grain", float(p.crown.civil), Msg.make("world.month.crown_civil"))
-	# ...and the same goods into the towns that hold them: the metrics just
-	# raised are the towns' sums.
-	TownStores.deposit_month(data, state)
+
+
+## What the month costs: the loans due (CrownLoans.settle_month), the ministers' salaries and the
+## court's ration; and what the lord's own fields and walls bring, the harvest in autumn.
+func __month_costs(state: GameState, r: TickReport) -> void:
+	var m := state.metrics
+	var p := __month_split
+	__month_split = null
 	_set_metric(r, m, "tax_income", float(p.lord.tax + p.crown.tax), Msg.make("world.month.tax_income"))
 	# The court is the crown's: its ministers and its table.
 	var paid := RealmEconomy.salaries(data, state)

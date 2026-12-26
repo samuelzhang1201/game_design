@@ -272,7 +272,7 @@ func __feed_people(state: GameState) -> Array:
 ## `line`, at most the share he advises and what the factor sells on in a month, and only what he takes.
 func __for_the_factor(state: GameState, metric: String, line: float) -> int:
 	var stock: float = state.metrics[metric]
-	var most := mini(int(stock * data.bal("advice_trade_permille") / 1000.0), int(data.bal("goods_factor_sells_on")))
+	var most := mini(int(stock * data.bal("advice_trade_permille") / 1000.0), GoodsFactor.a_month(data, state))
 	return __in_steps(mini(mini(int(stock - line), most), GoodsFactor.room(data, state, "civil")))
 
 

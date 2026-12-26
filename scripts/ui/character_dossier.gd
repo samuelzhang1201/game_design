@@ -9,7 +9,7 @@ func _ready() -> void:
 	%DossierClose.pressed.connect(hide)
 	session.on(&"revision", func() -> void:
 		if visible:
-			dossier.refresh_inquiry())
+			dossier.orders.refresh())
 
 func show_character(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id): return

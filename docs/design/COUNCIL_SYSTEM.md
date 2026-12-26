@@ -92,7 +92,7 @@ A minister who leaves the court or dies leaves an empty seat, and what it costs 
 - **It is remembered**: the one seated thinks the better of the king (+10), each other candidate who could have had the seat the worse (−5). A commander gives up the regiment.
 - **The council asks for it** every month the chair is empty, and two ministers name two people for it. A grave trouble, such as a dearth, is heard first.
 
-Only the Chancellor's seat has candidates: nothing in the prologue empties another. Whatever first can (#1244) adds the rows, and with them the check of the scenes that call that minister by name.
+Only the Chancellor's seat has candidates: nothing in the prologue empties another. A minister whose seat has no candidate cannot be sent away ("Arrest and exile", below). Whatever first empties another seat adds the rows, and with them the check of the scenes that call that minister by name.
 
 **The scenes keep to the truth.** A scene that means the office asks for `seat_filled=<seat>`; one that means the person asks for `holds=<seat>:<character id>`. The scenes that depend on it are in `PROLOGUE_ACTS.md` §3.7.
 
@@ -213,9 +213,9 @@ The order call's `impacts` carries a `court_reaction` block alongside `actions` 
 
 ## Relationships
 
-Directed graph. **Built:** `GameState.relationships`, a list of `Tie` (from, to, type, sentiment, baseline and its log of reasons) seeded from `data/council/relationships.csv` (`from_id,to_id,rel_type,sentiment,reason`). Types in use: `kin` `marriage` `ally` `rival` `grudge` `liege` `admires` `puppet` `patron`, plus `acquaintance` for an edge first created by a shock. Event choices shock an edge with the `rel:` effect op (clamped ±100, with a reason); every month each edge heals `relationship_drift_per_tick` (0.5) toward its baseline, the founding value or the feeling the tie formed with; `RelationshipGraph.ties_for` hands the strongest edges as messages (`opinion.tie.*`), which each role's persona prompt and the dossier's ties tab both word. See `role_player.md` §Relationships.
+Directed graph. **Built:** `GameState.relationships`, a list of `Tie` (from, to, type, sentiment, baseline and its log of reasons) seeded from `data/council/relationships.csv` (`from_id,to_id,rel_type,sentiment,reason`). Types in use: `kin` `marriage` `ally` `rival` `grudge` `liege` `admires` `puppet` `patron`, plus `acquaintance` for an edge first created by a shock and `blood_feud` ("Arrest and exile", below). Event choices shock an edge with the `rel:` effect op (clamped ±100, with a reason); every month each edge heals `relationship_drift_per_tick` (0.5) toward its baseline, the founding value or the feeling the tie formed with; `RelationshipGraph.ties_for` hands the strongest edges as messages (`opinion.tie.*`), which each role's persona prompt and the dossier's ties tab both word. See `role_player.md` §Relationships.
 
-Designed types not yet in the data: `mentor` `debt` `blood_feud`.
+Designed types not yet in the data: `mentor` `debt`.
 
 **Ties that form by themselves** (`CourtTies`, built). Once a month, after the month's opinions have moved and before the factions, at most one pair becomes rivals or friends; no random number decides it. Only people at court, alive and of the player's realm, and only a pair with no tie yet or merely acquainted: kin stay kin. Both get the tie, one each way, at ±30, which is also what it heals toward. Views are measured as the straight line between two ideologies over the five axes (0 to about 447). The numbers are the `tie_*` rows of `data/council/balance.csv`.
 
@@ -227,11 +227,9 @@ A minister takes a side on a decision when it moves their opinion of the king; i
 
 The player reads why in the letter that tells of it, in the dossier's ties and on the thread's card on the LEDGER's Court lens. Two rivals in one faction loosen it (`FactionCourse.cohesion_of`).
 
-*Not yet built*:
+**Blood feud** (`Punishments.leave_feud`): the kin of somebody the king sends away hold it against him for good. *Not yet built*: the feud of the kin of one executed, and its inheritance, at 50% strength, by their children.
 
-- **Blood feud** when you execute or imprison someone's kin. Never decays. Inherits at 50% strength to their children.
-
-That last one is the sharpest tool in the box. Executing a troublesome noble solves this turn's problem and creates a lifelong enemy in his son, who will be at your court in twenty years. Over a 60-year campaign this compounds into real history.
+The feud is the sharpest tool in the box. Executing a troublesome noble solves this turn's problem and creates a lifelong enemy in his son, who will be at your court in twenty years. Over a 60-year campaign this compounds into real history.
 
 ## Factions
 
@@ -239,7 +237,7 @@ That last one is the sharpest tool in the box. Executing a troublesome noble sol
 
 A faction has a row in `data/council/factions.csv`: its leader, and the highest stage it may stand at (`stage_cap`). `data/council/faction_beats.csv` names the story branch it brings before the council at a stage, and the month before which it does not. An event founds it (`PROLOGUE_ACTS.md` §7.3). To come: factions form when the kernel detects ≥2 characters sharing a grievance axis, with `loyalty` below threshold and `ambition` above it; a `kin_of_king` or `amb_ruthless` character can seed one alone.
 
-**Commitment** is how far a member will go, 0 to 100. Each month it moves 2 toward his resolve: 50, plus half of (his tie to the leader − his opinion of the king); the leader's own tie counts as 50. So whatever moves an opinion, a reward or a broken promise, works on the faction by itself, slowly. A member below 25 leaves, and one whom an event takes out of it is not drawn in again; the leader never does, and a faction whose leader dies or leaves the court is over. Once a month the faction draws in the one person of the king's family, the nobility or the council with the highest resolve, among those who sit at the council or have a tie to its leader, if it is 60 or more, his loyalty at most 45 and his ambition at least 45. He begins at 40.
+**Commitment** is how far a member will go, 0 to 100. Each month it moves 2 toward his resolve: 50, plus half of (his tie to the leader − his opinion of the king); the leader's own tie counts as 50. So whatever moves an opinion, a reward or a broken promise, works on the faction by itself, slowly; only a blood feud does not yield to it. A member below 25 leaves, and one whom an event takes out of it is not drawn in again; the leader never does, and a faction whose leader dies or leaves the court is over. Once a month the faction draws in the one person of the king's family, the nobility or the council with the highest resolve, among those who sit at the council or have a tie to its leader, if it is 60 or more, his loyalty at most 45 and his ambition at least 45. He begins at 40.
 
 **Faction power** = Σ over members of (`sk_intrigue` + `sk_martial` + title weight) × commitment × cohesion, where each house among them adds one for every 400 living men of its regiments, once, at the commitment of its most committed member, plus the leverage the state gives it (`data/council/faction_leverage.csv`). Cohesion falls with each member, with each pair of rivals among them and with the spread of their ideologies, which is what makes `FACTION_SPLIT` work. The numbers are the `faction_*` rows of `data/council/balance.csv`.
 
@@ -300,6 +298,24 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
 - **While it lasts** commitment moves as before, but the faction's stage stands still, nobody new is drawn in, and the king's two orders against it are refused. A house whose last open member leaves goes home the same day with its land and what is left of its men, and its people are at court again.
 - **The end**: when the last house has gone home or nobody leads the faction, the crown has won. Won or on terms, the land is the crown's again at once, and each regiment once it is out of battle. Lost, nothing moves back.
 
+### Arrest and exile
+
+*Built: the cell, the way out of it and exile (`Punishments`, #1244). Not built: execution.*
+
+`CHARACTER_PUNISH` names a person and a mode. Without a mode it is a reprimand, which costs the person's goodwill (−10) and nothing else.
+
+`imprison` puts somebody in the crown's cells, and `exile` sends them out of the realm for good. No trial is needed, and no die is thrown. Either way they leave the court and their seat, their command and their regiment, and every faction they stood in; a faction whose leader goes is over.
+
+- **Who cannot be taken**: the king; one who is in a cell already; one who is not at his court or not of his realm; the enemy's prisoner; an officer whose regiment is in a fight; a minister whose seat nobody else can be asked to take (`candidates.csv`); and whoever the chapter's scenes still need (`data/council/story_people.csv`, `PROLOGUE_ACTS.md` §7.4). Lady Corina and Aymer are needed as long as the Duke's party stands, Lord Edgar until the second wave has been and gone, and Aldwin Reeve until the New Year's Council of month 13. No refusal says what the king does not know.
+- **Legitimacy** pays: −3 for a cell and −4 for exile, or −1 for either where the king can prove what he punishes. He can where an audit caught the person skimming, where he has been told of a conspiracy and knows them to stand in it, and where the story gave him the proof (`data/council/crown_proofs.csv`: the clerk and the receipt against Aldwin Reeve).
+- **Their kin never forgive it.** Kin are those at court who are tied to them by blood or marriage (`relationships.csv`), and those of their house who sit at the council or have a part in the story (`story_people.csv`), but not one who has no love for them. Each thinks the worse of the king (−20), and their tie to him becomes a blood feud at −60 or lower. The tie returns to that whatever is done for them later, and in a faction's reckoning ("Factions", commitment) they think no better of the king than their feud. The rest of the house answers through the house's regard for the crown. So a cell or exile takes one enemy from the table and leaves the kin at it.
+- **Who is held** is one mark on the person (`Character.HELD`), which the story writes too (`hold`, `free`, `PROLOGUE_ACTS.md` §7.1). In a cell: held, and gone from the court. Held without that: at court under the king's eye, as Aymer is by C0-33 ②; he can still be put in a cell.
+- **`CHARACTER_FREE`** lets go whomever the crown holds, the story's prisoners as well, unless a scene of the chapter still counts on finding them there. They are at court again without a seat or a command, and think better of the king (+15); legitimacy pays −1, and their kin's feud stands.
+
+The person's own page offers the cell and exile, with what each costs and how many of their kin will never forgive it, or why they are refused; it takes a second press, since the feud cannot be undone. One the king holds has the way out there instead, and their house's page names them under "In Your Cells". Any of it may be typed.
+
+The numbers are the `imprison_*`, `exile_*`, `free_*` and `feud_*` rows of `data/council/balance.csv`.
+
 ### The Spymaster's inquiry
 
 `CHARACTER_INVESTIGATE` sets the Spymaster on one person of the king's realm who is at court (`Inquiries`; `GameState.inquiry`). It costs 15 gold, he looks into one person at a time, and four months pass before he can be sent again. It is offered on the person's own page, with its price and the day of the letter or why it is refused, and may be typed for anybody. With the seat empty it is refused, and so are the king and the Spymaster himself; no refusal says what an inquiry would find.
@@ -322,7 +338,7 @@ Rules:
 
 1. **Only reachable from stage 4.** Never a random event.
 2. **Always telegraphed.** With a Spymaster: explicit warnings. Without: ambient signs — a guard reassigned, a dish tasted twice, a courtier absent from council. The information is available; the player has to be paying attention.
-3. **Player has counters.** `GUARD_ADJUST`, `CHARACTER_INVESTIGATE` (built), arrest, preemptive concession.
+3. **Player has counters.** `GUARD_ADJUST`, `CHARACTER_INVESTIGATE`, arrest and exile (built), preemptive concession.
 4. **Success is not instant death.** Roll on a table: failed attempt (conspiracy exposed) → wounded (`maimed`, temporary capacity loss) → incapacitated (regency) → killed. Weight heavily toward the first two.
 5. **Death is not necessarily game over.** Succession to your heir is the better outcome — it continues the campaign, adds narrative weight, and turns a punishment into a story. Reserve hard game-over for stage 6 deposition with no heir.
 
