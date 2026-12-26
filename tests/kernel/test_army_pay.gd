@@ -438,10 +438,9 @@ func _a_month_owed() -> Missive:
 	return _letters("pay_missed")[-1]
 
 
-## The order the letter offers for `code`, null for none.
-func _offer_for(letter: Missive, code: String) -> OrderOffer:
+func _offer(letter: Missive, action: String) -> OrderOffer:
 	for offer in MissiveBoard.orders_of(data, s, letter):
-		if offer.label["params"]["regiment"] == code:
+		if offer.request.action_code == action:
 			return offer
 	return null
 
@@ -450,24 +449,29 @@ func test_the_letter_on_missed_pay_names_the_men_kept_in_the_field_for_nothing()
 	_whole_campaign()
 	var each := ArmyPay.month_of_each(data, s)[crown_reg]
 	assert_between(each.here, each.at_home * 5, each.at_home * 5 + 4, "five times the pay, each floored")
-	var letter := _a_month_owed()
-	var facts := _facts(letter)
+	var facts := _facts(_a_month_owed())
 	assert_eq(facts["idle@" + crown_reg].told(),
 		Msg.make("letter.pay.idle_one", {"here": Msg.num(each.here), "home": Msg.num(each.at_home)}))
 	assert_eq(facts["idle"].told()["params"]["n"], IdleRegiments.of(data, s).size())
-	var offer := _offer_for(letter, crown_reg)
-	assert_eq([offer.request.action_code, offer.error], ["ARMY_MARCH", Msg.ok()])
 
 
-func test_the_order_under_it_brings_the_regiment_to_the_crowns_land_and_is_gone() -> void:
+func test_a_king_with_an_empty_chest_sends_the_crowns_men_home() -> void:
 	_whole_campaign()
 	var letter := _a_month_owed()
-	s.metrics["treasury"] = 100.0
-	var request := _offer_for(letter, crown_reg).request
-	var to := MapTarget.point(Vector2(request.params["x"], request.params["y"]))
+	s.metrics["treasury"] = -65.0
+	var offer := _offer(letter, "CROWN_SEND_HOME")
+	assert_eq(offer.error, Msg.ok(), "it costs no gold")
+	var marshal: Character = s.characters[s.council["marshal"]]
+	var regard := marshal.opinion
+	assert_true(ActionSystem.new(data).execute(offer.request, s).ok)
+	assert_eq(float(s.metrics["treasury"]), -65.0)
+	assert_lt(marshal.opinion, regard, "the marshal likes it no better than a house's men sent home")
+	var regiment := Regiment.of(s, crown_reg)
+	assert_eq(regiment.order, ArmySystem.ORDER_MARCH)
+	var to := MapTarget.point(MapCoords.metres_to_pack(data, Vector2i(regiment.dest_x_m, regiment.dest_y_m)))
 	assert_eq(MapManors.controller_of(data, s, MapManors.province_at(data, to, s)), MapManors.crown(s))
-	assert_true(ActionSystem.new(data).execute(request, s).ok)
-	assert_null(_offer_for(letter, crown_reg), "its rider is on the road")
+	assert_null(_offer(letter, "CROWN_SEND_HOME"), "all of them are on the road")
+	assert_eq(ActionSystem.new(data).validate(ActionRequest.make("CROWN_SEND_HOME", {}), s)["key"], "order.refused.none_idle")
 
 
 func test_a_houses_men_past_their_free_days_go_home_by_its_order() -> void:
@@ -475,9 +479,8 @@ func test_a_houses_men_past_their_free_days_go_home_by_its_order() -> void:
 	_place(harrow_reg, harrow_home)
 	_serve(harrow_reg, 0)
 	var letter := _a_month_owed()
-	var offer := _offer_for(letter, harrow_reg)
-	assert_eq([offer.request.action_code, offer.request.params["house"], offer.request.params["regiments"], offer.error],
-		["HOUSE_SEND_HOME", "Harrow", [harrow_reg], Msg.ok()])
+	var offer := _offer(letter, "HOUSE_SEND_HOME")
+	assert_eq([offer.request.params["house"], offer.request.params["regiments"], offer.error], ["Harrow", [harrow_reg], Msg.ok()])
 	assert_eq(_facts(letter)["idle@" + harrow_reg].told()["params"]["home"], Msg.num(0), "its house pays it there")
 
 
