@@ -90,7 +90,7 @@ A minister who leaves the court or dies leaves an empty seat, and what it costs 
 - **Not before month 14**: the New Year's Council of month 13 (C0-20) finds the chair empty.
 - **Nobody who thinks ill of the king serves him**: below `recruit_min_opinion` (0) the candidate refuses, and the refusal says what may change it. One who has a seat, has left the court, is dead or is a prisoner cannot be asked.
 - **It is remembered**: the one seated thinks the better of the king (+10), each other candidate who could have had the seat the worse (−5). A commander gives up the regiment.
-- **The council asks for it** every month the chair is empty, and two ministers name two people for it. A grave trouble, such as a dearth, is heard first.
+- **The council asks for it** every month the chair is empty, and two ministers name two people for it. A grave trouble, such as a dearth, is heard first. The empty chair by the seal names all who can be asked.
 
 Only the Chancellor's seat has candidates: nothing in the prologue empties another. A minister whose seat has no candidate cannot be sent away ("Arrest and exile", below). Whatever first empties another seat adds the rows, and with them the check of the scenes that call that minister by name.
 
@@ -101,6 +101,24 @@ Only the Chancellor's seat has candidates: nothing in the prologue empties anoth
 A free text box with no prompt is intimidating and produces bad input. A chancellor saying *"The salt duty is bringing in a third less than last year — merchants are routing around the coast road to avoid it. I'd cut it by four points and make it back on volume. Or we hold firm and I find the money elsewhere. Your call."* produces good input, because it teaches the player the vocabulary, the causal model, and the available levers all at once.
 
 Suggestions are also **clickable, which means zero LLM parse cost**. Early-game players who mostly click are cheap to serve. That's a nice alignment between tutorial design and unit economics.
+
+## Every order has a place of its own
+
+A minister's button is never the only way to an order: what he proposes can be given without him and without typing, with its price said beforehand and, where it is refused, the reason. `test_orders_of_their_own_place.gd` asks every place for whatever `SuggestionGenerator` can propose, so an order the council learns to propose needs its place in the same change.
+
+| Order | Its place |
+|---|---|
+| A law | the LAWS tab |
+| Buying, selling and giving away civil goods | the LEDGER, on the civil goods |
+| A relief for the people (`ROYAL_RELIEF`) | the realm's own page |
+| A faction's demand granted, or a member bought away | the faction's page, and the letter about it |
+| Drilling the army (`LEVY_RAISE`) | the menu of any land regiment of the realm; it is the whole army that drills |
+| A granary (`BUILD_ECONOMIC`) | the card of any province of the realm; it fills the stores of the whole realm |
+| A road (`BUILD_ECONOMIC`) | none yet: it brings the realm nothing (#1656) |
+| The Spymaster's whisperers (`SPY_MISSION`) | his own page |
+| Filling a seat (`RECRUIT_COURTIER`) | the empty chair in the council's row by the seal, shown while somebody can be asked to it |
+
+`RealmOrders` and `CouncilSeats.offers` make the offers of the last four.
 
 ## Scaffolding decay
 

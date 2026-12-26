@@ -108,7 +108,7 @@ func test_the_menu_offers_exactly_the_rows_in_the_table() -> void:
 	_map.army_menu_requested.emit(_marcher(), Vector2(10.0, 10.0))
 	for i in session.kernel.data.army_orders.size():
 		assert_eq(_menu.get_item_text(i), session.kernel.data.army_orders[i].label)
-	assert_eq(_supply_ids(_menu), _land_supply_ids(), "the supply rows follow the march rows, and only they")
+	assert_eq(_supply_ids(_menu), _land_supply_ids() + [ArmyOrderMenu.DRILL], "the supply rows follow the march rows, then the drill of the whole army")
 	for row: MenuOrder in session.kernel.data.army_orders:
 		assert_ne(row.action_code, "ARMY_GARRISON", "no Garrison row")
 
@@ -130,7 +130,7 @@ func _ids(menu: ArmyOrderMenu) -> Array:
 
 
 ## The map offers movement and logistics; automatic behaviour has no button.
-func test_camped_and_seated_units_offer_only_march_and_supply() -> void:
+func test_camped_and_seated_units_offer_only_march_supply_and_the_drill() -> void:
 	var camper := _camper()
 	assert_ne(camper, "")
 	var town := ArmySeats.camped_by(session.kernel.data, session.kernel.state, camper)
@@ -139,7 +139,7 @@ func test_camped_and_seated_units_offer_only_march_and_supply() -> void:
 	for code: String in [camper, seated]:
 		_map.army_menu_requested.emit(code, Vector2(10.0, 10.0))
 		assert_eq(_ids(_menu).filter(func(id: int) -> bool: return id >= 0),
-			[0, ArmyOrderMenu.SUPPLY_ADD], "only March and supply, plus a separator")
+			[0, ArmyOrderMenu.SUPPLY_ADD, ArmyOrderMenu.DRILL], "March, supply and the drill, with separators")
 	assert_eq(session.kernel.state.to_dict(), before, "opening the menu gives no order")
 
 
@@ -532,7 +532,7 @@ func test_a_unit_round_a_town_opens_its_own_orders_not_a_list() -> void:
 	for i in menu.item_count:
 		for label: String in labels:
 			assert_false(menu.get_item_text(i).begins_with(label), "no row names a unit: %s" % label)
-	assert_eq(_supply_ids(menu), _land_supply_ids(), "the unit's own order rows, then its supply rows")
+	assert_eq(_supply_ids(menu), _land_supply_ids() + [ArmyOrderMenu.DRILL], "the unit's own order rows, its supply rows, then the drill")
 
 
 ## Add waypoint keeps the point and aims on; the

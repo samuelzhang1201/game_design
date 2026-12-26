@@ -1606,6 +1606,12 @@ msgstr "收买{character_upper}：{gold} 金"
 msgid "card.order.free"
 msgstr "释放"
 
+msgid "card.order.granary"
+msgstr "修建粮仓 — {gold} 金"
+
+msgid "card.order.granary_full"
+msgstr "修建粮仓 — 从国库支付 {gold} 金。王室存粮增加 {goods} 民用物资。"
+
 msgid "card.order.hurry"
 msgstr "加急{building_upper} — {gold} 金"
 
@@ -1621,11 +1627,17 @@ msgstr "把{house}家族的 {gold} 金送进国库"
 msgid "card.order.relief"
 msgstr "赐百姓赈济：{gold} 金，民心 {points_signed}，每 {months} 个月一次"
 
+msgid "card.order.seat"
+msgstr "请{character}入席 · {gold}金"
+
 msgid "card.order.seize"
 msgstr "强行夺取"
 
 msgid "card.order.sell"
 msgstr "卖出 — {gold} 金入你的私库"
+
+msgid "card.order.whispers"
+msgstr "派出耳目"
 
 msgid "card.order.work"
 msgstr "经营{focus_upper} — {gold} 金"
@@ -18911,6 +18923,12 @@ msgstr "傀儡"
 msgid "opinion.tie.type.rival"
 msgstr "对手"
 
+msgid "order.army.drill.hint"
+msgstr "操练的是全军，不只这一个团。军队素质增加 {quality}，动荡增加 {unrest}。"
+
+msgid "order.army.drill.label"
+msgstr "操练全军 · {gold}金，{goods} 战略物资"
+
 msgid "order.foe.attack.hint"
 msgstr "只要看得见它就一路追去，追上便交战。"
 
@@ -20886,6 +20904,9 @@ msgstr "关系"
 msgid "ui.dossier.title"
 msgstr "人物档案 — {name}"
 
+msgid "ui.dossier.whispers"
+msgstr "花费 {gold} 金。王室正统性增加 {legitimacy}，密探总管的人会留意有谁在议论你。"
+
 msgid "ui.info.chaplain"
 msgstr "宫廷神父"
 
@@ -20924,6 +20945,15 @@ msgstr "游戏无法启动：游戏数据缺失或已损坏。\n\n{why}\n\n重�
 
 msgid "ui.ledger.realm"
 msgstr "王国"
+
+msgid "ui.ledger.search.planned"
+msgstr "尚未建成"
+
+msgid "ui.ledger.search.pool"
+msgstr "储备"
+
+msgid "ui.ledger.search.type"
+msgstr "种类"
 
 msgid "ui.manors.all_realms"
 msgstr "所有王国"
@@ -22506,8 +22536,14 @@ msgstr "进入议会"
 msgid "ui.scene.war_table.council_seal.root.tooltip_text"
 msgstr "进入议会"
 
+msgid "ui.seal.ask_hint"
+msgstr "没被请到的人会介意"
+
 msgid "ui.seal.bubble"
 msgstr "陛下，有事禀报。"
+
+msgid "ui.seal.empty_chair"
+msgstr "{seat_lower}之位空着\n点击请人入席"
 
 msgid "ui.seal.enter"
 msgstr "进入议会"
