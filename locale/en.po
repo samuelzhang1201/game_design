@@ -1535,6 +1535,9 @@ msgstr "Regard"
 msgid "card.field.regiments"
 msgstr "Regiments"
 
+msgid "card.field.road"
+msgstr "Road"
+
 msgid "card.field.seat"
 msgstr "Seat"
 
@@ -1594,6 +1597,9 @@ msgstr "Value"
 
 msgid "card.field.voice"
 msgstr "Voice"
+
+msgid "card.field.wall"
+msgstr "Town wall"
 
 msgid "card.field.wealth"
 msgstr "Wealth"
@@ -1836,6 +1842,12 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.road"
+msgstr "ROAD — {price} gold"
+
+msgid "card.order.road_full"
+msgstr "BUILD A ROAD — {price} gold from your own purse. The crown's manors in {province} bring you {gain} gold more a month."
+
 msgid "card.order.seat"
 msgstr "Ask {character} · {gold} gold"
 
@@ -1850,6 +1862,9 @@ msgstr "SEND ITS MEN HOME"
 
 msgid "card.order.summon"
 msgstr "SUMMON ITS MEN"
+
+msgid "card.order.town_wall"
+msgstr "Wall the town: {gold} gold, {days} days"
 
 msgid "card.order.tribute_end"
 msgstr "END THE TRIBUTE"
@@ -1893,6 +1908,12 @@ msgid "card.realm.tribute"
 msgid_plural "card.realm.tribute"
 msgstr[0] "{gold} gold a month, {n} month left"
 msgstr[1] "{gold} gold a month, {n} months left"
+
+msgid "card.road.stands"
+msgstr "{gold} gold a month, since {tick}"
+
+msgid "card.road.would_bring"
+msgstr "None. It would bring {gold} gold a month"
 
 msgid "card.serving"
 msgid_plural "card.serving"
@@ -2049,6 +2070,9 @@ msgstr "Quartered in {province}"
 msgid "card.tip.quartered_on"
 msgstr "Quartered on {ground_lower}"
 
+msgid "card.tip.road"
+msgstr ", {gold} of it thanks to the road"
+
 msgid "card.tip.seat"
 msgstr "Seat — the town of {town} stands in it"
 
@@ -2068,7 +2092,7 @@ msgid "card.tip.tariff"
 msgstr ", {gold} of it the town's tariff"
 
 msgid "card.tip.tax"
-msgstr "Tax — {gold} gold a month{tariff}"
+msgstr "Tax — {gold} gold a month{tariff}{road}"
 
 msgid "card.tip.terrain"
 msgstr "Terrain — {what}"
@@ -2093,6 +2117,15 @@ msgstr "Weather here — {what}"
 
 msgid "card.tip.wound_return"
 msgstr "{count} wounded return to the ranks each month"
+
+msgid "card.wall.in_building"
+msgstr "in building, {days} days left"
+
+msgid "card.wall.rests"
+msgstr "in building, {days} days left; the work rests while the town is besieged"
+
+msgid "card.wall.stands"
+msgstr "built by the crown, {date}"
 
 msgid "card.weather_roads"
 msgstr "{weather} — {roads}"
@@ -2365,6 +2398,9 @@ msgstr "The harvest is counted, my lord, and at this pace the stores hold {value
 
 msgid "council.template.concern_legitimacy.any.0.text"
 msgstr "There are whispers about the crown itself, my lord. Best answered before they harden."
+
+msgid "council.template.concern_open_towns.any.0.text"
+msgstr "They are mustering beyond the western march, and most of our towns have not a stone round them. There is time yet to raise a wall or two, and not much more than that."
 
 msgid "council.template.concern_peasant_contentment.any.0.text"
 msgstr "I have heard them in the villages, my lord. They no longer ask for much; they ask whether you know. Contentment stands at {value}."
@@ -4112,6 +4148,9 @@ msgstr "The almoners go out with the treasury's gold, and in the villages they s
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "Coin changes hands in quiet rooms."
 
+msgid "council.template.outcome_town_wall.any.0.text"
+msgstr "The masons mark out the line with pegs and cord, and the carts of stone begin to come."
+
 msgid "council.template.outcome_treasury_gift.any.0.text"
 msgstr "Your own chests are carried down to the treasury and counted in."
 
@@ -4214,6 +4253,9 @@ msgstr "The crown has no grain to spare, but your own barns are full. Sell from 
 msgid "council.template.pitch_tithe_church.any.0.text"
 msgstr "The church can spare a tithe. {tradeoff}"
 
+msgid "council.template.pitch_wall_town.any.0.text"
+msgstr "They will come to an open town first, because it costs them nothing. Put a wall round one while there is time, and men behind it. {tradeoff}"
+
 msgid "council.template.promise_broken.any.0.text"
 msgstr "A promise has lapsed unkept. The court remembers that too."
 
@@ -4315,6 +4357,9 @@ msgstr "Sell from mine, then. The treasury may thank me."
 
 msgid "council.template.reply_tithe_church.any.0.text"
 msgstr "Take the tithe. The church can spare it this season."
+
+msgid "council.template.reply_wall_town.any.0.text"
+msgstr "Send for the masons. I want the wall up before they come."
 
 msgid "council.trait.amb_content.label"
 msgstr "Content"
@@ -4951,6 +4996,9 @@ msgstr "Withdraw a regiment's supply point"
 
 msgid "data.action.supply_point_set.label"
 msgstr "Give a regiment a supply point"
+
+msgid "data.action.town_wall.label"
+msgstr "Wall a town"
 
 msgid "data.action.trade_route_set.label"
 msgstr "Open or close a trade route"
@@ -14223,7 +14271,7 @@ msgid "data.order_cost.battle_task_cancel.cost.0"
 msgstr "the marshal prepares a unit task cancellation"
 
 msgid "data.order_cost.build_economic.cost.0"
-msgstr "the treasury frets over the outlay"
+msgstr "the Steward frets over the outlay"
 
 msgid "data.order_cost.character_confide.cost.0"
 msgstr "a king who confides shows his need"
@@ -16679,9 +16727,6 @@ msgstr "Your gold"
 msgid "data.world_field.metrics_peasant_contentment.label"
 msgstr "Peasant contentment"
 
-msgid "data.world_field.metrics_road_income_bonus.label"
-msgstr "Road income"
-
 msgid "data.world_field.metrics_strategic.label"
 msgstr "Strategic goods"
 
@@ -18191,6 +18236,9 @@ msgstr "What counts most with {character}"
 msgid "letter.label.joined"
 msgstr "Joined"
 
+msgid "letter.label.kin_let_go"
+msgstr "Why"
+
 msgid "letter.label.last_days"
 msgstr "The last arrives in (days)"
 
@@ -18410,6 +18458,9 @@ msgstr "Why"
 
 msgid "letter.label.total"
 msgstr "Places it was for"
+
+msgid "letter.label.wall_stands"
+msgstr "The wall"
 
 msgid "letter.label.weather"
 msgstr "Weather"
@@ -18791,6 +18842,9 @@ msgstr "is slow to answer a summons"
 msgid "letter.text.inquiry_why"
 msgstr "{reason} ({change_signed})"
 
+msgid "letter.text.kin_let_go"
+msgstr "The party the king held {character} against is no more. There is nobody left to hold them for, and the guards have been sent away."
+
 msgid "letter.text.person"
 msgstr "{character}"
 
@@ -18808,6 +18862,9 @@ msgstr "Both sides have agreed on terms. The land that rose is the crown's again
 
 msgid "letter.text.revolt_won"
 msgstr "The king has won. The land that rose is the crown's again, and what is left of its regiments comes home."
+
+msgid "letter.text.wall_stands"
+msgstr "The last stone is laid and the gates are hung. Whoever comes for {town} now must bring ladders or guns."
 
 msgid "letter.the_field"
 msgstr "the field"
@@ -18863,6 +18920,9 @@ msgstr "{character} and {character_to} have become friends"
 
 msgid "letter.title.inquiry"
 msgstr "The Spymaster: on {character}"
+
+msgid "letter.title.kin_let_go"
+msgstr "{character} is free"
 
 msgid "letter.title.king_report"
 msgstr "Battle report"
@@ -18932,6 +18992,9 @@ msgstr "Out of supplies: {who}"
 
 msgid "letter.title.supply_month"
 msgstr "Marshal's supply report — {Season} {month}, Year {year}"
+
+msgid "letter.title.wall_stands"
+msgstr "The wall of {town} stands"
 
 msgid "loan.lender.guilds"
 msgstr "the guilds"
@@ -20670,6 +20733,18 @@ msgstr "This request id already names another unit task."
 msgid "order.refused.request_id_reused_warrant"
 msgstr "This request id already names another battlefield warrant."
 
+msgid "order.refused.road_no_manors"
+msgstr "The crown has no manors in {province} that a road would help"
+
+msgid "order.refused.road_purse_short"
+msgstr "Your own purse cannot afford a road in {province} ({price} gold)"
+
+msgid "order.refused.road_stands"
+msgstr "{province} has its road already"
+
+msgid "order.refused.road_where"
+msgstr "A road is built in one province of the realm, and that is none"
+
 msgid "order.refused.rush_no_building"
 msgstr "Name the work to hurry at {manor}"
 
@@ -20811,6 +20886,9 @@ msgstr "Use BATTLE_TASK_CANCEL to cancel a unit task."
 msgid "order.refused.too_many_waypoints"
 msgstr "A march takes at most {max} waypoints"
 
+msgid "order.refused.town_walled"
+msgstr "{town} is fortified already"
+
 msgid "order.refused.trade_already_closed"
 msgstr "The trade with {kingdom} is already closed"
 
@@ -20903,6 +20981,12 @@ msgstr "Unknown action: {action}"
 
 msgid "order.refused.unknown_kingdom"
 msgstr "No such kingdom: {kingdom}"
+
+msgid "order.refused.wall_besieged"
+msgstr "{town} is besieged: no mason can work on a wall there"
+
+msgid "order.refused.wall_in_building"
+msgstr "The wall of {town} is in building already: {days} more days of work"
 
 msgid "order.refused.warrant_army_left"
 msgstr "That regiment has left this field."
@@ -21113,7 +21197,7 @@ msgid "order.tradeoff.build_granary"
 msgstr "Costs gold now; we stop losing harvests to rot."
 
 msgid "order.tradeoff.build_road"
-msgstr "Costs gold; trade moves quicker every tick after."
+msgstr "{price} gold from your own purse for a road in {province}; the crown's manors there bring you {gain} gold more a month."
 
 msgid "order.tradeoff.buy_grain"
 msgstr "{goods} civil goods into the stores, that much nearer to enough."
@@ -21203,6 +21287,9 @@ msgstr "{gold} gold into the treasury; what you sell cannot build on your manors
 msgid "order.tradeoff.tithe_church"
 msgstr "Quick silver; Father Odo will not thank you."
 
+msgid "order.tradeoff.wall_town"
+msgstr "{gold} gold from the treasury for a wall round {town}. It stands in {days} days."
+
 msgid "outcome.aid.asked"
 msgstr "The houses give {gold} gold ({occasion})"
 
@@ -21251,7 +21338,7 @@ msgid "outcome.build.granary"
 msgstr "a royal granary stocked"
 
 msgid "outcome.build.road"
-msgstr "road improves trade"
+msgstr "the road in {province}: the crown's manors there bring {gold} gold more a month"
 
 msgid "outcome.carry.area_recall"
 msgstr "with a recall of the area task"
@@ -21593,6 +21680,12 @@ msgstr "the trade with {kingdom} is closed; its tolls are forgone"
 
 msgid "outcome.trade.opened"
 msgstr "the trade with {kingdom} is open again"
+
+msgid "outcome.wall.begun"
+msgstr "The wall of {town} is begun: {days} days of work"
+
+msgid "outcome.wall.paid"
+msgstr "a wall round {town}"
 
 msgid "outcome.workshop.rate"
 msgstr "the war workshop at {manor} now runs {rate_word}"

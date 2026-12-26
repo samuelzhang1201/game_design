@@ -42,7 +42,7 @@ func has_walls() -> bool:
 	return "walls" in features
 
 
-## The best works its defenders fight from: citadel, walls, or town for neither.
+## The best works it begins with: citadel, walls, or town for neither. What it has now: TownWalls.
 func works() -> String:
 	return "citadel" if "citadel" in features else ("walls" if has_walls() else "town")
 

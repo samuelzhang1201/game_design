@@ -8,9 +8,10 @@ extends RefCounted
 ## with `by_tick`, what is weighed is not the figure today but where this month's income
 ## leaves it on that tick (__ahead).
 
-## The one metric of the table that is no figure of GameState.metrics: how many empty seats
-## somebody can be asked to (CouncilSeats).
+## The metrics of the table that are no figure of GameState.metrics: how many empty seats somebody can be
+## asked to (CouncilSeats); and 1 while the crown has a town to wall and has walled none yet (TownWalls).
 const EMPTY_SEATS := "empty_seats"
+const OPEN_TOWNS := "open_towns"
 
 
 ## The concerns of the month, the gravest first: each metric past its line, the men's
@@ -35,7 +36,7 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 		weighed[metric] = true
 		if metric == "treasury" and not out.is_empty():
 			continue   # the Steward speaks of the purse once
-		var value := float(CouncilSeats.to_fill(data, state).size() if metric == EMPTY_SEATS else state.metrics[metric])
+		var value := __value_of(metric, state, data)
 		if row.by_tick > 0 and a_month.has(metric):
 			value = __ahead(row, state, int(a_month[metric]))
 		var speaks_at := __speaks_at(row, state, data, bill)
@@ -47,6 +48,13 @@ static func scan(state: GameState, data: DataRepository, treasury_income: Varian
 	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["severity"] > b["severity"] if a["severity"] != b["severity"] else String(a["metric"]) < String(b["metric"]))
 	return out
+
+
+static func __value_of(metric: String, state: GameState, data: DataRepository) -> float:
+	match metric:
+		EMPTY_SEATS: return CouncilSeats.to_fill(data, state).size()
+		OPEN_TOWNS: return float(state.town_walls.is_empty() and TownWalls.most_exposed(data, state) != "")
+	return float(state.metrics[metric])
 
 
 ## The concerns as they stand now, from the realm as it is and the incomes of the month that
