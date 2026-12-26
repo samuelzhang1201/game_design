@@ -28,7 +28,8 @@ func test_the_first_letter_says_how_it_stands_before_the_town() -> void:
 	var letters := _letters()
 	assert_eq(letters.size(), 1, "one letter, the king being there")
 	assert_eq(letters[0].title, Msg.make("letter.title.siege_camp", {"town": siege.town}))
-	assert_eq(_lines(letters[0]), ["letter.siege.begun", "letter.siege.strength", "letter.siege.ways", "siege.walls.whole"])
+	assert_eq(_lines(letters[0]), ["letter.siege.begun", "letter.siege.strength", "letter.siege.ways", "siege.walls.whole",
+		"letter.siege.odds"])
 
 
 func test_quiet_days_make_a_letter_a_week() -> void:
@@ -51,7 +52,19 @@ func test_the_letter_offers_the_storm_while_there_is_a_way_in() -> void:
 	assert_eq(offers[0].error, Msg.ok())
 	SiegeLetters.route(siege.repo, siege.state, [_event("breached")])
 	assert_eq(_lines(_letters()[-1]), ["letter.siege.breached", "letter.siege.strength", "letter.siege.ways",
-		"siege.walls.breached", "letter.siege.awaits_order"])
+		"siege.walls.breached", "letter.siege.odds", "letter.siege.awaits_order"])
+
+
+func test_it_says_how_many_days_the_ladders_want() -> void:
+	var id := Siege.of_town(siege.state, siege.town)
+	var need := TownMilitia.works_rule(siege.repo, siege.town).ladder_man_days
+	var rec := Siege.edit_of(siege.state, id)
+	rec.alloc = {"ladders": 100}
+	rec.set_ladders(need - 250)
+	SiegeLetters.route(siege.repo, siege.state, [_event("begin")])
+	var told: Array = _letters()[-1].facts.map(func(f: Missive.Fact) -> Variant: return f.told())
+	assert_true(told.any(func(line: Variant) -> bool:
+		return Msg.key_of(line) == "letter.siege.ladders_days" and line["params"]["days"] == 3), str(told))
 
 
 func test_each_end_has_its_own_words() -> void:
