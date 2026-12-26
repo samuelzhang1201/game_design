@@ -86,7 +86,7 @@ func __fill_removals(held: bool) -> void:
 
 
 func __price_of_freeing() -> Array[Dictionary]:
-	return [Msg.make("ui.dossier.free", {"character": __who,
+	return [Msg.make("ui.dossier.free", {"name": Msg.person(__who),
 		"legitimacy": absi(int(__host.session.kernel.data.bal("free_legitimacy")))})]
 
 

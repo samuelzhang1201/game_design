@@ -19997,7 +19997,7 @@ msgstr[0] "One of their kin at court will never forgive you."
 msgstr[1] "{n} of their kin at court will never forgive you."
 
 msgid "ui.dossier.free"
-msgstr "You are holding {character}. To let them go costs the crown {legitimacy} legitimacy."
+msgstr "You are holding {name}. To let them go costs the crown {legitimacy} legitimacy."
 
 msgid "ui.dossier.inquiry"
 msgstr "It costs {gold} gold, and the Spymaster writes in {days_as_days}."

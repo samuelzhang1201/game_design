@@ -19285,7 +19285,7 @@ msgid_plural "ui.dossier.feud"
 msgstr[0] "此人在宫廷里有 {n} 名亲族，他们永远不会原谅你。"
 
 msgid "ui.dossier.free"
-msgstr "{character}在你的关押之下。释放会让正统性减少 {legitimacy}。"
+msgstr "{name}在你的关押之下。释放会让正统性减少 {legitimacy}。"
 
 msgid "ui.dossier.inquiry"
 msgstr "花费 {gold} 金，{days_as_days}后密探总管来信。"
