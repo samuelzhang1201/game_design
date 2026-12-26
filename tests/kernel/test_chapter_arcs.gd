@@ -6,6 +6,7 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 const BROTHER := "half_brother"
 const CROWD := "hungry_crowd"
+const CASSIAN := "char_prophet_cassian"
 const SPEARS := "spears"
 const LAST_MONTH := 36
 
@@ -192,19 +193,21 @@ func test_the_scene_waits_behind_the_chain() -> void:
 	assert_eq(PendingEvent.id_of(s.pending_event), "c0_38w")
 
 
-## Which text comes, by how the story ended, where Cassian is and what the king did.
+## Which text comes, by how the story ended, where Cassian is (named among the facts where he is in
+## the cells) and what the king did.
 func test_the_valleys_answer_is_the_one_the_reign_earned() -> void:
-	for case: Array in [["fed", [], "c0_38f"], ["fed", ["c0_cassian_held"], "c0_38fh"],
+	for case: Array in [["fed", [], "c0_38f"], ["fed", [CASSIAN], "c0_38fh"],
 			["fed", ["gap_shut"], "c0_38f"], ["co_opted", ["gap_shared", "c0_charter"], "c0_38g"],
 			["co_opted", ["gap_shared", "c0_charter_tithe"], "c0_38g"],
 			["co_opted", ["gap_shared", "c0_charter", "church_bread"], "c0_38b"],
 			["co_opted", ["gap_shared", "prophet_debated"], "c0_38d"], ["suppressed", ["gap_shut"], "c0_38s"],
-			["suppressed", ["gap_shut", "c0_cassian_held"], "c0_38sh"],
-			["suppressed", ["sermons_stopped", "c0_cassian_held"], "c0_38sh"], ["suppressed", ["gap_fed"], "c0_38w"]]:
+			["suppressed", ["gap_shut", CASSIAN], "c0_38sh"],
+			["suppressed", ["sermons_stopped", CASSIAN], "c0_38sh"], ["suppressed", ["gap_fed"], "c0_38w"]]:
 		var one := s.copy()
 		one.tick = 30
 		EventState.edit_of(one).scheduled.clear()
-		EventState.edit_of(one).flags.append_array(case[1])
+		EventState.edit_of(one).flags.append_array(case[1].filter(func(fact: String) -> bool: return fact != CASSIAN))
+		(one.characters[CASSIAN] as Character).hold(CASSIAN in case[1])
 		ChapterArc.edit_of(one, CROWD).end(case[0], 29, Msg.make("ui.close"))
 		ChapterArcs.settle_month(data, one)
 		assert_eq(__due(one), [case[2]], str(case))

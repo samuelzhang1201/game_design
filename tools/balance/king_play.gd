@@ -9,7 +9,8 @@ extends RefCounted
 ##   quiet     no order; the cheapest answers
 ##   steward   each month the council's first suggestion that answers a concern; the war below; the cheapest
 ##   builder   mills, granaries and workshops on the crown's land, and what they need first, as long as the
-##             lord's civil goods last; sells the grain above the Steward's line; the cheapest
+##             lord's civil goods last; sells of the grain above the Steward's line what the factor sells on
+##             in a month, so that his price stays up; the cheapest
 ##   soldier   each month a new regiment while two months of wages stay in hand; goes for every host that is
 ##             over the border and that he can beat, and rides with his army; the most aggressive
 ##   gentle    tax at LOW_TAX, the stores opened while the people are under the chaplain's line, all unpaid
@@ -19,8 +20,10 @@ extends RefCounted
 ##   random    two random orders a day (tools/random_orders.gd), random answers
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
-## Two more are the quiet king with one habit, to see what that habit alone is worth:
+## One more is the builder who sells badly, and two are the quiet king with one habit, to see what that
+## habit alone is worth:
 ##
+##   dumper    the builder, but he sells all the grain above the line that the factor takes, each month
 ##   warden    once the main host stands in its camp, his own regiments go to the crown's town nearest to it
 ##             and stay; he calls nobody
 ##   asker     asks the houses for an aid outside custom each month
@@ -38,8 +41,8 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 const RandomOrders := preload("res://tools/random_orders.gd")
 
 const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
-const PROBES: Array[String] = ["warden", "asker"]
-const ANSWERS := {"warden": "cheapest", "asker": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+const PROBES: Array[String] = ["dumper", "warden", "asker"]
+const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
 	"gentle": "gentle", "hard": "aggressive"}
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
@@ -214,7 +217,8 @@ func __rule(king: String) -> void:
 	if s.day == 2:
 		match king:
 			"steward": __take_advice()
-			"builder": __build()
+			"builder": __build(int(repo.bal("goods_factor_sells_on")))
+			"dumper": __build(int(repo.bal("goods_factor_room")))
 			"soldier": __raise()
 			"gentle": __be_gentle()
 			"hard": __be_hard()
@@ -292,15 +296,17 @@ func __take_advice() -> void:
 			return
 
 
-func __build() -> void:
+## His works, and then of the grain he can spare at most `most` to the factor.
+func __build(most: int) -> void:
 	for work in WORKS:
 		while true:
 			var site := __site_for(work)
 			if site == null or not __order(site):
 				break
 	var spare := int(__state().metrics["grain"] - ConcernScanner.line_of(__state(), repo, "grain"))
-	if spare > 0:
-		__order(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": spare}))
+	var sold := mini(mini(spare, most), GoodsFactor.room(repo, __state(), "civil"))
+	if sold > 0:
+		__order(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": sold}))
 
 
 ## The first of the crown's manors where `work` can be begun today, or one it needs first; null for none.

@@ -306,8 +306,8 @@ func test_weak_defence_loses_the_town_and_the_campaign_plays_on() -> void:
 	var first_contact := int(contacts[0]["on"]) if not contacts.is_empty() else -1
 	assert_gte(first_contact, begun, "contact follows the host's deployment")
 	# the host holds its ground, so the first fight is the storm it owes
-	# siege_assault_days into the siege
-	assert_eq(first_contact, begun + int(repo.bal("siege_assault_days")), "the first storm is the first contact")
+	# storm_rest_days into the siege
+	assert_eq(first_contact, begun + repo.ai_doctrines["main"].storm_rest_days, "the first storm is the first contact")
 	var fell := int(seen["fell"])
 	assert_true((seen["battle_letters"] as Array).any(func(d: int) -> bool: return d >= first_contact and d <= fell),
 		"the engagement has a battle report")
@@ -432,9 +432,9 @@ func test_strong_walled_defence_holds_and_forces_supply_retreat() -> void:
 			"%s leaves combat only after physical separation, or let go by a battle nobody fights any more" % left["code"])
 	assert_true((seen["main_withdrawals"] as Array).any(func(left: Dictionary) -> bool: return left["separated"]),
 		"and some march clear of it")
-	assert_gt((seen["storm_rounds"] as Array).size(), 0, "the host storms the town")
+	assert_eq(seen["storm_rounds"], [], "its odds never reach its doctrine's storm_odds_permille, so it never storms")
 	var total := int(seen["dead"][DAYS])
-	assert_gt(total, 0, "and the garrison loses men holding it")
+	assert_gt(total, 0, "and the garrison loses men in its outer camps")
 	assert_eq(total, int(seen["garrison_battle_dead"]),
 		"all recorded garrison deaths equal its round-by-round battle losses, across hosts")
 	assert_eq(_war_floats(s), [], "no float in the war's state")
@@ -476,7 +476,7 @@ func _stormed(units: int, walls: bool) -> Dictionary:
 			seen[side + "_wounded"] += int(e["results"][code]["wounded"])
 	if not (seen["storm_rounds"] as Array).is_empty():
 		var opening: Dictionary = seen["storm_rounds"][0]
-		assert_eq(int(opening["on"]), int(seen["siege_begin"]) + int(repo.bal("siege_assault_days")), "on the day it is owed")
+		assert_eq(int(opening["on"]), int(seen["siege_begin"]) + repo.ai_doctrines["main"].storm_rest_days, "on the day it is owed")
 		assert_gt((opening["att"] as Array).size(), 1, "several columns go in together")
 		assert_lte((opening["att"] as Array).size(), int(repo.bal("battle_max_units")))
 		var first := 0

@@ -20,6 +20,8 @@ var muster_morale := 0            ## and until its columns have this much heart
 var hold_days := 0                ## how long it stays in a town it took, 0 for good
 var garrison_permille := 0        ## the men it leaves there
 var siege_shares: Dictionary[String, int] = {}   ## a tactic of AiDoctrine.SIEGE_TACTICS -> the men it gets
+var storm_odds_permille := 0      ## the odds from which it storms a town
+var storm_rest_days := 0          ## of siege before its first storm, and between two
 
 
 static func of(line: CsvLine) -> AiDoctrine:
@@ -39,4 +41,6 @@ static func of(line: CsvLine) -> AiDoctrine:
 	out.garrison_permille = line.whole("garrison_permille")
 	for tactic: String in AiDoctrine.SIEGE_TACTICS:
 		out.siege_shares[tactic] = line.whole("siege_%s_permille" % tactic)
+	out.storm_odds_permille = line.whole("storm_odds_permille")
+	out.storm_rest_days = line.whole("storm_rest_days")
 	return out

@@ -474,4 +474,4 @@ func _on_order(node_id: String, order: LedgerOrder) -> void:
 		return
 	var outcome: OrderOutcome = await session.ask(&"try_execute", [ActionRequest.make(order.action_code, order.params_on(node_id))])
 	if not outcome.ok:
-		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, order.line_on(session.kernel.data, node_id)), [Words.text(session.kernel.data, session.kernel.state, outcome.error)]))
+		_show_card(LineCard.new(Words.text(session.kernel.data, session.kernel.state, Ledger.line_of(session.kernel.data, session.kernel.state, order, node_id)), [Words.text(session.kernel.data, session.kernel.state, outcome.error)]))

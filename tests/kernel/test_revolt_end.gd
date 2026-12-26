@@ -59,7 +59,7 @@ func __judged() -> Array:
 
 
 func test_every_line_can_be_asked() -> void:
-	assert_eq(repo.revolt_ends.size(), 5)
+	assert_eq(repo.revolt_ends.size(), 6)
 	for line in repo.revolt_ends:
 		assert_true(line.verdict in [Revolt.WON, Revolt.LOST], line.end_code)
 		assert_false(TriggerDsl.evaluate(line.requires, s, repo), "%s does not hold on the first day" % line.end_code)
@@ -114,9 +114,19 @@ func test_won_with_a_field_and_their_seat() -> void:
 	assert_eq(__judged(), [Revolt.WON, "revolt.reason.seat_taken"])
 
 
+func test_won_with_their_seat_held() -> void:
+	__hold(s.revolt.seat, ours)
+	__pass(19)
+	assert_eq(__judged()[0], "")
+	__pass(1)
+	assert_eq(__judged(), [Revolt.WON, "revolt.reason.seat_held"])
+
+
 func test_won_with_all_their_chief_towns() -> void:
 	var towns := __chief_towns()
 	assert_gt(towns.size(), 1)
+	towns.erase(s.revolt.seat)   # the seat last, so that it is not held for its own twenty days
+	towns.push_front(s.revolt.seat)
 	for town: String in towns.slice(1):
 		__hold(town, ours)
 	__pass(10)

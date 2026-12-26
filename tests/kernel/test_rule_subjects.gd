@@ -40,7 +40,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# units, their men and stores; the towns' stores and trade, loans, and the realms abroad
 	"force": [
 		"ArmyPower", "ArmySeats", "ArmySplit", "ArmyStores", "ArmySystem", "ArmyTerrain", "BattleMatchup",
-		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "HouseMen",
+		"CampLaws", "CampSlots", "CrownLoans", "Desertion", "DevelopmentSystem", "ForeignCourts", "GoodsFactor", "HouseMen",
 		"LawEffects", "MarketSystem", "MilitaryCommanders", "MilitaryPopulation", "MilitaryQuality",
 		"MilitaryRoster", "PrisonerBurden", "PrisonerSystem", "RealmLetters", "SiegeGround", "TownStores", "Units",
 		"WorkshopSystem",

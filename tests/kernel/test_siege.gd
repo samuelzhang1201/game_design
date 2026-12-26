@@ -5,7 +5,7 @@ const RunDir := preload("res://tests/run_dir.gd")
 const Play := preload("res://tests/invasion_play.gd")
 ## The siege: a host in
 ## SIEGE wears a garrisoned town down a day at a time (SiegeSystem.step),
-## storms it every siege_assault_days through an ordinary town battle, starves
+## storms it every storm_rest_days through an ordinary town battle, starves
 ## it faster once its stores are spent, takes it at 1000 (or with its garrison
 ## gone to the last man) — the province and the town's manor change hands with
 ## a reason, the host HOLDs it — and lifts the siege when beaten, hungry, or
@@ -164,7 +164,7 @@ func test_day_gain_with_hunger() -> void:
 func test_progress_accumulates_daily() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	repo.balance["siege_rate"] = 100.0
-	repo.balance["siege_assault_days"] = 99.0
+	Play.storm_rest(repo, 99)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
 	var town := _besiege(s, main, [g])
@@ -244,9 +244,10 @@ func test_a_besieged_garrison_is_fed_only_by_its_town() -> void:
 
 func test_assault_cadence() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_assault_days"] = 3.0
+	Play.storm_rest(repo, 3)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
+	repo.burgs[_town_and_garrison(s)[0]].features.clear()   # an open town: stormed without ladders
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
 	for n in 2:
@@ -255,7 +256,7 @@ func test_assault_cadence() -> void:
 		assert_false(SiegeSystem.record_of(s, main).assault, "not armed after day %d" % (n + 1))
 	assert_eq(BattleDay.settle_day(repo, s), [], "nor on day 3: the siege's third day arms the next")
 	HostSieges.settle_day(repo, s, [])
-	assert_true(SiegeSystem.record_of(s, main).assault, "armed after siege_assault_days days")
+	assert_true(SiegeSystem.record_of(s, main).assault, "armed after storm_rest_days days")
 	var fight := BattleDay.settle_day(repo, s)
 	var starts := _of(fight, "start")
 	assert_eq(starts.size(), 1, "the assault is a battle")
@@ -272,9 +273,10 @@ func test_assault_cadence() -> void:
 
 func test_an_assault_with_no_battle_is_tried_again_and_never_sticks() -> void:
 	var s := SuiteData.campaign(repo, 7)
-	repo.balance["siege_assault_days"] = 1.0
+	Play.storm_rest(repo, 1)
 	var main := _host("main")
 	var g := String(_town_and_garrison(s)[1])
+	repo.burgs[_town_and_garrison(s)[0]].features.clear()   # an open town: stormed without ladders
 	var town := _besiege(s, main, [g])
 	_stocked(s, town)
 	HostSieges.settle_day(repo, s, [])

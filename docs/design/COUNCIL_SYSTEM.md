@@ -306,6 +306,7 @@ A faction takes up arms by its houses, on one day, and no die is thrown.
   | lost | they hold 8 towns that they took from the crown, each for 30 days |
   | won | they have no column left that can fight |
   | won | their host was beaten in the field since it last set out, and the crown holds the town they muster at |
+  | won | the crown has held the town they muster at for 20 days |
   | won | the crown holds the chief town of every province that rose, each for 10 days |
 
   A town the invader holds counts for neither side. A war may also end by an answer of the king's, on terms or by his signature.
