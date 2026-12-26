@@ -90,8 +90,8 @@ func bind(repo: DataRepository) -> void:
 	st.repo = repo
 	st.pal = repo.ledger_palette
 	for c in repo.ledger_clusters:
-		# a colour not in the palette (validate names it) draws in the planned grey
-		st.cluster_col[c.cluster] = st.pal.get(c.colour, st.pal["sphere_planned"])
+		# a colour not in the palette (validate names it) draws in the grey for an unknown one
+		st.cluster_col[c.cluster] = st.pal.get(c.colour, st.pal["cluster_unknown"])
 	_orbit.distance = repo.bal("ledger_camera_distance")
 	_orbit.pitch = repo.bal("ledger_camera_pitch_deg")
 	_orbit.min_distance = repo.bal("ledger_camera_min_m")
@@ -125,7 +125,6 @@ func bind(repo: DataRepository) -> void:
 	_sparks.material_override = _spark_mat
 	_link_mat = LINK_MAT.duplicate() as ShaderMaterial
 	_link_mat.set_shader_parameter("pulses", repo.bal("ledger_light_pulses"))
-	_link_mat.set_shader_parameter("dashes_per_m", repo.bal("ledger_dashes_per_m"))
 	_link_mat.set_shader_parameter("edge_soft", repo.bal("ledger_link_edge_soft"))
 	_link_mat.set_shader_parameter("light_gain", repo.bal("ledger_light_gain"))
 	# the generated strand (its texture is the .tres's)
@@ -234,15 +233,11 @@ func show_picture(picture: LedgerPicture, keep_camera: bool, select_id: String =
 	names.update_hud()
 
 
-## A star's DRAWN radius (metres): its layout radius, a planned (ghost)
-## star's held to an ordinary small star's (ledger_star_planned_max), all at
+## A star's DRAWN radius (metres): its layout radius at
 ## ledger_star_draw_scale — small stars whose glow carries the size. The layout
 ## keeps the full radius for its forces.
 func drawn_radius(star: LedgerPicture.Star, degree: int) -> float:
-	var r := LedgerGalaxyLayout.size_of(st.repo, star, degree)
-	if star.planned:
-		r = minf(r, st.repo.bal("ledger_star_planned_max"))
-	return r * st.repo.bal("ledger_star_draw_scale")
+	return LedgerGalaxyLayout.size_of(st.repo, star, degree) * st.repo.bal("ledger_star_draw_scale")
 
 
 func select(id: String) -> void:
@@ -265,13 +260,12 @@ func focus_cluster(cluster_id: String) -> void:
 
 
 ## Frame a star and its lineage at full strength (LedgerLineage: its links,
-## its flow chain, its own ties — not the dimmer ties of its ties), by LIVE
-## links only: a planned (ghost) link's far end does not pull the camera.
+## its flow chain, its own ties — not the dimmer ties of its ties).
 func frame_web(id: String) -> void:
 	if not st.stars.has(id):
 		return
 	var ids: Array = [id]
-	var star_set: Dictionary = lineage(id, false)["stars"]
+	var star_set: Dictionary = lineage(id)["stars"]
 	for s: String in star_set:
 		if s != id and int(star_set[s]) == LedgerLineage.FULL:
 			ids.append(s)
@@ -279,10 +273,9 @@ func frame_web(id: String) -> void:
 
 
 ## The lineage a selection of `id` lights (LedgerLineage.of over this
-## picture, ledger_lineage_tie_hops); `with_planned` false leaves out a
-## planned link's far end.
-func lineage(id: String, with_planned: bool = true) -> Dictionary:
-	return LedgerLineage.of(st.picture, id, look, int(st.repo.bal("ledger_lineage_tie_hops")), with_planned)
+## picture, ledger_lineage_tie_hops).
+func lineage(id: String) -> Dictionary:
+	return LedgerLineage.of(st.picture, id, look, int(st.repo.bal("ledger_lineage_tie_hops")))
 
 
 ## Frame an opened province and the stars it unfolded (its manors, towns
@@ -548,13 +541,8 @@ func _restyle() -> void:
 
 
 func _star_colour(id: String) -> Color:
-	var c: Color = st.cluster_col.get(cluster_of(id), st.pal["sphere_planned"])
+	var c: Color = st.cluster_col.get(cluster_of(id), st.pal["cluster_unknown"])
 	var f := 1.0
-	# a planned (ghost) star: its own cluster's colour, desaturated and
-	# faint — not yet built, never a neutral grey clay ball
-	if st.stars[id].planned:
-		c = Color.from_hsv(c.h, c.s * st.repo.bal("ledger_star_planned_sat"), c.v)
-		f = st.repo.bal("ledger_star_planned_fade")
 	if st.selected != "" and st.near.has(id):
 		# the selected lineage reads WHOLE, whatever the tab: at its own
 		# level, never under the tab's dimming
@@ -587,7 +575,7 @@ func _build_haze() -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = QuadMesh.new()
 		var m := HAZE_MAT.duplicate() as ShaderMaterial
-		m.set_shader_parameter("tint", st.pal.get(row.colour, st.pal["sphere_planned"]))
+		m.set_shader_parameter("tint", st.pal.get(row.colour, st.pal["cluster_unknown"]))
 		mi.material_override = m
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_haze_root.add_child(mi)

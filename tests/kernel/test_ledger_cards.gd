@@ -25,10 +25,6 @@ func test_a_pools_card_lists_its_threads_with_their_sources() -> void:
 	assert_string_contains(joined, "own records")
 	assert_false(joined.contains("%"), "no numeric credibility")
 
-func test_a_type_not_yet_built_says_so() -> void:
-	var e := LedgerCards.entry(data, s, "type:faction", Ledger.galaxy(data, s, {}))
-	assert_string_contains("\n".join(Words.each(data, s, e.lines)), "Not yet built.")
-
 func test_a_thread_card_names_its_governor() -> void:
 	var chancellor := String(s.council.get("chancellor", ""))
 	assert_ne(chancellor, "", "a fresh reign fills the chancellor's seat")
@@ -42,17 +38,6 @@ func test_a_thread_card_names_its_governor() -> void:
 	var e := LedgerCards.thread_entry(data, s, taxed)
 	assert_string_ends_with(Words.text(data, s, e.title), "pays tax Gold")
 	assert_has(Array(Words.each(data, s, e.lines)), "Governed by " + (s.characters[chancellor] as Character).display_name)
-
-## A thread not yet built says what it waits for.
-func test_a_planned_thread_says_what_it_waits_for() -> void:
-	var cell := int(MapManors.manors_of_province(data, MapManors.home_province(data, s), s)[0])
-	ManorBuildings.build(data, s, cell, ManorBuildings.WORKSHOP, "a test workshop")
-	for l in Ledger.galaxy(data, s, {}).links:
-		if l.type == "faction_governs":
-			var e := LedgerCards.thread_entry(data, s, l)
-			assert_has(Array(Words.each(data, s, e.lines)), "Not yet built: lit when factions exist")
-			return
-	fail_test("the picture draws the planned faction_governs thread to a workshop")
 
 func test_show_on_map_has_a_place_for_places_only() -> void:
 	var home := MapManors.home_province(data, s)

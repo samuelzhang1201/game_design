@@ -87,8 +87,8 @@ func style_ring(colour: Color, width_px: float) -> void:
 
 
 func show_entries(entries: Array, obstacles: Array = [], walls: Array = [], bounds: Rect2 = Rect2(),
-		dashes: Array = [], dimmed: Array = []) -> void:
-	_entries = cull(entries, _px, _font, _gauge, obstacles, _title_font, walls, bounds, dashes, dimmed)
+		dimmed: Array = []) -> void:
+	_entries = cull(entries, _px, _font, _gauge, obstacles, _title_font, walls, bounds, dimmed)
 	_rings.clear()
 	for e: Dictionary in entries:
 		if e.has("ring"):
@@ -175,14 +175,12 @@ static func _font_of(e: Dictionary, font: Font, title_font: Font) -> Font:
 ## An entry with `first: true` (the selected star,
 ## put first by the view) becomes a wall once placed, so no later name touches
 ## its label; it only tries the nearest ring, crossing another star if needed;
-## a `lit: true` entry prefers, within each ring, a place no planned link's
-## dashes (`dashes`: screen segments [a, b]) cross; a `dim:
-## true` (ghost) entry only tries its nearest ring and is dropped rather than
+## a `dim: true` (a dimmed star's) entry only tries its nearest ring and is dropped rather than
 ## moved further off. Over and under its star a name slides along the view's
 ## edge to stay inside `bounds` rather than leave its star.
 static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dictionary = DEFAULT_GAUGE,
 		obstacles: Array = [], title_font: Font = null, walls: Array = [], bounds: Rect2 = Rect2(),
-		dashes: Array = [], dimmed: Array = []) -> Array:
+		dimmed: Array = []) -> Array:
 	var kept: Array = []
 	var names: Array[Rect2] = []   # every box kept: never overlapped by an ordinary name
 	var name_grid := {}            # the same boxes by DISC_CELL_PX cell (only speed: cover_in)
@@ -238,21 +236,6 @@ static func cull(entries: Array, font_px: float, font: Font = null, gauge: Dicti
 		for k in boxes.size():
 			if not (dim or first) or int(places[k][2]) == 0:
 				order.append(k)
-		if bool(e.get("lit", false)) and not dashes.is_empty():
-			# by ring, a place no planned link's dashes cross first in each,
-			# the list's own order within a key (a stable bucket sort)
-			var key := PackedInt32Array()
-			key.resize(boxes.size())
-			var top := 0
-			for k: int in order:
-				key[k] = int(places[k][2]) * 2 + (1 if _crossed(boxes[k], dashes) else 0)
-				top = maxi(top, key[k])
-			var sorted: Array[int] = []
-			for want in top + 1:
-				for k: int in order:
-					if key[k] == want:
-						sorted.append(k)
-			order = sorted
 		var pick := -1
 		var least := INF
 		for k: int in order:
@@ -354,24 +337,6 @@ static func _places(e: Dictionary, w: float, px: float) -> Array:
 	if e.has("alt"):
 		out.append([e["alt"], false, RINGS, true])
 	return out
-
-
-## Whether any of `dashes` (screen segments [a, b]) crosses `box`.
-static func _crossed(box: Rect2, dashes: Array) -> bool:
-	var corners := [box.position, Vector2(box.end.x, box.position.y), box.end, Vector2(box.position.x, box.end.y)]
-	for seg: Array in dashes:
-		var a: Vector2 = seg[0]
-		var b: Vector2 = seg[1]
-		# a segment whose own box misses `box` neither ends in it nor crosses
-		# an edge of it (this spares most places the edge tests)
-		if not Rect2(a, Vector2.ZERO).expand(b).intersects(box, true):
-			continue
-		if box.has_point(a) or box.has_point(b):
-			return true
-		for i in 4:
-			if Geometry2D.segment_intersects_segment(a, b, corners[i], corners[(i + 1) % 4]) != null:
-				return true
-	return false
 
 
 ## The discs by the DISC_CELL_PX cells they touch: cell -> their indices
@@ -492,7 +457,7 @@ func _draw() -> void:
 ## One row of ring gauges centred under a name, `top` its top centre: each a
 ## dark track ring with its share filled clockwise from twelve o'clock, then
 ## its caption in the name's ink over the same halo.
-## `fade` (0..1) dims the whole row with its star's name (a ghosted star's gauge stood at full ink).
+## `fade` (0..1) dims the whole row with its star's name (a dimmed star's gauge stood at full ink).
 func _draw_gauges(gauges: Array[LedgerPicture.Gauge], top: Vector2, fade: float = 1.0) -> void:
 	var r := float(_gauge["radius"])
 	var width := float(_gauge["width"])

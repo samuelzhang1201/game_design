@@ -6,7 +6,7 @@
 // strand's shift (CUSTOM1.y), so a link keeps its weight at every zoom — the
 // border_line.gdshader practice. COLOR is sRGB (turned linear here, Forward+
 // blends in linear light), its alpha the drawn opacity; light runs along a
-// flow at its speed (UV2.x) as a brightening of its own colour, a planned link is dashed (UV2.y), a running
+// flow at its speed (UV2.x) as a brightening of its own colour, a running
 // loop glows (CUSTOM1.z: 1 virtuous, 2 vicious). Each end moves with its
 // star's WOBBLE (star_motion.gdshaderinc; a wobble large
 // enough to read would otherwise leave the link's end behind): CUSTOM2 is this
@@ -21,7 +21,6 @@ render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabl
 uniform float px_per_dist = 0.001;
 uniform float star_cap_px = 1e6;   // no star is drawn with a radius over this (SubViewport px)
 uniform float pulses = 4.0;
-uniform float dashes_per_m = 0.5;
 uniform float edge_soft = 0.35;
 uniform float light_gain = 1.5;
 uniform vec4 glow_virtuous : source_color = vec4(0.95, 0.82, 0.48, 1.0);
@@ -41,7 +40,6 @@ uniform float strand_white = 0.35;
 uniform float strand_power = 1.0;   // contrast: above 1 thins the glow toward the core
 
 varying float v_speed;
-varying float v_dashed;
 varying float v_glow;
 varying float v_len;
 varying float v_px_len;
@@ -78,15 +76,11 @@ void vertex() {
 	// the link's length in screen px, measured at this end
 	v_px_len = v_len / max(1e-6, m_per_px);
 	v_speed = UV2.x;
-	v_dashed = UV2.y;
 	v_glow = CUSTOM1.z;
 }
 
 void fragment() {
 	float along = UV.x;
-	if (v_dashed > 0.5 && fract(along * v_len * dashes_per_m) > 0.5) {
-		discard;
-	}
 	vec3 c = to_linear(COLOR.rgb);
 	float light = 0.0;
 	if (v_speed > 0.0) {
