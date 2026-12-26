@@ -143,7 +143,7 @@ Full design in `ECONOMY_SYSTEM.md`. A faction lives on its houses' money and men
 - **CS-5.3** Counters: `FACTION_NEGOTIATE`, `FACTION_SPLIT`, `CHARACTER_REWARD/PUNISH/CONFIDE`, concessions.
 - **CS-5.4** Stage-3 obstruction gets loud, explicit in-fiction signalling.
 
-*Status: built for Tomas's faction, founded by C0-20: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand or exile; arrest is #1244. Not built: factions that form by themselves (#1247).*
+*Status: built for Tomas's faction, founded by C0-20: CS-5.1 and CS-5.2 (`FactionSystem`, #1120), CS-5.4 (#1132), CS-5.3 (`FactionOrders`, #1238; `CHARACTER_REWARD` / `_PUNISH` / `_CONFIDE`), and the faction's page (`FactionCards`, #1246). `CHARACTER_PUNISH` is a reprimand, a cell or exile, and `CHARACTER_FREE` opens the cell (`Punishments`). Not built: factions that form by themselves (#1247).*
 
 ### Credit and diplomacy (after Step 5)
 
@@ -179,7 +179,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **FS-3** Revolt (stage 5) is fought on the map, as the invasion is (RD-1), not settled by a formula: the rebels' provinces defect, their units take the field against the crown, and the simulation decides it. A lost revolt leads to deposition (stage 6). What this needs is in `docs/design/PROLOGUE_ACTS.md` §7.3. Every threshold telegraphed at stage 4+ through the Chronicle and minister warnings.
 - **FS-4** Deposition = game over with an authored scene (C0-35). All existing counters (CS-5.3) plus `CHARACTER_PUNISH` (arrest/exile) remain the player's tools; crushing, marginalizing, or genuinely reconciling Tomas are all valid arc resolutions (`docs/design/PROLOGUE_ACTS.md` §1a).
 
-*Status: in part. FS-1: `stage_cap` stands in `data/council/factions.csv`, and Tomas's faction may go as far as stage 4. FS-2 is built (`FactionSystem`, C0-32, #1145): nobody tells the king of the conspiracy until somebody has found it out. Not built: FS-3, the revolt on the map (#1232, #1233), and of FS-4, deposition (#1233) and arrest as an order (#1244); exile is built (`Punishments`).*
+*Status: in part. FS-1: `stage_cap` stands in `data/council/factions.csv`, and Tomas's faction may go as far as stage 4. FS-2 is built (`FactionSystem`, C0-32, #1145): nobody tells the king of the conspiracy until somebody has found it out. Not built: FS-3, the revolt on the map (#1232, #1233), and of FS-4, deposition (#1233); arrest and exile are built (`Punishments`).*
 
 ### Step 8 — Raid defense
 

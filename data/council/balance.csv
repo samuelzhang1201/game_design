@@ -108,5 +108,10 @@ revolt_share_desertion_lenient,75,per mille on the share where a deserter is for
 exile_legitimacy,-4,what sending somebody into exile moves the crown's legitimacy by when the king can prove nothing against them (Punishments)
 exile_legitimacy_proven,-1,and when he can
 exile_opinion,-40,what the one sent away thinks of the king
+imprison_legitimacy,-3,as exile_legitimacy for somebody put in a cell
+imprison_legitimacy_proven,-1,and with proof
+imprison_opinion,-30,what the one in the cell thinks of the king
+free_legitimacy,-1,what letting a prisoner go moves the crown's legitimacy by: it held somebody and thought better of it
+free_opinion,15,what the one let go thinks of the king
 feud_tie,-60,"the feud of the punished one's kin: their tie to the king falls to this at least, and no month heals it"
 feud_opinion,-20,and what they think of the king

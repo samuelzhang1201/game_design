@@ -1,15 +1,18 @@
 class_name Punishments
 extends RefCounted
-## CHARACTER_PUNISH (COUNCIL_SYSTEM.md, "Arrest and exile"): a reprimand, or somebody sent out of
-## the realm for good, and what that costs. The person's kin at court never forgive it: their tie
-## to the king becomes a feud, which no month heals (Tie.FEUD). The crown's legitimacy pays, less
-## where the king can prove what he punishes. No random number. Figures: the `exile_*` and
-## `feud_*` rows of data/council/balance.csv.
+## CHARACTER_PUNISH (COUNCIL_SYSTEM.md, "Arrest and exile"): a reprimand, a cell, or exile for
+## good, and what that costs; and CHARACTER_FREE, which opens the cell. The person's kin at court
+## never forgive a cell or exile: their tie to the king becomes a feud, which no month heals
+## (Tie.FEUD). The crown's legitimacy pays, less where the king can prove what he punishes. No
+## random number. Figures: the `imprison_*`, `exile_*`, `free_*` and `feud_*` rows of
+## data/council/balance.csv.
 
 const ORDER := "CHARACTER_PUNISH"
+const FREE := "CHARACTER_FREE"
 const REPRIMAND := "reprimand"   ## what an order that names no mode means
+const IMPRISON := "imprison"
 const EXILE := "exile"
-const MODES: Array[String] = [REPRIMAND, EXILE]
+const MODES: Array[String] = [REPRIMAND, IMPRISON, EXILE]
 const __KING := "you"
 const __BY_BLOOD: Array[String] = ["kin", "marriage"]
 const __PLOT := "conspiracy"     # from this stage on, to stand in a faction is a crime
@@ -30,15 +33,35 @@ static func mode_of(params: Dictionary) -> String:
 
 ## Carries out a valid order; the ledger lines.
 static func carry_out(repo: DataRepository, state: GameState, who: String, params: Dictionary) -> Array[Effect]:
-	if mode_of(params) == EXILE:
-		return __exile(repo, state, who)
+	if mode_of(params) != REPRIMAND:
+		return __take_away(repo, state, who, mode_of(params))
 	(state.characters[who] as Character).change_opinion(int(repo.bal("punish_opinion")), Msg.make("opinion.reason.reprimanded"), state.tick)
 	return []
 
 
-## What sending `who` away costs the crown's legitimacy (0 or less).
-static func legitimacy_of(repo: DataRepository, state: GameState, who: String) -> int:
-	return int(repo.bal("exile_legitimacy_proven" if is_proven(repo, state, who) else "exile_legitimacy"))
+## Why the king cannot let `who` go, Msg.ok() when he can. Whom a scene of the chapter still
+## counts on finding in a cell stays there until it has played.
+static func free_refusal(repo: DataRepository, state: GameState, who: String) -> Dictionary:
+	if not (state.characters[who] as Character).is_held():
+		return Msg.make("order.refused.free_not_held", {"character": who})
+	if StoryPeople.needed(repo, state, who):
+		return Msg.make("order.refused.punish_unsettled", {"character": who})
+	return Msg.ok()
+
+
+## The king lets `who` go: they are at court again, with nothing of what they had. Their kin's feud
+## stands. The ledger lines.
+static func set_free(repo: DataRepository, state: GameState, who: String) -> Array[Effect]:
+	(state.characters[who] as Character).hold(false)
+	CouncilSeats.come_back(state, who)
+	(state.characters[who] as Character).change_opinion(int(repo.bal("free_opinion")), Msg.make("opinion.reason.freed"), state.tick)
+	return [Effect.Deed.new("freed", "", who, Msg.make("outcome.council.freed", {"character": who})),
+		__pay(state, int(repo.bal("free_legitimacy")), Msg.make("outcome.council.let_go", {"character": who}))]
+
+
+## What taking `who` away by `mode` (IMPRISON, EXILE) costs the crown's legitimacy (0 or less).
+static func legitimacy_of(repo: DataRepository, state: GameState, who: String, mode: String) -> int:
+	return int(repo.bal(mode + ("_legitimacy_proven" if is_proven(repo, state, who) else "_legitimacy")))
 
 
 ## Whether the king can show what he punishes `who` for: an audit caught them, he knows them to
@@ -67,14 +90,24 @@ static func kin_of(repo: DataRepository, state: GameState, who: String) -> Array
 	return out
 
 
-## The order to send `who` into exile, for their page.
-static func exile_offer(who: String) -> OrderOffer:
-	return OrderOffer.new(ActionRequest.make(ORDER, {"mode": EXILE}, who), Msg.make("card.order.exile", {"character_upper": who}))
+## The orders on `who` for their page: the cell and exile, or for one the king holds the way out.
+static func offers(who: String, held: bool) -> Array[OrderOffer]:
+	if held:
+		return [OrderOffer.new(ActionRequest.make(FREE, {}, who), Msg.make("card.order.free", {"character_upper": who}))]
+	return [OrderOffer.new(ActionRequest.make(ORDER, {"mode": IMPRISON}, who), Msg.make("card.order.imprison", {"character_upper": who})),
+		OrderOffer.new(ActionRequest.make(ORDER, {"mode": EXILE}, who), Msg.make("card.order.exile", {"character_upper": who}))]
+
+
+## Whether `who` sits in the crown's cells: held, and gone from the court.
+static func in_a_cell(state: GameState, who: String) -> bool:
+	return (state.characters[who] as Character).is_held() and not FactionSystem.at_court(state, who)
 
 
 static func __removal_refusal(repo: DataRepository, state: GameState, who: String) -> Dictionary:
 	if who == __KING:
 		return Msg.make("order.refused.punish_king")
+	if in_a_cell(state, who):
+		return Msg.make("order.refused.punish_in_a_cell", {"character": who})
 	if not FactionSystem.at_kings_court(repo, state, who):
 		return Msg.make("order.refused.punish_out_of_reach", {"character": who})
 	if MilitaryIndex.is_captive(state, who):
@@ -91,16 +124,28 @@ static func __removal_refusal(repo: DataRepository, state: GameState, who: Strin
 	return Msg.ok()
 
 
-static func __exile(repo: DataRepository, state: GameState, who: String) -> Array[Effect]:
-	var legitimacy := legitimacy_of(repo, state, who)   # before he is out of his faction
+static func __take_away(repo: DataRepository, state: GameState, who: String, mode: String) -> Array[Effect]:
+	var legitimacy := legitimacy_of(repo, state, who, mode)   # before he is out of his faction
 	var why := Msg.make("outcome.council.shown_why" if is_proven(repo, state, who) else "outcome.council.gave_no_reason", {"character": who})
-	__remove(repo, state, who, Msg.make("army.personnel.exiled"))
-	(state.characters[who] as Character).change_opinion(int(repo.bal("exile_opinion")), Msg.make("opinion.reason.exiled"), state.tick)
-	var out: Array[Effect] = [Effect.Deed.new("exiled", "", who, Msg.make("outcome.council.exiled", {"character": who}))]
-	out.append_array(leave_feud(repo, state, who, Msg.make("opinion.reason.kin_exiled", {"character": who})))
-	Purses.move(state, "legitimacy", legitimacy, why, true)
-	out.append(Change.OfMetric.new("legitimacy", legitimacy, why))
+	var jailed := mode == IMPRISON
+	__remove(repo, state, who, Msg.make("army.personnel.imprisoned" if jailed else "army.personnel.exiled"))
+	var person: Character = state.characters[who]
+	person.hold(jailed)
+	person.change_opinion(int(repo.bal(mode + "_opinion")), Msg.make("opinion.reason.imprisoned" if jailed else "opinion.reason.exiled"), state.tick)
+	var out: Array[Effect] = []
+	if jailed:
+		out.append(Effect.Deed.new("imprisoned", "", who, Msg.make("outcome.council.imprisoned", {"character": who})))
+		out.append_array(leave_feud(repo, state, who, Msg.make("opinion.reason.kin_imprisoned", {"character": who})))
+	else:
+		out.append(Effect.Deed.new("exiled", "", who, Msg.make("outcome.council.exiled", {"character": who})))
+		out.append_array(leave_feud(repo, state, who, Msg.make("opinion.reason.kin_exiled", {"character": who})))
+	out.append(__pay(state, legitimacy, why))
 	return out
+
+
+static func __pay(state: GameState, legitimacy: int, why: Dictionary) -> Effect:
+	Purses.move(state, "legitimacy", legitimacy, why, true)
+	return Change.OfMetric.new("legitimacy", legitimacy, why)
 
 
 ## `who` is out of the court, the council, their regiment and every faction.
