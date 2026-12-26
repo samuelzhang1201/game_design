@@ -41,7 +41,6 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 	EnemyHostMarch.ensure_deployments(repo, state, events)
 	if state.ai_hosts.is_empty():
 		events.append_array(TownMilitia.stand_down(repo, state, besieged))
-		events.append_array(TownMilitia.send_back(repo, state))
 		return events
 	follow_main(repo, state, events)
 	for h: String in HostMind.host_codes(state):
@@ -62,9 +61,8 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 			if HostMind.of(state, h).siege_id != "":
 				SiegeSystem.lifted(repo, state, h, mode.to_lower(), events)
 	SiegeSystem.crown_sieges(repo, state, battle_events, events)
-	# a siege over, its militia stand down and its woken units go back
+	# a siege over, its militia stand down; its woken units go back once out of sight (TickEngine)
 	events.append_array(TownMilitia.stand_down(repo, state, besieged))
-	events.append_array(TownMilitia.send_back(repo, state))
 	return events
 
 

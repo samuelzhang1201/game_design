@@ -282,6 +282,7 @@ func _resolve_phase(state: GameState, phase: String, in_parts := false) -> Progr
 				KingSystem.step_day(data, state)
 			CampSystem.finish_day(data, state, state.absolute_day())
 			Sight.update(data, state)
+			TownMilitia.send_back(data, state)
 		"SUPPLY_AND_CONDUCT":
 			return __run_pieces([
 				func() -> void:
@@ -396,6 +397,8 @@ func __open_substep(state: GameState) -> void:
 	if not host_arrivals.is_empty():
 		day_ai.append_array(host_arrivals)
 		__keep_host_events(state)
+	if index == 0 or not state.day_resolution.march_entries.is_empty():   # nobody comes in sight while nobody marches
+		Sight.meet(data, state)
 	var contacts := BattleDay.prepare_day(data, state) if index == 0 \
 		else BattleContacts.discover_contacts(data, state)
 	var paused := ArmyTasks.pause_battles(state)
