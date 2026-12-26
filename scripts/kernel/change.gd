@@ -133,7 +133,7 @@ class OfMetric:
 
 
 	func what(data: DataRepository) -> Variant:
-		return Msg.make("court.effect_what.field", {"field_lower": WorldLedger.label_of(data, "metrics." + metric)})
+		return Msg.make("court.effect_what.field", {"field_lower": WorldField.label_of(data, "metrics." + metric)})
 
 
 	## A kept promise has a voice of its own (the screens).
@@ -197,7 +197,7 @@ class OfAttribute:
 
 	func what(data: DataRepository) -> Variant:
 		return Msg.make("court.effect_what.attribute", {"character": character_id,
-			"attribute_lower": WorldLedger.label_of(data, "attribute.%s.%s" % [character_id, attribute])})
+			"attribute_lower": WorldField.label_of(data, "attribute.%s.%s" % [character_id, attribute])})
 
 
 ## What one person feels for another.
@@ -314,8 +314,8 @@ class OfWorld:
 
 
 	func is_loss(data: DataRepository) -> bool:
-		return WorldLedger.polarity_of(data, path) * delta < 0.0
+		return WorldField.polarity_of(data, path) * delta < 0.0
 
 
 	func what(data: DataRepository) -> Variant:
-		return Msg.make("court.effect_what.field", {"field_lower": WorldLedger.label_of(data, path)})
+		return Msg.make("court.effect_what.field", {"field_lower": WorldField.label_of(data, path)})

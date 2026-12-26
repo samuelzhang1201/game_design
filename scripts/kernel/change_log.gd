@@ -4,13 +4,24 @@ extends RefCounted
 ## state, on a person or in a record: StateRecord copies, saves and hashes it like any list of
 ## records, and an entry is never written again. This is what the logs share.
 
+## What a line of `state.manor_log` says happened to a manor. `from` and `to` are its holders, its
+## provinces, or the building or focus it got (`to`); its `delta` the days a work takes or was cut
+## by, and the gold a building pulled down gave back.
+const OWNER := "owner"
+const ANNEXED := "annexed"
+const FOCUS := "focus"
+const BUILT := "built"
+const BEGUN := "begun"
+const RUSHED := "rushed"
+const DEMOLISHED := "demolished"
+
 ## The names a line had before every log wrote the same ones, and what they are now.
 const __OLD_NAMES := {"attribute": "about", "path": "about", "province": "about", "cell": "about", "group": "about",
 	"change": "kind", "annexed_from": "from", "annexed_to": "to", "building": "to", "focus": "to", "codes": "to",
 	"value": "to", "from_tier": "from", "to_tier": "to", "begun": "delta", "rushed": "delta", "demolished": "delta"}
 ## What such a line of the manors' log said by the names it had.
-const __OLD_KINDS := {"annexed_from": MapManors.ANNEXED, "focus": MapManors.FOCUS, "begun": MapManors.BEGUN,
-	"rushed": MapManors.RUSHED, "demolished": MapManors.DEMOLISHED, "building": MapManors.BUILT, "from": MapManors.OWNER}
+const __OLD_KINDS := {"annexed_from": ANNEXED, "focus": FOCUS, "begun": BEGUN,
+	"rushed": RUSHED, "demolished": DEMOLISHED, "building": BUILT, "from": OWNER}
 
 
 ## Writes `entry` at the end; the newest `keep` lines stay, every one for 0.
@@ -53,7 +64,7 @@ static func __renamed(row: Dictionary) -> Dictionary:
 		var now: String = __OLD_NAMES.get(key, key)
 		out[now] = int(row[key]) if now == "delta" and key != "delta" else str(row[key]) if key in __OLD_NAMES else row[key]
 	if row.has("axis"):
-		out["about"] = DevelopmentSystem.path_of(row["realm"], row["axis"])
+		out["about"] = DevelopmentTier.path_of(row["realm"], row["axis"])
 	for gone: String in ["axis", "realm", "day"]:   # an army's line had the day of the month, which nothing read
 		out.erase(gone)
 	return out

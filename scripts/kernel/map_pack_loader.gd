@@ -208,7 +208,7 @@ static func __muster(repo: DataRepository, dir: String) -> bool:
 		if kingdom != null:
 			kingdom.read_military(line, arms)) \
 		and DataCsv.read_lines(dir + "/military/regiments.csv", func(line: CsvLine) -> void:
-			var regiment := Unit.of(line)
+			var regiment := OpeningRegiment.of(line, arms)
 			repo.opening_regiments[regiment.regiment_code] = regiment)
 
 

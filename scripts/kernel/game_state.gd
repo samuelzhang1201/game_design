@@ -33,7 +33,7 @@ var player_setup: Dictionary = {}
 var king_state := King.new()
 ## Where the player stands (data/story/locations.csv). Moving within a region is
 ## free (LocationSystem); saved with everything else.
-var current_location: String = LocationSystem.DEFAULT_LOCATION
+var current_location: String = Location.DEFAULT
 var cooldowns: Dictionary = {}
 var recent_outcomes: Array[OrderOutcome] = []
 var promises: Array[RoyalPromise] = []
@@ -355,7 +355,7 @@ var military_migration: MilitaryMigration = null  ## null while the army has no 
 var town_seat: Dictionary = {}
 ## The crown's armies as SELECTION GROUPS
 ## (ArmyGroups), by id; every change with its reason in army_group_log. No rule reads them.
-var army_groups: Dictionary[String, ArmyGroups.Group] = {}
+var army_groups: Dictionary[String, ArmyGroup] = {}
 var army_group_next_id := 0
 var army_group_log: Array[Change.Entry] = []
 ## The couriers on the road (CourierSystem), walked in ascending id order.
@@ -639,7 +639,7 @@ func copy() -> GameState:
 	s.rng = rng.clone() if rng != null else null
 	s.hazards_rev = 0
 	# every metric the template names is present, as from_dict guarantees
-	for key: String in CampaignFactory.default_metrics().keys():
+	for key: String in default_metrics().keys():
 		if not s.metrics.has(key):
 			s.metrics[key] = 0.0
 	return s
@@ -709,7 +709,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	# A save written before a metric existed carries no key for it.
 	# The template fills it in,
 	# so no reader (the top bar's strip, the tick's settlement) has to guard.
-	for key: String in CampaignFactory.default_metrics().keys():
+	for key: String in default_metrics().keys():
 		if not s.metrics.has(key):
 			s.metrics[key] = 0.0
 	# A save from before the count carries none: its first month is short.
@@ -728,7 +728,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves before the king's physical journey carry no location; the kernel's load_campaign
 	# seeds that missing state from the saved world's bound capital.
 	s.king_state = King.from_dict(decode_values(d.get("king_state", {})))
-	s.current_location = String(d.get("current_location", LocationSystem.DEFAULT_LOCATION))
+	s.current_location = String(d.get("current_location", Location.DEFAULT))
 	var decoded_cooldowns = decode_values(d["cooldowns"])
 	for k in decoded_cooldowns:
 		s.cooldowns[k] = int(decoded_cooldowns[k])
@@ -802,7 +802,7 @@ static func from_dict(d: Dictionary) -> GameState:
 	s.factions = factions_from_dict(d.get("factions", {}))
 	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
 	StateRecord.load_table(__without_bodies(decode_values(d.get("regiments", {}))), s.regiments)
-	Desertion.count_receipts(s, personnel["military_events"])
+	Regiment.count_deserters(s, personnel["military_events"])
 	# Saves from before the raiders carry none of these: no foe in the field.
 	StateRecord.load_table(__without_bodies(decode_values(d.get("foes", {}))), s.foes)
 	StateRecord.load_table(decode_values(d.get("ai_hosts", {})), s.ai_hosts)
@@ -889,3 +889,37 @@ static func __without_bodies(rows: Dictionary) -> Dictionary:
 			entry.erase("body_groups")
 			entry.erase("body_reconciliation")
 	return rows
+
+
+## Every metric a campaign starts with, in one place: new_campaign seeds a
+## fresh state from it and GameState.from_dict fills whatever an older save is
+## missing, so nothing that reads `state.metrics` can meet an absent key.
+## Called without a repository (from_dict has none at hand) every figure is
+## 0 — the honest default for the pools, and an older save carries the rest.
+static func default_metrics(data: DataRepository = null) -> Dictionary:
+	var b := func(key: String) -> float: return 0.0 if data == null else data.bal(key)
+	return {
+		# The CROWN's pools — the realm's treasury and stores 
+		# (marked with the crown).
+		"treasury": b.call("start_treasury"),
+		"strategic": 0.0,
+		"grain": 0.0,  # the CIVIL pool; the key stays for its readers
+		# The LORD's own purse — what the player's house holds as lord of its
+		# own provinces and may spend freely (marked with
+		# the family's arms). Its own manors pay into it; manors inside the
+		# realm are bought from it.
+		"lord_gold": 0.0,
+		"lord_strategic": 0.0,
+		"lord_civil": 0.0,
+		"tax_rate": b.call("start_tax_rate"),
+		"tariff_rate": b.call("start_tariff_rate"),
+		"tax_income": 0.0,
+		"admin_capacity": b.call("admin_base"),
+		"legitimacy": b.call("start_metric_default"),
+		"unrest": 0.0,
+		"army_quality": b.call("start_metric_default"),
+		"church_opinion": b.call("start_metric_default"),
+		"peasant_contentment": b.call("start_metric_default"),
+		"road_income_bonus": 0.0,
+		"grain_ration": 0.0,
+	}

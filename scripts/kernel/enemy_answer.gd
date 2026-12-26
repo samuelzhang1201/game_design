@@ -84,7 +84,7 @@ static func beaten_by(repo: DataRepository, state: GameState, host: String, batt
 ## The fit men each column of `host` brought to a battle, under way or over.
 static func __men_who_came(state: GameState, host: String, battle_id: int) -> Dictionary[String, int]:
 	var battle := BattleSystem.battle_by_id(state, battle_id)
-	var record: BattleRecord = state.battle_records.get(str(BattleSystem.canonical(state, battle_id)))
+	var record: BattleRecord = state.battle_records.get(str(Battle.canonical(state, battle_id)))
 	var entries: Dictionary[String, BattleRecord.PersonnelEntry] = {}
 	if battle != null:
 		entries = battle.book.personnel_entries

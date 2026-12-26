@@ -18,3 +18,8 @@ static func of(line: CsvLine) -> DevelopmentTier:
 	out.min_score = line.whole("min_score")
 	out.hysteresis = line.whole("hysteresis")
 	return out
+
+
+## What `development_log` calls a realm's score on an axis.
+static func path_of(realm: String, on_axis: String) -> String:
+	return realm + "." + on_axis

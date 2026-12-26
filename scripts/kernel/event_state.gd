@@ -32,13 +32,25 @@ class Beat:
 		return SOMETIMES
 
 
+## The month (a tick) the council reads the figures of, answered in time or not
+## (bond_month, data/story/balance.csv).
+class Reckoning extends StateRecord:
+	const ALWAYS: Array[String] = ["tick", "figures"]
+	var tick := 0
+	## metric -> the realm's figure when that month opened.
+	var figures: Dictionary[String, float] = {}
+
+	func _always() -> Array[String]:
+		return ALWAYS
+
+
 var cooldowns: Dictionary[String, int] = {}  ## event -> the month until which it stays away
 var once: Array[String] = []  ## the events that come once and have come
 var pity := 0  ## the months since the last event
 var scheduled: Array[Beat] = []  ## in the order they were laid
 var flags: Array[String] = []  ## the facts the story has set down
 var last_action_tick: Dictionary[String, int] = {}  ## order (or law) -> the month it was last given
-var reckoning: Bond.Reckoning = null  ## null until its month has opened
+var reckoning: Reckoning = null  ## null until its month has opened
 
 
 func _always() -> Array[String]:
@@ -50,7 +62,7 @@ func _sometimes() -> Array[String]:
 
 
 func _new_part(_field: String) -> StateRecord:
-	return Bond.Reckoning.new()
+	return Reckoning.new()
 
 
 func last_action(code: String) -> int:

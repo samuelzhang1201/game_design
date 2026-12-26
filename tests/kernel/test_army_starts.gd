@@ -139,16 +139,16 @@ func test_the_default_pack_carries_the_rule() -> void:
 		var row := regs[code]
 		var is_ruled := false
 		for a: String in ruled_arms:
-			is_ruled = is_ruled or row.men(a) > 0
+			is_ruled = is_ruled or row.men[a] > 0
 		if not row.is_naval and not is_ruled:
 			for col: String in power:
-				army[row.kingdom_code] = int(army.get(row.kingdom_code, 0)) + row.men(col)
+				army[row.kingdom_code] = int(army.get(row.kingdom_code, 0)) + row.men[col]
 	for rule: Dictionary in ruled["rules"]:
 		var arm := String(rule["arm"])
 		gap = float(rule["offset_km"]) * 1000.0 / float(ArmyRoute.metres_per_pack_px(repo))
 		var mine := {}  # kingdom -> its rows of this arm, in table order
 		for code: String in regs:
-			if regs[code].men(arm) > 0:
+			if regs[code].men[arm] > 0:
 				var k := regs[code].kingdom_code
 				if not mine.has(k):
 					mine[k] = []
@@ -172,7 +172,7 @@ func test_the_default_pack_carries_the_rule() -> void:
 					towns.append(repo.burgs[b])
 			towns.sort_custom(func(a: Burg, z: Burg) -> bool:
 				return a.population > z.population or (a.population == z.population and a.code < z.code))
-			var rows: Array = mine.get(k, [])
+			var rows: Array = mine.get(k, [])   # OpeningRegiment each
 			if towns.is_empty():
 				assert_eq(rows.size(), 0, k + " has no town")
 				continue
@@ -191,12 +191,12 @@ func test_the_default_pack_carries_the_rule() -> void:
 			for i in rows.size():
 				var off := step if i == 0 else (-step if i == n - 1 else 0.0)
 				var men := clampi(int(floor((average + off) / step + 0.5) * step), int(rule["men_min"]), int(rule["men_max"]))
-				assert_eq((rows[i] as Unit).men(arm), men, "%s regiment %d" % [k, i + 1])
+				assert_eq(rows[i].men[arm], men, "%s regiment %d" % [k, i + 1])
 				total += men
 				var town: Burg = towns[i] if i < towns.size() else towns[0]
 				assert_eq(rows[i].province_code, town.province_code, "%s %d stands in its town's province" % [k, i + 1])
 				assert_true(String(rows[i].regiment_code).ends_with("_%s_%s" % [rule["code_word"], town.code]))
-				var at := (rows[i] as Unit).at_px()
+				var at := Vector2(rows[i].x, rows[i].y)
 				var out := at.distance_to(town.at)
 				assert_lt(out, gap * (4.0 + float(rule["ring_from"])), "near its town")
 				assert_gte(out, gap * float(rule["ring_from"]) - 0.01, "no nearer than its first ring")
@@ -204,13 +204,13 @@ func test_the_default_pack_carries_the_rule() -> void:
 					# the rows of the rules after this one keep their own (maybe smaller) distance
 					var later := false
 					for a: String in ruled_arms.slice(ruled_arms.find(arm) + 1):
-						later = later or int(regs[other][a]) > 0
+						later = later or regs[other].men[a] > 0
 					if other != String(rows[i].regiment_code) and not later:
-						var there := Vector2(float(regs[other]["x"]), float(regs[other]["y"]))
+						var there := Vector2(regs[other].x, regs[other].y)
 						assert_true(at.distance_to(there) >= gap - 0.01, "%s clear of %s" % [rows[i].regiment_code, other])
 				for col: String in power:
 					if col != arm:
-						assert_eq((rows[i] as Unit).men(col), 0, "%s holds only %s" % [rows[i].regiment_code, arm])
+						assert_eq(rows[i].men[col], 0, "%s holds only %s" % [rows[i].regiment_code, arm])
 			assert_eq(int(kings[k][arm]), total, k + " total")
 			if share:
 				assert_gte(total, mini(int(rule["total_min"]), n * int(rule["men_min"])), k + " never under the floor")
@@ -219,8 +219,8 @@ func test_the_default_pack_carries_the_rule() -> void:
 				count += 1 if regs[code].kingdom_code == k else 0
 			assert_eq(int(kings[k]["regiments"]), count, k + " regiment count")
 		for k: String in mine:
-			for row: Unit in mine[k]:
-				army[k] = int(army.get(k, 0)) + row.men(arm)
+			for row: OpeningRegiment in mine[k]:
+				army[k] = int(army.get(k, 0)) + row.men[arm]
 
 
 func test_a_new_campaign_raises_them() -> void:
@@ -232,7 +232,7 @@ func test_a_new_campaign_raises_them() -> void:
 		var arm := String(rule["arm"])
 		var pack := 0
 		for code: String in regs:
-			if regs[code].kingdom_code == realm and regs[code].men(arm) > 0:
+			if regs[code].kingdom_code == realm and regs[code].men[arm] > 0:
 				pack += 1
 		assert_between(pack, int(rule["units_min"]), int(rule["units_max"]), "the player's kingdom opens with " + arm)
 		var units := 0
@@ -249,7 +249,7 @@ func test_an_old_save_gains_none() -> void:
 	var regs := old.opening_regiments
 	for code: String in regs.keys():
 		for arm: String in arms:
-			if regs.has(code) and regs[code].men(arm) > 0:
+			if regs.has(code) and regs[code].men[arm] > 0:
 				regs.erase(code)
 	var data: Dictionary = JSON.parse_string(JSON.stringify(SuiteData.campaign(old, 42).to_dict()))
 	var repo := SuiteData.repo()

@@ -58,7 +58,7 @@ static func fill(repo: DataRepository, state: GameState, params: Dictionary) -> 
 	MilitaryCommanders.relieve(state, who, Msg.make("army.personnel.called_to_council"))
 	state.council[seat] = who
 	(state.characters[who] as Character).seat = seat
-	var out: Array[Effect] = [EventEffects.Deed.new("seated", seat, who,
+	var out: Array[Effect] = [Effect.Deed.new("seated", seat, who,
 			Msg.make("outcome.council.seated", {"character": who, "seat": seat})),
 		OpinionDrift.move(state, who, int(repo.bal("recruit_opinion")), Msg.make("opinion.reason.seated", {"seat": seat}))]
 	for row in passed_over:

@@ -513,7 +513,6 @@ static func letter_words(key: String, vars: Dictionary) -> Dictionary:
 	return Msg.make("letter.battle." + key, vars)
 
 
-
 ## What battles, sieges and raids did in ONE letter, like supply_dispatch (a fact
 ## per event, in the order they came): where they met, who joined, how the days
 ## of fighting went and what they cost (`_round_facts`), who broke, who left the
@@ -1027,4 +1026,4 @@ static func _battle_names(repo: DataRepository, state: GameState, e: Dictionary,
 static func __metric_word(repo: DataRepository, metric: String) -> Variant:
 	if metric in ["morale", "supplies"]:
 		return Msg.make("letter.label." + metric)
-	return WorldLedger.label_of(repo, "metrics." + metric)
+	return WorldField.label_of(repo, "metrics." + metric)

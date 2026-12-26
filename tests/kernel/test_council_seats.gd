@@ -151,7 +151,7 @@ func test_the_new_one_speaks_from_the_chair() -> void:
 	assert_true(ConversationBeats.build(report, state, data).any(
 		func(beat: ConversationBeats.Beat) -> bool:
 			return beat is ConversationBeats.OfMinister and beat.portrait_id == TESSA), "and is seen speaking")
-	assert_has(LocationSystem.occupants(data, state, LocationSystem.DEFAULT_LOCATION), TESSA)
+	assert_has(LocationSystem.occupants(data, state, Location.DEFAULT), TESSA)
 	var back := GameState.from_dict(state.to_dict())
 	assert_eq(back.council, state.council, "a save keeps who sits there")
 

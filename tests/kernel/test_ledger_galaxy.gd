@@ -319,7 +319,7 @@ func test_character_graph_memos_match_scans_and_expire_between_reads() -> void:
 	# Include both directions, a self edge and an empty family.
 	s.relationships.clear()
 	for row: Array in [["you", "other", "rival", -12.0], ["other", "you", "kin", 7.0], ["you", "you", "kin", 3.0]]:
-		var tie := RelationshipGraph.edit_of(s, row[0], row[1])
+		var tie := Tie.edit_of(s, row[0], row[1])
 		tie.become(row[2], row[3])
 		tie.move(row[3], "a test", 0)
 	var family := (s.characters["you"] as Character).family_name

@@ -132,7 +132,7 @@ func test_buying_across_the_border_pays_from_the_treasury_and_annexes_the_manor(
 	assert_ne(MapOwnership.outline_of(data, s, _realm()), outline_before, "the realm's border takes it in")
 	var annexed := false
 	for entry in s.manor_log:
-		if entry.kind == MapManors.ANNEXED and int(entry.about) == cell:
+		if entry.kind == ChangeLog.ANNEXED and int(entry.about) == cell:
 			annexed = entry.to == target
 	assert_true(annexed, "the move is logged with its province")
 	assert_eq(RealmEconomy.check_full(data, s), [], "the economy's cache agrees with a fresh count")

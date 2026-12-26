@@ -90,11 +90,6 @@ static func tier_for(repo: DataRepository, axis: String, score_value: int, confi
 	return t
 
 
-## What `development_log` calls a realm's score on an axis.
-static func path_of(realm: String, axis: String) -> String:
-	return realm + "." + axis
-
-
 ## Move a score by `delta` (clamped to 0..1000) for a reason. Returns the
 ## line it wrote in the log, between the tiers before and after; null when
 ## nothing moved. A tier change sets its crossing flag.
@@ -115,7 +110,7 @@ static func move(repo: DataRepository, state: GameState, realm: String, axis: St
 	state.development[realm]["tier_" + axis] = to_tier
 	if to_tier != from_tier:
 		_flag(repo, state, realm, axis, from_tier, to_tier)
-	var entry := Change.Entry.of(state.tick, path_of(realm, axis), "", reason).by(applied, true).between(str(from_tier), str(to_tier))
+	var entry := Change.Entry.of(state.tick, DevelopmentTier.path_of(realm, axis), "", reason).by(applied, true).between(str(from_tier), str(to_tier))
 	ChangeLog.add(state.development_log, entry, maxi(int(repo.bal("dev_log_keep")), 1))
 	return entry
 

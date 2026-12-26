@@ -50,7 +50,7 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 			var want := 0
 			var equipment := {"infantry": 0, "archers": 0, "cavalry": 0}
 			for arm: String in equipment:
-				want += row.men(arm) * repo.arms[arm].crew
+				want += row.men[arm] * repo.arms[arm].crew
 			var men := 0
 			for u: String in units:
 				var r := Units.row(repo, u)
@@ -62,7 +62,7 @@ func test_a_pack_regiment_raises_its_land_units() -> void:
 					equipment[arm] += r.men(arm)
 			assert_eq(men, want, entry + ": the regiment's personnel, split")
 			for arm: String in equipment:
-				assert_eq(int(equipment[arm]), row.men(arm), "equipment remains conserved: " + arm)
+				assert_eq(int(equipment[arm]), row.men[arm], "equipment remains conserved: " + arm)
 	# a unit's own code raises that unit; an unknown code raises nothing; and
 	# a unit named twice is raised once
 	var one := String(EnemyAi.host_units(repo, null, repo.raid_hosts[0])[0])

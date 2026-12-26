@@ -31,7 +31,7 @@ func _decide(one: String, other: String, alike: bool, times := 1, what := "the s
 
 
 func _tie(one: String, other: String) -> String:
-	var tie := RelationshipGraph.edge(state, one, other)
+	var tie := Tie.edge(state, one, other)
 	return tie.type if tie != null else ""
 
 
@@ -43,7 +43,7 @@ func test_two_ministers_become_rivals_over_the_kings_decisions() -> void:
 	assert_eq(CourtTies.settle_month(data, state).size(), 2, "both ways")
 	assert_eq([_tie(MARSHAL, CHANCELLOR), _tie(CHANCELLOR, MARSHAL)], [Tie.RIVAL, Tie.RIVAL])
 	RelationshipGraph.drift(state, data)
-	assert_eq(RelationshipGraph.feeling(state, MARSHAL, CHANCELLOR), data.bal("tie_rival_sentiment"), "it does not heal away")
+	assert_eq(Tie.feeling(state, MARSHAL, CHANCELLOR), data.bal("tie_rival_sentiment"), "it does not heal away")
 
 
 func test_a_rivalry_needs_both_ambitious_and_more_quarrels_than_agreements() -> void:
@@ -103,7 +103,7 @@ func test_a_courtier_with_the_skill_for_a_seat_is_a_rival_of_the_one_who_sits() 
 	state.characters[CORINA].skills["sk_intrigue"] = skill - 3
 	CourtTies.settle_month(data, state)
 	assert_eq([_tie(CORINA, QUILL), _tie(QUILL, CORINA)], [Tie.RIVAL, Tie.RIVAL])
-	assert_ne(RelationshipGraph.edge(state, CORINA, QUILL).why(), RelationshipGraph.edge(state, QUILL, CORINA).why(), "each has a reason of their own")
+	assert_ne(Tie.edge(state, CORINA, QUILL).why(), Tie.edge(state, QUILL, CORINA).why(), "each has a reason of their own")
 
 
 func test_one_pair_a_month_and_the_rivals_first() -> void:
@@ -127,7 +127,7 @@ func test_an_older_tie_stands_and_an_acquaintance_becomes_more() -> void:
 	_decide(CHANCELLOR, STEWARD, false, 9, "the levy")   # they hold a grudge against each other already
 	CourtTies.settle_month(data, state)
 	assert_eq(_tie(MARSHAL, STEWARD), Tie.RIVAL)
-	assert_eq(RelationshipGraph.feeling(state, MARSHAL, STEWARD), 10.0 + data.bal("tie_rival_sentiment"))
+	assert_eq(Tie.feeling(state, MARSHAL, STEWARD), 10.0 + data.bal("tie_rival_sentiment"))
 	state.tick = 4
 	assert_eq(CourtTies.settle_month(data, state).size(), 0)
 	assert_eq(_tie(CHANCELLOR, STEWARD), "grudge")
@@ -160,7 +160,7 @@ func test_a_tie_survives_the_save() -> void:
 	CourtTies.settle_month(data, state)
 	var back := GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	assert_eq(JSON.stringify(back.to_dict()["relationships"]), JSON.stringify(state.to_dict()["relationships"]))
-	assert_eq(RelationshipGraph.edge(back, MARSHAL, CHANCELLOR).baseline, data.bal("tie_rival_sentiment"))
+	assert_eq(Tie.edge(back, MARSHAL, CHANCELLOR).baseline, data.bal("tie_rival_sentiment"))
 
 
 func test_the_month_makes_the_tie_and_reports_it() -> void:

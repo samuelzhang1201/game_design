@@ -363,7 +363,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 		var newest := -1
 		for id in given.orders:
 			var task := given.orders[id]
-			if BattleSystem.canonical(state, task.request.battle_id) != battle.id:
+			if Battle.canonical(state, task.request.battle_id) != battle.id:
 				continue
 			var row := _task_row(repo, state, task)
 			if id == given.current_id:
@@ -530,7 +530,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 	if battle_id < 0:
 		batches.assign(state.prisoner_batches.values())
 	else:
-		var told: Array[BattleReport.Custody] = []
+		var told: Array[BattleRecord.Custody] = []
 		var record: BattleRecord = state.battle_records.get(str(battle_id))
 		if record != null and record.holds("custody"):
 			told = record.custody
@@ -542,7 +542,7 @@ static func custody_observations(repo: DataRepository, state: GameState, realm: 
 	for batch in batches:
 		var holder := batch.holder_code
 		var holder_realm := ArmySystem.realm_of(repo, holder, state) if holder != "" else ""
-		var told_of := batch as BattleReport.Custody
+		var told_of := batch as BattleRecord.Custody
 		if holder_realm != realm and batch.origin_realm != realm and not (told_of != null and realm in told_of.previous_holder_realms) \
 				and not local_unit(repo, state, holder):
 			continue

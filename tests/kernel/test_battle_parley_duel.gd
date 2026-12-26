@@ -204,7 +204,7 @@ func test_killed_noble_costs_his_house() -> void:
 	var duel := BattleParley.choose(f.repo, f.state, token, "champion:" + String(f.crown[0])).duel
 	assert_eq(duel.fate, "killed")
 	assert_eq((f.state.military_cohorts[cohort_id] as MilitaryCohort).count_of("dead"), 1)
-	var rows: Array[FamilyLosses.Grief] = f.battle.book.family_changes
+	var rows: Array[BattleRecord.Grief] = f.battle.book.family_changes
 	assert_false(rows.is_empty(), "his house feels it")
 	assert_has(f.battle.book.family_loss_ids, token + ":family")
 	var kin := {}

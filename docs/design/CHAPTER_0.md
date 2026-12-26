@@ -167,7 +167,7 @@ lord_gold 861    unrest 0           legitimacy 50   contentment 50
 
 镇压排在账簿之前是故意的：烧掉磨坊之后再拿出真相，赎不回来。
 
-**拖延换不来时间。** 第 11 个月（`bond_month`，`data/story/balance.csv`）一开始，内核就记下当天的四个数（`Bond.Reckoning`）；国王再晚作答，结局也按这四个数判。拖过这个月才听的秋收不算在内。
+**拖延换不来时间。** 第 11 个月（`bond_month`，`data/story/balance.csv`）一开始，内核就记下当天的四个数（`EventState.Reckoning`）；国王再晚作答，结局也按这四个数判。拖过这个月才听的秋收不算在内。
 
 **约定有一页纸，玩家随时能看。** C0-06（或 C0-06P）的每个答复都用 `bond:` 算子写下它：信件板“确凿事实”一栏里的 *The Bond of the Louthton*（`Bond`，`scripts/kernel/bond.gd`）。上面是四条线、王国**此刻**站在哪里、还差多少，以及议会在哪个月核对。线只有一处，就是 `chapter_branches.csv`；这一页照着当前这条路读：烧了磨坊，动乱的线变成 35，民心一行写着议会不再过问。顶栏没有的两个数（动乱、民心）也在这里。议会的台词里不出现数字（`COUNCIL_SYSTEM.md`），数字都在纸上。
 
