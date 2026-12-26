@@ -3,7 +3,7 @@ half_brother,1,grumbling,faction_told=half_brother:grumbling,the king was told t
 half_brother,2,petition,faction_told=half_brother:petition,the Duke's friends asked for something in the open,C0-23
 half_brother,3,obstruction,faction_told=half_brother:obstruction,the lords beside the Duke stood in the crown's way,C0-24
 half_brother,4,conspiracy,faction_told=half_brother:conspiracy,the king found out what was planned against him,
-half_brother,5,conspiracy,heard=c0_32|c0_32c|c0_32q&faction>=half_brother:conspiracy,the king found out what was planned against him,C0-32: he heard it in the scene. No Spymaster writes the letter where the Queen told him; a faction that falls back from here is seen by all
+half_brother,5,conspiracy,heard=c0_32|c0_32c|c0_32q|c0_32g|c0_32cg&faction>=half_brother:conspiracy,the king found out what was planned against him,C0-32: he heard it in the scene. No Spymaster writes the letter where the Queen told him; a faction that falls back from here is seen by all
 half_brother,6,open_revolt,faction_told=half_brother:open_revolt,the Duke's party took up arms,Its ends join with #1232
 hungry_crowd,1,hungry_gap,heard=c0_07,the valley asked for grain before the harvest,C0-07
 hungry_crowd,2,gap_again,heard=c0_25|c0_25g|c0_25l|c0_25m|c0_25u,the stores ran short before the harvest again,C0-25
