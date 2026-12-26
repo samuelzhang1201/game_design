@@ -158,6 +158,8 @@ opinion_delta = round(alignment × policy_sensitivity/100
 
 `opinion_drift_scale` is 20 (`council/balance.csv`). A zero delta writes nothing; every other delta carries its reason — `<label> (approves|opposes, <dominant axis>)`.
 
+**A march is judged as a choice about war, not by the regiment** (`MarchAbroad`). A march inside the realm, or at a host that stands on its land, moves nobody, and neither does one to win back a town taken from the realm. A march onto another realm's land does, and all such marches of a month are one decision: each councillor is moved by the first and by no other until the month turns. The `monthly` column of `action_signatures.csv` marks an order judged so.
+
 A pious Chaplain with `orthodoxy +80` loses opinion every time you tax the clergy — deterministically, predictably, and for a reason the player can understand and plan around. A pragmatic one barely notices.
 
 This is what generates genuine disagreement without the LLM deciding anything. It also means **council conflict is fully reproducible in a save**, which matters for your determinism requirement.
@@ -170,7 +172,7 @@ Two ministers who want opposite things fall out over what the king has just done
 
 - it moved one's opinion up and the other's down, and for both the axis that weighed most is the same;
 - on that axis their ideologies lie at least `debate_distance` (50) apart;
-- the decision's own signature on that axis is at least `debate_weight` (20). The drift does not see how heavy a decision is, so without this line two ministers would quarrel over where one regiment stands;
+- the decision's own signature on that axis is at least `debate_weight` (20). The drift does not see how heavy a decision is, so without this line two ministers would quarrel over a watch changed at a gate;
 - both have a `temper` of at least `debate_temper` (30), traits counted.
 
 Of several pairs the one farthest apart argues. In the founding council that makes four standing quarrels: the Marshal and the Steward over the army, the Spymaster and the Marshal over the crown's power, the Chaplain and the Spymaster over the church, the Chaplain and the Marshal over who pays the tax. The Chancellor (25) keeps his temper.
