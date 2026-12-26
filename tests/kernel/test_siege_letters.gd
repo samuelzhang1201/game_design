@@ -8,6 +8,7 @@ var siege: CrownSiege
 
 func before_each() -> void:
 	siege = CrownSiege.new("walls")
+	siege.state.king_state.x_m -= 36000   # by the town, where the letters reach him at once
 	siege.besiege([siege.near, siege.far])
 	siege.until_open()
 
@@ -90,7 +91,7 @@ func test_it_rides_to_a_king_who_is_away() -> void:
 	assert_eq(_letters().size(), before, "not yet with him")
 	var rider: Courier = siege.state.couriers.back()
 	assert_eq(CourierCard.carrying_words(siege.repo, siege.state, rider),
-		Msg.make("courier.order.siege_letter", {"town": siege.town}))
+		Msg.make("courier.carrying", {"orders": [Msg.make("courier.order.siege_letter", {"town": siege.town})]}))
 	var saved := GameState.from_dict(JSON.parse_string(JSON.stringify(siege.state.to_dict())))
 	assert_eq(saved.to_dict(), siege.state.to_dict(), "a save keeps the letter on the road")
 	for _i: int in 8:
