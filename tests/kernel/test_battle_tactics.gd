@@ -49,6 +49,13 @@ func test_flanked_a_turtle_suffers_most_and_no_tactic_as_before() -> void:
 	assert_lt(BattleTactics.flanked_permille(repo, "advance"), BattleTactics.flanked_permille(repo, "guard_flanks"))
 
 
+func test_the_panel_names_what_each_tactic_beats_and_what_beats_it() -> void:
+	for tactic: String in repo.battle_tactics:
+		var named := BattleTactics.edges(repo, tactic)
+		assert_false((named["strong"] as Array).is_empty(), "%s beats something" % tactic)
+		assert_false((named["weak"] as Array).is_empty(), "%s has something to fear" % tactic)
+
+
 func test_a_commander_picks_by_his_boldness_and_his_orders() -> void:
 	var foot: Array[String] = [BattleTactics.FOOT]
 	var none: Array[String] = []
