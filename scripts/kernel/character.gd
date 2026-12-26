@@ -5,6 +5,9 @@ extends RefCounted
 const LEFT_COURT := "left_court"
 ## Beside LEFT_COURT, in `flags` of one who left the court to stand with a faction (`go_over`).
 const WENT_OVER := "went_over"
+## In `flags` of one the crown holds (EventEffects `hold`, `free`): in a cell where they have left
+## the court as well, else at court under the king's eye. Nothing else says who is held.
+const HELD := "held"
 
 var id: String = ""
 var display_name: String = ""
@@ -41,6 +44,15 @@ func change_attribute(name: String, delta: int, reason: Variant, tick: int) -> v
 ## `die`). One who fell in battle keeps his health; MilitaryIndex.is_dead knows both.
 func is_dead() -> bool:
 	return attributes.has("health") and int(attributes["health"]) <= 0
+
+func is_held() -> bool:
+	return HELD in flags
+
+## The crown holds them from now on, or lets them go.
+func hold(held: bool) -> void:
+	flags.erase(HELD)
+	if held:
+		flags.append(HELD)
 
 func to_dict() -> Dictionary:
 	# Route every numeric field through GameState's hex-encoding walkers so

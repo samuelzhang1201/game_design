@@ -51,6 +51,12 @@ static func open_on_invasion(repo: DataRepository) -> DataRepository:
 	return repo
 
 
+## Every host waits `days` days of siege before its first storm, and between two.
+static func storm_rest(repo: DataRepository, days: int) -> void:
+	for role: String in repo.ai_doctrines:
+		repo.ai_doctrines[role].storm_rest_days = days
+
+
 ## One day, exactly as the kernel's advance_day plays it: the thirtieth is the tick.
 ## Unattended (`acknowledge_encounters`), each decision is answered by unattended_choice.
 static func day(engine: TickEngine, s: GameState, acknowledge_encounters := false) -> TickEngine.Day:
