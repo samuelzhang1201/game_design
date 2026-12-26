@@ -160,6 +160,7 @@ static func duel_view(repo: DataRepository, state: GameState, battle: Battle) ->
 	view.fate = duel.fate
 	for row: Dictionary in duel.effects:
 		view.effects.append(BattleView.Moved.of(row))
+	view.rite_waits = battle.talk.rites.pending != null
 	return view
 
 ## The question `pending` (the day's waiting decision) as its window is told it.
@@ -252,6 +253,8 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 	var battle := Battle.by_id(state, int(pending.get("battle_id", -1)))
 	if String(pending.get("step", "")) == BattleEnvoys.STEP:
 		return BattleEnvoysView.asked(repo, state, battle, pending)
+	if String(pending.get("step", "")) == BattleKingsRite.STEP:
+		return BattleRiteView.asked(repo, state, battle, pending)
 	var out := DecisionView.Parley.new()
 	var crown := BattleParley.crown_side(state, battle)
 	var called := String(pending.get("called", ""))
