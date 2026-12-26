@@ -109,7 +109,8 @@ func test_rumour_templates_spell_no_kingdom() -> void:
 		var line := String(lines[key])
 		if key == "raid_rumour" or key.begins_with("host_news_") and key != "host_news_title":
 			found += 1
-			assert_true(line.contains("{raider_realm}"), "the realm by its slot: " + line)
+			# told of the rebels' host (MissiveLog.told_of), it is no realm's
+			assert_eq(line.contains("{raider_realm}"), not key.ends_with("_rebels"), "the realm by its slot: " + line)
 			assert_false(_has_digit(line), "fixed prose with no figure: " + line)
 			for k: Variant in repo.kingdoms:
 				var label := repo.kingdoms[k].label

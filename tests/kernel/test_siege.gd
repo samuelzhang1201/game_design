@@ -1154,7 +1154,9 @@ func test_siege_templates_spell_no_kingdom() -> void:
 		if not key.begins_with("siege_"):
 			continue
 		found += 1
-		assert_true(line.contains("{raider_realm}") or line.contains("{player_realm}"), "a realm by its slot: " + line)
+		# told of the rebels' host (MissiveLog.told_of), it is no realm's
+		assert_eq(line.contains("{raider_realm}") or line.contains("{player_realm}"), not key.ends_with("_rebels"),
+			"a realm by its slot: " + line)
 		for k: Variant in repo.kingdoms:
 			var label := repo.kingdoms[k].label
 			if label != "":

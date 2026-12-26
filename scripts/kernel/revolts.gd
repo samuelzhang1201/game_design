@@ -39,14 +39,18 @@ static func open(repo: DataRepository, state: GameState, faction: String) -> boo
 		if f.members[who].hidden and f.members[who].commitment >= far:
 			FactionCourse.find_out(repo, state, faction, who, Msg.make("faction.reason.rose_with_them"))
 	state.revolt = Revolt.of(faction, repo.resolve_realm(__REALM), state.absolute_day(), rising, __chief_town(repo, lands[rising[0]]))
+	state.ai_hosts[state.revolt.host] = HostMind.make(HostMind.MODE_ASSEMBLE, "", "", state.absolute_day())
 	for code in __going(repo, state, __claims(repo, state)):
 		__go_over(repo, state, code)
 	__keep_the_loyal(repo, state)
 	for family in rising:
 		for province: String in lands[family]:
 			MapOwnership.set_owner(repo, state, province, state.revolt.realm, Msg.make("territory.reason.rose", {"house": family}))
+	var beside := __beside_rebels(repo, state)
+	var parted := __part(repo, state, beside)
 	__leave_the_court(repo, state)
-	FactionCourse.rise(repo, state, faction, Msg.make("faction.reason.rose"))
+	FactionCourse.rise(repo, state, faction, Msg.make("faction.reason.rose"),
+		RealmLetters.beside_rebels(repo, state, beside.keys(), parted, state.absolute_day() + int(repo.bal("revolt_parting_days"))))
 	return true
 
 
@@ -65,7 +69,8 @@ static func share_permille(repo: DataRepository, state: GameState, code: String,
 
 ## The day of the revolt, after the day's fighting: a house whose open members have all left the
 ## faction goes home with its land, a revolt without a house or a leader is over, and each column
-## that follows nobody any longer comes back to the crown once it is out of battle.
+## that follows nobody any longer comes back to the crown once it is out of battle. Their host goes
+## with the last of them.
 static func step_day(repo: DataRepository, state: GameState) -> void:
 	if state.revolt == null:
 		return
@@ -76,7 +81,8 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 
 
 ## The war is over with `verdict` (Revolt.WON, LOST, TERMS). Won or on terms, the rebels' land is
-## the crown's again today, and their columns follow by step_day; lost, nothing moves.
+## the crown's again today, their hosts leave what they besiege or hold, and their columns follow by
+## step_day; lost, nothing moves.
 static func end(repo: DataRepository, state: GameState, verdict: String, reason: Variant) -> void:
 	var revolt := Revolt.edit_of(state)
 	revolt.ended_day = state.absolute_day()
@@ -86,6 +92,8 @@ static func end(repo: DataRepository, state: GameState, verdict: String, reason:
 		return
 	for province in __rebel_lands(repo, state):
 		__land_home(repo, state, province, Msg.make("territory.reason.revolt_over"))
+	for host in __hosts(state):
+		HostMind.set_mode(state, host, HostMind.MODE_WITHDRAW, "the revolt is over", [])
 
 
 ## The families with a member in `faction`, each with the commitment of its most committed one, the
@@ -154,7 +162,7 @@ static func __claims(repo: DataRepository, state: GameState) -> Dictionary[Strin
 	var goes := __families(state, state.revolt.faction, 101)   # nobody hidden goes that far
 	var commands := __commands(repo, state)
 	var out: Dictionary[String, int] = {}
-	var codes: Array = state.regiments.keys() + HostMind.regiments_of(state, state.revolt.host)
+	var codes: Array = state.regiments.keys() + HostMind.columns_of(state, state.revolt.host)
 	codes.sort()
 	for code: String in codes:
 		var family := Regiment.of(state, code).house_service.house
@@ -262,6 +270,40 @@ static func __keep_the_loyal(repo: DataRepository, state: GameState) -> void:
 			service.unset("cut_off")
 
 
+## The crown's regiments that stand within a battle's reach of rebels -> the columns they stand beside, in
+## code order.
+static func __beside_rebels(repo: DataRepository, state: GameState) -> Dictionary[String, Array]:
+	var reach := roundi(repo.bal("battle_contact_km") * 1000.0)
+	var rebels := HostMind.columns_of(state, state.revolt.host)
+	var codes := state.regiments.keys()
+	codes.sort()
+	var out: Dictionary[String, Array] = {}
+	for code: String in codes:
+		if state.regiments[code].tie.captured or not Units.can_fight(repo, state, code) or Units.is_naval(repo, code, state) \
+				or Regiment.militia_town_of(state, code) != "":
+			continue
+		var here := state.regiments[code].at()
+		var near := rebels.filter(func(r: String) -> bool: return MapCoords.within_m(here, state.foes[r].at(), reach))
+		if not near.is_empty():
+			out[code] = near
+	return out
+
+
+## Who was one army this morning does not fall upon itself tonight: a loyal regiment that camps `beside`
+## rebels marches out for the nearest town of the crown's, and is let go for `revolt_parting_days`. One on
+## the march goes on, and so does whoever is in a battle or a siege. The regiments that march out.
+static func __part(repo: DataRepository, state: GameState, beside: Dictionary[String, Array]) -> Array[String]:
+	var out: Array[String] = []
+	for code in beside:
+		var entry := state.regiments[code]
+		if entry.order == ArmySystem.ORDER_MARCH or HouseLevies.engaged(repo, state, code):
+			continue
+		BattleRetreat.march_out(repo, state, code, entry.at())
+		BattleBreak.let_go(repo, state, code, beside[code], int(repo.bal("revolt_parting_days")))
+		out.append(code)
+	return out
+
+
 ## The rebels leave the court and their seats, and their kin with them; a command in a regiment that
 ## stayed with the crown falls vacant.
 static func __leave_the_court(repo: DataRepository, state: GameState) -> void:
@@ -309,6 +351,14 @@ static func __land_home(repo: DataRepository, state: GameState, province: String
 	MapOwnership.set_owner(repo, state, province, repo.resolve_realm(__OUR_REALM), why)
 
 
+## The rebels' host and the garrisons it left, in code order.
+static func __hosts(state: GameState) -> Array[String]:
+	var out: Array[String] = []
+	out.assign(HostMind.host_codes(state).filter(func(host: String) -> bool:
+		return HostMind.is_rebels(state, host)))
+	return out
+
+
 ## Those of `family` who had left the court for the rebels are found there again.
 static func __court_home(state: GameState, family: String) -> void:
 	for who: String in state.characters:
@@ -324,7 +374,7 @@ static func __bring_home(repo: DataRepository, state: GameState) -> void:
 	var called: Dictionary[String, int] = {}
 	if state.revolt.is_open():
 		called = __claims(repo, state)
-	for code: String in HostMind.regiments_of(state, state.revolt.host):
+	for code in HostMind.columns_of(state, state.revolt.host):
 		if called.has(code) or Battle.of(state, code) != null:
 			continue
 		Regiment.go_over(state, code, repo.resolve_realm(__OUR_REALM), "").order = ArmySystem.ORDER_STANDBY
@@ -332,3 +382,8 @@ static func __bring_home(repo: DataRepository, state: GameState) -> void:
 		if leader != "" and Character.LEFT_COURT in (state.characters[leader] as Character).flags:
 			MilitaryCommanders.relieve(state, leader, Msg.make("army.personnel.rebelled"))
 		ArmyGround.settle(repo, state, code)
+	if state.revolt.is_open() or not HostMind.columns_of(state, state.revolt.host).is_empty():
+		return
+	for host in __hosts(state):   # it goes once it holds and besieges nothing (HostSieges)
+		if HostMind.of(state, host).siege_id == "" and SiegeSystem.occupation_of_host(state, host) == null:
+			state.ai_hosts.erase(host)
