@@ -98,3 +98,10 @@ inquiry_heard_opinion,-6,what the person thinks of the king for it
 inquiry_regard_line,20,an opinion of the king at or past this is good will (or with a minus ill will); between the two it is neither
 inquiry_loyal,60,a loyalty from here on is told as one that would stand with the crown
 inquiry_wavering,40,"from here on as one that would wait and see; below, as one that would not stand with it"
+revolt_share_commitment,10,"per mille of a house's men that go over with the rebels, for each point its most committed member will go (Revolts)"
+revolt_share_contentment,6,"per mille more for each point the people's contentment is under revolt_middle_contentment, and as much less for each point over it"
+revolt_middle_contentment,50,the people's contentment at which it neither helps a rising nor hurts it
+revolt_share_obey_command,-150,per mille on the share where Obey command is in force with the regiment
+revolt_share_no_feuds,-75,per mille on the share where No private feuds is in force with it
+revolt_share_desertion_hanging,-75,per mille on the share where a deserter hangs
+revolt_share_desertion_lenient,75,per mille on the share where a deserter is forgiven

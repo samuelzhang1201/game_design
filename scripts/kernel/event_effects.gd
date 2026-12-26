@@ -245,7 +245,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				var gone := _resolve(p[1], state)
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
 					MilitaryCommanders.relieve(state, gone, why)
-					results.append(Effect.Deed.new("leave_court", __vacate(state, gone), gone, why))
+					results.append(Effect.Deed.new("leave_court", CouncilSeats.vacate(state, gone), gone, why))
 			"go_over":
 				# go_over:<who>:<faction>:<commitment>:<reason> — a person leaves the
 				# court (as `leave_court`) to stand with a faction openly, which one
@@ -254,8 +254,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if over != "" and not Character.LEFT_COURT in state.characters[over].flags \
 						and FactionSystem.join(state, p[2], over, int(p[3]), why):
 					MilitaryCommanders.relieve(state, over, why)
-					__vacate(state, over)
-					state.characters[over].flags.append(Character.WENT_OVER)
+					CouncilSeats.go_over(state, over)
 					results.append(Effect.Deed.new("go_over", p[2], over, why))
 			"return_court":
 				# return_court:<who>:<reason> — the way back from `leave_court`: the
@@ -263,8 +262,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# One who never left, or is dead, gives no result.
 				var back := _resolve(p[1], state)
 				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryIndex.is_dead(state, back):
-					state.characters[back].flags.erase(Character.LEFT_COURT)
-					state.characters[back].flags.erase(Character.WENT_OVER)
+					CouncilSeats.come_back(state, back)
 					results.append(Effect.Deed.new("return_court", "", back, why))
 			"die":
 				# die:<who>:<reason> — a death of age or illness, not of battle: the
@@ -279,7 +277,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					var post := MilitaryRoster.person_died(data, state, late, why)
 					if not post.is_ok():
 						push_error("EventEffects: %s" % [post.error])
-					results.append(Effect.Deed.new("die", __vacate(state, late), late, why))
+					results.append(Effect.Deed.new("die", CouncilSeats.vacate(state, late), late, why))
 			"faction_found":
 				# faction_found:<faction>:<stage>:<commitment>:<members> — a faction
 				# comes into being (FactionSystem.found). Members are ids joined
@@ -357,19 +355,6 @@ static func __reason(p: PackedStringArray, line: String, n: int) -> Variant:
 	if p.size() <= at or p[at] == "":
 		return ""
 	return p[at] if line == "" else Msg.make("%s.%d" % [line, n])
-
-
-## Takes `who` off the court (Character.LEFT_COURT) and out of the council; the
-## seat that falls vacant, "" for none.
-static func __vacate(state: GameState, who: String) -> String:
-	var c: Character = state.characters[who]
-	var left := c.seat
-	if not Character.LEFT_COURT in c.flags:
-		c.flags.append(Character.LEFT_COURT)
-	if String(state.council.get(left, "")) == who:
-		state.council.erase(left)
-	c.seat = ""
-	return left
 
 
 static func _resolve(key: String, state: GameState) -> String:

@@ -236,6 +236,9 @@ msgstr "Prisoners counted after their captors' defeat: {regiment}"
 msgid "army.personnel.prisoners_unguarded"
 msgstr "No one is left to guard the prisoners, and they go home: {regiment}"
 
+msgid "army.personnel.rebelled"
+msgstr "The commander rose against the crown"
+
 msgid "army.personnel.siege_yield"
 msgstr "{town} yielded to hunger"
 
@@ -244,6 +247,9 @@ msgstr "Appointed to the unit split off by the living-personnel cap"
 
 msgid "army.personnel.surrender_captured"
 msgstr "The enemy commander accepts their surrender; every man left, fit or wounded, is taken."
+
+msgid "army.personnel.would_not_rebel"
+msgstr "The officer would not follow the regiment into revolt"
 
 msgid "army.personnel.wound_recovery"
 msgstr "Monthly wound recovery: {regiment}"
@@ -335,6 +341,9 @@ msgstr "sent home to House {house}"
 
 msgid "army.task.task_reached"
 msgstr "its orders reached the unit: {kind_lower}"
+
+msgid "army.task.went_over"
+msgstr "went over to the rebels"
 
 msgid "army.terrain.desert"
 msgstr "Desert"
@@ -15110,6 +15119,12 @@ msgstr "half was offered, and half is not what was asked"
 msgid "faction.reason.leaderless"
 msgstr "nobody is left to lead it"
 
+msgid "faction.reason.rose"
+msgstr "took up arms against the crown"
+
+msgid "faction.reason.rose_with_them"
+msgstr "came into the open when the others rose"
+
 msgid "faction.reason.stronger"
 msgstr "grown strong enough to go further"
 
@@ -18014,6 +18029,9 @@ msgstr "{Faction} asks for nothing that you have not given"
 msgid "order.refused.faction_bad_terms"
 msgstr "A faction is given all it asks for, or half (terms: all or part)"
 
+msgid "order.refused.faction_in_arms"
+msgstr "{faction} is in arms, and takes no offers"
+
 msgid "order.refused.faction_leader"
 msgstr "{character} leads {faction}, and is not for sale"
 
@@ -19508,6 +19526,12 @@ msgstr "Too late: {kingdom}'s reserve host sets out on {date}, before the tribut
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
 
+msgid "revolt.reason.leaderless"
+msgstr "nobody was left to lead the revolt"
+
+msgid "revolt.reason.nobody_left"
+msgstr "every house that rose had gone home"
+
 msgid "siege.history.alloc_cut"
 msgstr "siege of {town} down to {men} men: {tactic} cut from {from} to {to}"
 
@@ -19611,6 +19635,15 @@ msgstr "the realm's stores"
 #. where a supply line's town is refilled from (SupplyLines; I18N step 21d)
 msgid "supply.refill.tops_up"
 msgstr "{Town} tops it up"
+
+msgid "territory.reason.came_home"
+msgstr "House {house} left the revolt and came back to the crown"
+
+msgid "territory.reason.revolt_over"
+msgstr "the revolt was over"
+
+msgid "territory.reason.rose"
+msgstr "House {house} rose against the crown"
 
 msgid "ui.battle.agreements"
 msgstr "Battlefield agreements\n{agreements}"

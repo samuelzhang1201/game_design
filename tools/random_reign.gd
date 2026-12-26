@@ -12,6 +12,7 @@ extends SceneTree
 ## months by their ends alone, every event answered and the realm's mood thrown anew each month, so that the
 ## chapter's forks open on all sides: that takes seconds and reaches its later beats.
 ## `--invasion 1` opens on the invasion: sieges, militias and battles from the first days on.
+## `--revolt 10` has the Duke's party take up arms on that day, with its lords in it (Revolts).
 ## `--events ev_` plays no reign: it opens each event whose id begins so (`ev_`, `c0_`, `war`, `ev_18`) in a
 ## state that meets its trigger, takes every answer from the same save, and plays three days and a month's end
 ## on. An EVENT line tells of an answer not offered, an effect that did not come, and a figure that stands
@@ -159,6 +160,16 @@ func __fault(what: String) -> void:
 	print("  EVENT ", what)
 
 
+## The Duke's party takes up arms, with the lords of the houses that have land in it.
+func __rise(state: GameState) -> void:
+	var faction: String = __repo.factions.keys()[0]
+	FactionSystem.found(__repo, state, faction, "conspiracy", 70, [])
+	for who: String in ["char_lady_corina", "char_lord_edgar", "char_princess"]:
+		FactionSystem.join(state, faction, who, 70, "a grievance")
+	if not Revolts.open(__repo, state, faction):
+		__fault("no revolt")
+
+
 ## One reign; "" when nothing was wrong, else what was, and on which day.
 func __play(reign: int, days: int, orders: int) -> String:
 	var kernel := Kernel.new(__repo)
@@ -193,6 +204,9 @@ func __play(reign: int, days: int, orders: int) -> String:
 		for i in orders:
 			last.append(__order(kernel, random))
 			__look(kernel, last[-1], false)
+		if day == int(__arg("--revolt", "-1")):
+			__ask(kernel, &"fixture", [__rise])
+			__look(kernel, "the revolt", false)
 		var copy: Kernel = null
 		if day % SAVE_EVERY == SAVE_EVERY - 1:
 			copy = Kernel.new(__repo)

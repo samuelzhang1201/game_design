@@ -130,7 +130,11 @@ static func __load_factions(repo: DataRepository, dir: String) -> bool:
 		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_demands"), func(line: CsvLine) -> void:
 			repo.faction_demands.append(FactionDemand.of(line))) \
 		and DataCsv.read_lines(DataCsv.table_path(dir, "faction_beats"), func(line: CsvLine) -> void:
-			repo.faction_beats.append(FactionBeat.of(line)))
+			repo.faction_beats.append(FactionBeat.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "revolt_commands"), func(line: CsvLine) -> void:
+			repo.revolt_commands.append(RevoltCommand.of(line))) \
+		and DataCsv.read_lines(DataCsv.table_path(dir, "revolt_kin"), func(line: CsvLine) -> void:
+			repo.revolt_kin.append(RevoltKin.of(line)))
 
 
 static func __load_orders(repo: DataRepository, dir: String) -> bool:
