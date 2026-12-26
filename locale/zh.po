@@ -16356,7 +16356,7 @@ msgid "letter.siege.lost_again"
 msgstr "{town}已没有我们的人驻守，各庄园归还原来的家族。"
 
 msgid "letter.siege.odds"
-msgstr "若此刻强攻，连城防算在内，敌我强弱约为 {theirs} 比 {ours}。"
+msgstr "若此刻强攻，连城防算在内，我军与守军约为 {ours} 比 {theirs}。"
 
 msgid "letter.siege.repulsed"
 msgstr "对{town}的强攻被击退，我军已回到营地。"
