@@ -303,6 +303,12 @@ func add_units(codes: Array) -> void:
 	units.sort()
 
 
+## Of the crown's besieging units those of `codes` stay.
+func keep_units(codes: Array) -> void:
+	touch()
+	units.assign(units.filter(func(c: String) -> bool: return c in codes))
+
+
 func set_task(task: String) -> void:
 	touch()
 	task_id = task

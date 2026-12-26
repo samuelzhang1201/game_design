@@ -121,10 +121,22 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 				CampLaws.on_settle(repo, state, code)
 				put(Regiment.edit_of(state, code), open_slot)
 				return
+	__camp(repo, state, code, town, near_m)
+
+
+## `code`, standing before `town`, which its kingdom has taken, camps by it as one that arrives there
+## does: on its empty seat or in a camp round it.
+static func camp_by(repo: DataRepository, state: GameState, code: String, town: String) -> void:
+	__camp(repo, state, code, town, Regiment.edit_of(state, code).at())
+
+
+static func __camp(repo: DataRepository, state: GameState, code: String, town: String, near_m: Vector2i) -> void:
+	var reg := Units.row(repo, code, state)
+	var arm := Units.arm_of(repo, reg)
 	Regiment.edit_of(state, code).camp_town = town
 	# it takes the newer of its own laws and the camp's
 	CampLaws.on_settle(repo, state, code)
-	var centre := MapManors.town_point_m(repo, town) if town != "" else here
+	var centre := MapManors.town_point_m(repo, town) if town != "" else Regiment.edit_of(state, code).at()
 	var taken := held_taken(repo, state, code)
 	# the seat is the town's point: taken only while no other unit stands within clearance of it
 	if town != "" and ArmySeats.seat_of(repo, state, town) == "" \
@@ -232,9 +244,9 @@ static func garrison_of(repo: DataRepository, state: GameState, town: String) ->
 
 
 ## Who defends `town`: the crown's garrison (garrison_of) while the
-## crown holds it; else the holder's foes standing at it (not marching, at_town;
-## a woken unit at its post, TownMilitia.at_post, its camp's too) with fit men,
-## in code order — a town's militia and woken units (TownMilitia) among them.
+## crown holds it; else the holder's foes standing at it (not marching, at_town) with fit men,
+## in code order, its militia among them. A garrison (`garrison_of`) defends its own town alone,
+## from its post there (TownMilitia.at_post, its camp's too), however near it stands to the next.
 static func defenders_of(repo: DataRepository, state: GameState, town: String) -> Array:
 	var holder := MapOwnership.town_holder(repo, state, town)
 	if holder == repo.resolve_realm("player_realm"):
@@ -246,6 +258,6 @@ static func defenders_of(repo: DataRepository, state: GameState, town: String) -
 		if ArmySystem.realm_of(repo, c, state) == holder \
 				and state.foes[c].order != ArmySystem.ORDER_MARCH \
 				and ArmySystem.fit_count(repo, state, c) > 0 \
-				and (SiegeGround.at_town(repo, state, c, town) or TownMilitia.at_post(repo, state, c, town)):
+				and (SiegeGround.at_town(repo, state, c, town) if state.foes[c].garrison_of == "" else TownMilitia.at_post(repo, state, c, town)):
 			out.append(c)
 	return out

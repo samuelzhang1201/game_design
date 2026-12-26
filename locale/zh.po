@@ -247,6 +247,9 @@ msgstr "弱"
 msgid "army.task.awaits_delivery"
 msgstr "任务正在送往部队途中。"
 
+msgid "army.task.besieging"
+msgstr "已在{town}城下扎营围攻"
+
 msgid "army.task.cancel_received"
 msgstr "部队已接到王室取消任务的命令。"
 
@@ -270,6 +273,9 @@ msgstr "新任务正在送达途中：{kind_lower}"
 
 msgid "army.task.newer_arrived"
 msgstr "更新的命令已先行送达。"
+
+msgid "army.task.newer_order"
+msgstr "已奉国王更新的命令行事"
 
 msgid "army.task.primary_received"
 msgstr "部队已接到任务。"
@@ -318,6 +324,24 @@ msgstr "搜索暂停等待"
 
 msgid "army.task.sent_to_quarters"
 msgstr "返回驻地"
+
+msgid "army.task.siege_anothers"
+msgstr "另有他国正在围攻{town}"
+
+msgid "army.task.siege_entering"
+msgstr "{town}已无人防守，正入城"
+
+msgid "army.task.siege_over"
+msgstr "{town}已不在敌国手中，围攻作罢"
+
+msgid "army.task.siege_travelling"
+msgstr "正前往{town}城下扎营"
+
+msgid "army.task.siege_unreachable"
+msgstr "没有道路通往{town}城下的营地"
+
+msgid "army.task.siege_won"
+msgstr "{town}已归国王"
 
 msgid "army.task.task_reached"
 msgstr "任务已送达部队：{kind_lower}"
@@ -964,6 +988,21 @@ msgstr "敌方"
 msgid "battle.report_line"
 msgstr "{title} — {choice}。{reason}"
 
+msgid "battle.rite.answer.banner"
+msgstr "升起王旗"
+
+msgid "battle.rite.answer.pass"
+msgstr "挥军前进"
+
+msgid "battle.rite.answer.pray"
+msgstr "跪下祈祷"
+
+msgid "battle.rite.answer.raise"
+msgstr "册封方旗骑士"
+
+msgid "battle.rite.answer.strike"
+msgstr "立即进攻"
+
 msgid "battle.rite.gain.banner"
 msgstr "我军士气 +{morale}，此战中士气下降减缓 {percent}%。"
 
@@ -972,6 +1011,9 @@ msgstr "我军士气 +{morale}，教会好感 +{church}"
 
 msgid "battle.rite.gain.raise"
 msgstr "{character}好感 +{opinion}，威望 +{prestige}。所部士气 +{morale}。"
+
+msgid "battle.rite.gain.raise_any"
+msgstr "一人一生只有一次。可得其人、其家族与其所部之心；名望相当者会心生嫉妒。"
 
 msgid "battle.rite.gain.raise_house"
 msgstr "国中{house}家族每人好感 +{amount}。"
@@ -987,7 +1029,7 @@ msgstr "敌军占得先手：第一轮实力 +{percent}%。"
 
 msgid "battle.rite.price.raise"
 msgid_plural "battle.rite.price.raise"
-msgstr[0] "{n} 名名望相当的将领对你的好感减少 {amount}。"
+msgstr[0] "{n} 位名望相当的将领对你的好感减少 {amount}。"
 
 msgid "battle.rite.price.strike"
 msgstr "正统性 −{legitimacy}，骑士风尚 −{chivalry}，朝中虔诚正直之士好感 −{amount}。此敌不再与你谈判。"
@@ -4932,6 +4974,9 @@ msgstr "军工作坊"
 
 msgid "data.building.winepress.label"
 msgstr "葡萄酒坊"
+
+msgid "data.card_section.all_in_cells.label"
+msgstr "你关押的人"
 
 msgid "data.card_section.at_court.label"
 msgstr "在宫廷的人"
@@ -19748,6 +19793,9 @@ msgstr "那不是圈内已知的城镇。"
 msgid "order.refused.task_siege_choose"
 msgstr "圈内有数座已知城镇；请选择一座围攻。"
 
+msgid "order.refused.task_siege_no_enemy"
+msgstr "{town}不在与我们交战的国家手中。"
+
 msgid "order.refused.task_siege_no_town"
 msgstr "圈内没有你所知的城镇。"
 
@@ -20548,6 +20596,9 @@ msgstr "{kingdom}的军队越过了我们的边境"
 msgid "realm.reason.route_closed"
 msgstr "通往{kingdom}的商路关闭"
 
+msgid "realm.reason.town_besieged"
+msgstr "我军围攻了{town}"
+
 msgid "realm.reason.trade_open"
 msgstr "与{kingdom}通商一月"
 
@@ -20743,6 +20794,9 @@ msgstr "信使抵达时生效。"
 msgid "ui.battle.order_failed"
 msgstr "{order}：{status_lower}。{why}"
 
+msgid "ui.battle.parley.back"
+msgstr "返回"
+
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 
@@ -20751,6 +20805,12 @@ msgstr "{name}：{odds}"
 
 msgid "ui.battle.parley.duel_won"
 msgstr "{character}单挑击败了{character_to}。"
+
+msgid "ui.battle.parley.effect_chivalry"
+msgstr "骑士风尚 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_church"
+msgstr "教会好感 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_gold"
 msgstr "国库 {delta_signed} 金 — {reason}"
@@ -20768,6 +20828,13 @@ msgstr[0] "{n} 个军团：士气 {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}：好感 {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_opinion_count"
+msgid_plural "ui.battle.parley.effect_opinion_count"
+msgstr[0] "{n} 人好感各 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_opinion_many"
+msgstr "{items}：好感各 {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}：威望 {delta_signed} — {reason}"
 
@@ -20778,16 +20845,25 @@ msgid "ui.battle.parley.no_duel"
 msgstr "无人出阵；两军向前推进。"
 
 msgid "ui.battle.parley.pass"
-msgstr "挥军前进"
+msgstr "不派人出阵"
 
 msgid "ui.battle.parley.refuse"
 msgstr "拒绝挑战"
+
+msgid "ui.battle.parley.rite_asked"
+msgstr "将士们都在看着你。两军交锋之前，你可以为他们做一件事。"
+
+msgid "ui.battle.parley.rite_whom"
+msgstr "你要将谁的枪旗裁成方旗？"
 
 msgid "ui.battle.parley.title"
 msgstr "两军对阵于{place}"
 
 msgid "ui.battle.parley.title_envoys"
 msgstr "双方使节会于{place}"
+
+msgid "ui.battle.parley.title_rite"
+msgstr "国王立于{place}阵前"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "两军已列阵，尚无人出阵。你可派一名勇士出阵，向对方叫阵。"

@@ -270,7 +270,7 @@ var arc_moves: Array[ArcAnswers] = []
 var candidates: Array[SeatCandidate] = []
 ## The rows of data/council/council_phases.csv in file order: how much the council helps, by month
 ## (CouncilPhase).
-var council_phases: Array[CouncilPhase] = []
+var council_phases: Array[PhaseRule] = []
 ## The people the chapter's scenes need, by person: each row a way that need ends (StoryPeople).
 var story_needs: Dictionary[String, Array] = {}
 ## What the story lets the king prove against somebody (Punishments).
