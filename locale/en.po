@@ -15299,6 +15299,12 @@ msgstr "The factor gives {price} gold for 100 of {pool} goods, not {full}: {held
 msgid "goods.factor.barns_full"
 msgstr "The factor buys no more {pool} goods: his barns are full, with {held} of what you sold him. He sells on {month} a month."
 
+msgid "goods.factor.buildings"
+msgstr "Of that, {more} is trade your granaries, markets and harbours bring him."
+
+msgid "goods.factor.no_buildings"
+msgstr "A granary, a market or a harbour on your land would let him sell on more."
+
 msgid "goods.give.people"
 msgstr "Given away it counts for what it would fetch: contentment {points_tenths}. {why}"
 
@@ -20554,6 +20560,9 @@ msgstr "{gold_signed} gold a month"
 
 msgid "ui.map.yield.line"
 msgstr "{name} — {items}"
+
+msgid "ui.map.yield.market"
+msgstr "the factor sells on {gold} more a month"
 
 msgid "ui.map.yield.needs"
 msgstr " (needs {items})"
