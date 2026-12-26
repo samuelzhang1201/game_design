@@ -69,6 +69,9 @@ func __place_of(req: ActionRequest) -> String:
 		FactionOrders.NEGOTIATE, FactionOrders.SPLIT:
 			if FactionCards.card(data, state, String(req.params["faction"])).actions.any(same):
 				return "the faction's page"
+		"ROYAL_RELIEF":
+			if RealmCards.card(data, state, data.resolve_realm("player_realm")).actions.any(same):
+				return "the realm's page"
 		RealmOrders.WORKS:
 			if MapCards.province_card(data, state, __home()).actions.any(same):
 				return "the province's card"

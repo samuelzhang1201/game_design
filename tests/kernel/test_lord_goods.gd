@@ -1,6 +1,7 @@
 extends GutTest
 ## The lord's own goods for the realm (LordGoods, MANOR_SYSTEM.md §5e, #1566): into the treasury, to the
-## people, to a town's army stores, all at the factor's price of the day.
+## people, to a town's army stores, all at the factor's price of the day. And his own gold for the treasury
+## (TREASURY_GIFT, #1637).
 
 const SuiteData := preload("res://tests/suite_data.gd")
 const GIFT := 1000
@@ -116,3 +117,55 @@ func test_the_council_proposes_them() -> void:
 			func(sug: Dictionary) -> String: return SuggestionGenerator.order_key(sug["request"]))
 	assert_has(codes.call("treasury"), "GOODS_SELL:civil:lord")
 	assert_has(codes.call("peasant_contentment"), "GOODS_GIVE:people")
+
+
+func test_his_own_gold_goes_to_the_treasury() -> void:
+	s.metrics["lord_gold"] = 1500.0
+	var out := sys.execute(ActionRequest.make("TREASURY_GIFT", {"gold": 1200}), s)
+	assert_true(out.ok, str(out.error))
+	assert_eq(int(s.metrics["lord_gold"]), 300)
+	assert_eq(int(s.metrics["treasury"]), 2200, "all of it, and nothing for a fee")
+	assert_eq(int(s.purse_month["treasury"].moved()), 1200, "the month's lines say so")
+	assert_eq(int(s.purse_month["treasury"].gained()), 0, "by his order, and not by the month")
+	assert_eq(__refused("TREASURY_GIFT", {"gold": 301}), "order.refused.own_gold_low")
+	assert_eq(__refused("TREASURY_GIFT", {"gold": -5}), "order.refused.bad_gold_amount", "no order takes it back")
+	assert_eq(__refused("TREASURY_GIFT", {}), "order.refused.bad_gold_amount")
+
+
+## The realm's page offers a step and all he has; an empty purse shows the step and why it is refused.
+func test_the_realms_page_offers_his_gold() -> void:
+	var step := int(data.bal("own_gold_gift_step"))
+	var offered := func(gold: float) -> Array:
+		s.metrics["lord_gold"] = gold
+		return RealmCards.card(data, s, data.resolve_realm("player_realm")).actions.filter(
+			func(offer: OrderOffer) -> bool: return offer.request.action_code == "TREASURY_GIFT")
+	var sums := func(offers: Array) -> Array:
+		return offers.map(func(offer: OrderOffer) -> int: return offer.request.params["gold"])
+	assert_eq(sums.call(offered.call(step * 3.0)), [step, step * 3])
+	assert_eq(sums.call(offered.call(float(step))), [step])
+	assert_eq(sums.call(offered.call(40.0)), [40])
+	var none: Array = offered.call(0.0)
+	assert_eq(sums.call(none), [step])
+	assert_eq(Msg.key_of(none[0].error), "order.refused.own_gold_low")
+
+
+## With her warning that the pay runs out the Steward names his purse, for what keeps the pay as long as
+## she looks ahead, and no more than he has.
+func test_the_steward_names_his_purse_when_the_pay_runs_out() -> void:
+	var gen := SuggestionGenerator.new(data, sys)
+	var drain := 400
+	var income := ArmyPay.month_bill(data, s) - drain
+	var ahead := drain * int(data.bal("steward_treasury_warn_months"))
+	var named := func(metric: String) -> Array:
+		return gen._candidates_for({"metric": metric, "value": 1.0, "line": 1.0}, s, income).filter(
+			func(sug: Dictionary) -> bool: return (sug["request"] as ActionRequest).action_code == "TREASURY_GIFT").map(
+			func(sug: Dictionary) -> int: return (sug["request"] as ActionRequest).params["gold"])
+	s.metrics["treasury"] = 100.0
+	s.metrics["lord_gold"] = 50000.0
+	var sum: int = named.call("treasury_months")[0]
+	assert_between(sum, ahead - 100, ahead - 100 + int(data.bal("advice_trade_step")))
+	s.metrics["lord_gold"] = 700.0
+	assert_lte(int(named.call("treasury_months")[0]), 700)
+	assert_eq(named.call("treasury"), [], "not while the treasury is only low")
+	s.metrics["lord_gold"] = 0.0
+	assert_eq(named.call("treasury_months"), [])

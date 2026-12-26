@@ -353,6 +353,7 @@ func __advance_day(parts := 0) -> DayReply:
 	reply.couriers = journal.couriers
 	reply.supply = journal.supply
 	reply.raids = journal.raids
+	reply.sieges = journal.sieges
 	reply.attacks_ended = journal.attacks_ended
 	if result.ticked:
 		reply.idled = engine.newly_idle

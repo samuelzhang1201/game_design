@@ -12,7 +12,8 @@ extends RefCounted
 ##   builder   granaries, markets, harbours, mills and workshops on the crown's land, and what they need
 ##             first, as long as the lord's civil goods last; puts on the market what the factor sells on in a month, so that his
 ##             price stays up: his own goods first, to the people while they are under the chaplain's line
-##             and else for gold, then the grain above the Steward's line; the cheapest
+##             and else for gold, then the grain above the Steward's line; a royal relief when his goods
+##             leave them under it; the cheapest
 ##   soldier   each month a new regiment while two months of wages stay in hand; goes for every host that is
 ##             over the border and that he can beat, and rides with his army; the most aggressive
 ##   gentle    tax at LOW_TAX, the stores opened while the people are under the chaplain's line, all unpaid
@@ -22,13 +23,14 @@ extends RefCounted
 ##   random    two random orders a day (tools/random_orders.gd), random answers
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
-## One more is the builder who sells badly, and two are the quiet king with one habit, to see what that
+## One more is the builder who sells badly, and three are the quiet king with one habit, to see what that
 ## habit alone is worth:
 ##
 ##   dumper    the builder, but he puts all on the market that the factor takes, each month
 ##   warden    once the main host stands in its camp, his own regiments go to the crown's town nearest to it
 ##             and stay; he calls nobody
 ##   asker     asks the houses for an aid outside custom each month
+##   almoner   grants a royal relief whenever it can be granted
 ##
 ## When the marshal writes that the men are unpaid, all but the quiet king and these two give the orders his letter
 ## offers: the men who stand in the field for nothing go home.
@@ -46,8 +48,8 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 const RandomOrders := preload("res://tools/random_orders.gd")
 
 const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
-const PROBES: Array[String] = ["dumper", "warden", "asker"]
-const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+const PROBES: Array[String] = ["dumper", "warden", "asker", "almoner"]
+const ANSWERS := {"dumper": "cheapest", "warden": "cheapest", "asker": "cheapest", "almoner": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
 	"gentle": "gentle", "hard": "aggressive"}
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
@@ -222,7 +224,7 @@ func __rule(king: String) -> void:
 			__order(__random.order(s, player.kernel.engine.actions))
 		return
 	if s.day == 2:
-		if not king in ["quiet", "warden", "asker"]:
+		if not king in ["quiet", "warden", "asker", "almoner"]:
 			__heed_the_pay()
 		match king:
 			"steward": __take_advice()
@@ -232,6 +234,7 @@ func __rule(king: String) -> void:
 			"gentle": __be_gentle()
 			"hard": __be_hard()
 			"asker": __order(ActionRequest.make("AID_ASK", {"occasion": "other"}))
+			"almoner": __order(ActionRequest.make("ROYAL_RELIEF"))
 	if s.absolute_day() % WAR_EVERY == 0:
 		if king in ["steward", "gentle", "hard"]:
 			__defend()
@@ -330,6 +333,8 @@ func __build(most: int) -> void:
 		var sale := ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": own, "from": ActionSystem.LORD})
 		if __are_hungry() and __order(gift) or __order(sale):
 			left -= own
+	if __are_hungry():
+		__order(ActionRequest.make("ROYAL_RELIEF"))
 	var spare := int(__state().metrics["grain"] - ConcernScanner.line_of(__state(), repo, "grain"))
 	if mini(spare, left) > 0:
 		__order(ActionRequest.make("GOODS_SELL", {"pool": "civil", "gold": mini(spare, left)}))

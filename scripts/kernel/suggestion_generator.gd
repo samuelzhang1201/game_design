@@ -177,7 +177,7 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 				+ __buy_grain(state, concern, treasury_income) \
 				+ [_sug("steward", ActionRequest.make("BUILD_ECONOMIC", {"project": "granary"}), "build_granary")]
 		"treasury", "treasury_months":
-			return _law_sug(state, "steward", "tax_rate", 1, "", "raise_tax") \
+			return __own_gold(state, concern, treasury_income) + _law_sug(state, "steward", "tax_rate", 1, "", "raise_tax") \
 				+ _law_sug(state, "chancellor", "church_policy", 0, "tithe", "tithe_church") \
 				+ __sell_grain(state)
 		"unrest":
@@ -189,7 +189,7 @@ func _candidates_for(concern: Dictionary, state: GameState, treasury_income: Var
 				+ _law_sug(state, "chancellor", "justice_severity", -1, "", "gentle_justice") \
 				+ _law_sug(state, "marshal", "protect_women", 0, "on", "protect_villages") \
 				+ _law_sug(state, "chaplain", "no_havoc", 0, "on", "forbid_havoc") \
-				+ __feed_people(state)
+				+ __feed_people(state) + __grant_relief(state)
 		"church_opinion":
 			return _law_sug(state, "chaplain", "church_policy", 0, "endow", "endow_church") \
 				+ _law_sug(state, "marshal", "protect_church", 0, "on", "protect_church")
@@ -242,6 +242,22 @@ func __buy_grain(state: GameState, concern: Dictionary, treasury_income: Variant
 	return [_sug("chancellor", req, "buy_grain", said)]
 
 
+## The king's own gold for the treasury, when it is about to miss the men's pay: what keeps the pay for as
+## long as the Steward looks ahead (steward_treasury_warn_months), as far as his purse goes. [] while the
+## treasury is only low.
+func __own_gold(state: GameState, concern: Dictionary, treasury_income: Variant) -> Array:
+	if concern["metric"] != "treasury_months" or treasury_income == null:
+		return []
+	var drain := ArmyPay.month_bill(data, state) - int(treasury_income)
+	var short := drain * int(data.bal("steward_treasury_warn_months")) - int(state.metrics["treasury"])
+	var have := int(state.metrics["lord_gold"])
+	var gold := mini(__in_steps(have), __in_steps(short + int(data.bal("advice_trade_step")) - 1))
+	if gold == 0:
+		return []
+	return [_sug("steward", ActionRequest.make("TREASURY_GIFT", {"gold": gold}), "own_gold",
+		{"gold": Msg.grouped(gold), "have": Msg.grouped(have), "house": MapManors.crown(state)})]
+
+
 ## The grain the realm can spare: what stands above the Steward's line for it; the king's own goods where
 ## it can spare none. No more than the factor sells on in a month, so that his price stays up.
 func __sell_grain(state: GameState) -> Array:
@@ -270,6 +286,15 @@ func __feed_people(state: GameState) -> Array:
 		return []
 	var req := ActionRequest.make("GOODS_GIVE", {"gold": gold, "to": LordGoods.PEOPLE})
 	return [_sug("chaplain", req, "give_to_people", {"goods": Msg.grouped(gold), "what": LordGoods.said(data, state, req)})]
+
+
+## A royal relief, while it leaves the treasury over the line the Steward worries at, the bond's among them.
+func __grant_relief(state: GameState) -> Array:
+	var gold := int(data.bal("relief_gold"))
+	if int(state.metrics["treasury"]) - gold < ConcernScanner.line_of(state, data, "treasury"):
+		return []
+	return [_sug("chaplain", ActionRequest.make("ROYAL_RELIEF"), "royal_relief", {"gold": Msg.grouped(gold),
+		"points_signed": int(data.bal("relief_contentment")), "months": data.actions["ROYAL_RELIEF"].cooldown_ticks})]
 
 
 ## What a minister would put on the market of a purse of goods today, in whole steps: what stands over
