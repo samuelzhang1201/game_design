@@ -91,12 +91,12 @@ static func answer(repo: DataRepository, state: GameState, family: String, wante
 	return out
 
 ## Sends the summons: the house's record and an ordinary courier to the town
-## of its first province (MissiveWriter.house_province), the province's centre
+## of its first province (RealmLetters.house_province), the province's centre
 ## when it has no town. Returns the courier. The fee is the order's.
 static func send(repo: DataRepository, state: GameState, family: String, wanted: Array) -> Courier:
 	HouseContract.ensure(repo, state)
 	HouseBook.edit_of(state, family).summons = HouseBook.Summons.new(state.absolute_day(), wanted)
-	var to := LawSystem.province_px(repo, MissiveWriter.house_province(repo, state, family))
+	var to := MapManors.province_px(repo, RealmLetters.house_province(repo, state, family))
 	return CourierSystem.dispatch_to(repo, state, CourierKind.ORDINARY, "",
 		CourierOrder.Summons.new(family), to)
 
@@ -118,7 +118,7 @@ static func arrive(repo: DataRepository, state: GameState, family: String) -> vo
 	summons.answer = result.answer
 	summons.answered_day = state.absolute_day()
 	summons.shield_gold = gold
-	MissiveLog.add(repo, state, MissiveWriter.summons_answer(repo, state, family, result))
+	MissiveLog.add(repo, state, RegimentLetters.summons_answer(repo, state, family, result))
 
 ## What an offer (HOUSE_COUNTER's params: offer gold with `gold`, manor with
 ## `manor`, or forgive) adds to the house's memory: gold and a manor 1 for
@@ -177,7 +177,7 @@ static func counter_offers(repo: DataRepository, state: GameState, family: Strin
 		var params := offer.duplicate()
 		params["house"] = family
 		var said := offer.duplicate()
-		said["answer"] = MissiveWriter.summons_said(state, family, counter_preview(repo, state, family, offer))
+		said["answer"] = RegimentLetters.summons_said(state, family, counter_preview(repo, state, family, offer))
 		out.append(OrderOffer.make("HOUSE_COUNTER", params,
 			Msg.make(String(COUNTER_WORDS[String(offer["offer"])]), said)))
 	return out
@@ -238,7 +238,7 @@ static func counter(repo: DataRepository, state: GameState, family: String, offe
 	summons.answer = result.answer
 	summons.countered = true
 	summons.shield_gold = shield
-	MissiveLog.add(repo, state, MissiveWriter.summons_answer(repo, state, family, result))
+	MissiveLog.add(repo, state, RegimentLetters.summons_answer(repo, state, family, result))
 	return result
 
 ## Why the king may not summon `family` for `wanted` now, Msg.ok() for

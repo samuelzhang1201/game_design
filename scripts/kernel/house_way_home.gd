@@ -37,7 +37,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			continue
 		if ground == null:
 			ground = MarchGround.of(repo, state)
-		if not ground.enemies(code, foe) or LedgerLinks.province_of_unit(repo, state,
+		if not ground.enemies(code, foe) or Units.province_of_code(repo, state,
 				code) in HouseContract.provinces_of(repo, state, family):
 			continue
 		Regiment.edit_of(state, code).house_service.cut_off = state.absolute_day()
@@ -46,7 +46,7 @@ static func step_day(repo: DataRepository, state: GameState) -> void:
 			line["town"] = __refuge(repo, state, code, ground)
 		(told.get_or_add(family, []) as Array).append(line)
 	for family: String in told:
-		MissiveLog.add(repo, state, MissiveWriter.cut_off(repo, state, family, told[family]))
+		MissiveLog.add(repo, state, RegimentLetters.cut_off(repo, state, family, told[family]))
 
 
 ## Where a cut-off regiment goes today, whole metres: home unless an enemy stands there, else the

@@ -73,3 +73,11 @@ static func __by_person(state: GameState) -> Dictionary:
 		cache = {"cohorts": state.military_cohorts, "size": state.military_cohorts.size(), "by_person": by_person}
 		state.military_index = cache
 	return cache["by_person"]
+
+
+## Whether `person` is dead: of age or illness (Character.is_dead), or on the
+## field, where only the place on the roster records it.
+static func is_dead(state: GameState, person: String) -> bool:
+	var c: Character = state.characters.get(person)
+	return c != null and (c.is_dead() or cohorts_of(state, person).any(
+		func(id: String) -> bool: return state.military_cohorts[id].dead > 0))

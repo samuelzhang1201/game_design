@@ -206,7 +206,7 @@ func test_a_spy_sent_to_a_town_answers_its_card() -> void:
 		actions.execute(req, s)
 		var got: Array = []
 		for day in int(repo.bal("courier_max_days")):
-			got.append_array(CourierSystem.ride_day(repo, s))
+			got.append_array(CourierArrivals.ride_day(repo, s))
 			if s.couriers.is_empty():
 				break
 		var reports := got.filter(func(e: Dictionary) -> bool: return String(e["type"]) == "spy_report")

@@ -88,7 +88,7 @@ static func send_back(repo: DataRepository, state: GameState) -> Array:
 	var codes: Array = []
 	for c: String in state.foes:
 		if state.foes[c].garrison_of != "" and not listed.has(c) \
-				and BattleSystem.battle_of(state, c) == null:
+				and Battle.of(state, c) == null:
 			codes.append(c)
 	codes.sort()
 	var events: Array = []
@@ -219,7 +219,7 @@ static func raise(repo: DataRepository, state: GameState, id: String) -> String:
 		state.foes[code] = entry
 	state.town_seat[town] = code
 	if crown:
-		LawSystem.on_settle(repo, state, code)
+		CampLaws.on_settle(repo, state, code)
 	Siege.edit_of(state, id).add_militia(code)
 	return code
 
@@ -244,7 +244,7 @@ static func _stand(repo: DataRepository, state: GameState, code: String, town: S
 ## <town> broke"), so the battle reads it broken and it leaves; its husk
 ## stands down with its siege (stand_down). Returns the men released.
 static func disperse(repo: DataRepository, state: GameState, code: String) -> int:
-	var town := town_of(state, code)
+	var town := Regiment.militia_town_of(state, code)
 	if town == "" or state.military_events.has(code + ":broke"):
 		return 0
 	return __release(repo, state, code, code + ":broke", Msg.make("army.personnel.militia_broke", {"town": town})).men
@@ -283,18 +283,12 @@ static func _label(repo: DataRepository, town: String) -> String:
 	return repo.burg_label(town)
 
 
-## The town whose militia `code` is, "" for any other unit.
-static func town_of(state: GameState, code: String) -> String:
-	var e := Regiment.of(state, code)
-	return e.militia_town if e != null else ""
-
-
 ## The prisoners the militia `code` holds go to the nearest unit of its own realm with fit men at the
 ## town (SiegeSystem.at_town); with none there nobody can guard them, and they are released.
 static func __hand_over(repo: DataRepository, state: GameState, code: String, town: String) -> Answer:
 	var realm := ArmySystem.realm_of(repo, code, state)
 	var beside := (state.regiments.keys() + state.foes.keys()).filter(func(c: String) -> bool:
-		return c != code and town_of(state, c) == "" and ArmySystem.realm_of(repo, c, state) == realm \
+		return c != code and Regiment.militia_town_of(state, c) == "" and ArmySystem.realm_of(repo, c, state) == realm \
 			and PrisonerSystem.live_holder(repo, state, c) and SiegeSystem.at_town(repo, state, c, town))
 	return PrisonerSystem.holder_defeated(repo, state, code, PrisonerSystem.nearest(repo, state, code, beside))
 
@@ -325,12 +319,12 @@ static func stand_down(repo: DataRepository, state: GameState, besieged := {}) -
 	var still := listed(state)
 	var codes: Array = []
 	for c: String in state.regiments.keys() + state.foes.keys():
-		if town_of(state, c) != "" and not still.has(c) and BattleSystem.battle_of(state, c) == null:
+		if Regiment.militia_town_of(state, c) != "" and not still.has(c) and Battle.of(state, c) == null:
 			codes.append(c)
 	codes.sort()
 	var events: Array = []
 	for code: String in codes:
-		var town := town_of(state, code)
+		var town := Regiment.militia_town_of(state, code)
 		var ids: Array = UnitRoster.cohort_ids_of(state, code)
 		var handed := __hand_over(repo, state, code, town)
 		if not handed.is_ok():

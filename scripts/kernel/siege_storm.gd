@@ -29,7 +29,7 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 	var free := func(c: String) -> bool: return Units.can_fight(repo, state, c) \
 		and state.absolute_day() > Units.record(state, c).tie.let_go_until
 	var columns := __by_distance(repo, state, SiegeSystem.stationed(repo, state, id).filter(free).filter(
-		func(c: String) -> bool: return BattleSystem.battle_of(state, c) == null), point)
+		func(c: String) -> bool: return Battle.of(state, c) == null), point)
 	var fresh := columns.filter(func(c: String) -> bool: return not BattleBreak.worn(repo, state, c))
 	if not fresh.is_empty():
 		columns = fresh
@@ -40,7 +40,7 @@ static func __send(repo: DataRepository, state: GameState, id: String, events: A
 			break
 		var full: bool = battle != null and not BattleContacts.has_room(repo, state, battle, "def")
 		for guard: String in __spread(repo, state, battle, __by_distance(repo, state, guards, Units.at_m(repo, state, column))):
-			var held := BattleSystem.battle_of(state, guard)
+			var held := Battle.of(state, guard)
 			var inside: bool = held != null and held == battle
 			if not inside and (full or held != null):
 				continue
@@ -68,7 +68,7 @@ static func __go_in(repo: DataRepository, state: GameState, battle: Battle, town
 	var spot := __beside(repo, state, column, guard)
 	if spot.is_empty():
 		return false
-	if battle != null and BattleSystem.battle_of(state, guard) == null \
+	if battle != null and Battle.of(state, guard) == null \
 			and not BattleContacts.join_event(repo, state, battle, guard, events):
 		return false
 	__place(state, column, spot["at"], int(spot["facing_deg"]))

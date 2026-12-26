@@ -24,7 +24,7 @@ func test_a_delivery_files_one_credible_receipt_with_the_regiments_state() -> vo
 	var code := _marcher()
 	CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	for day in int(repo.bal("courier_max_days")):
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		if s.couriers.is_empty():
 			break
 	assert_eq(s.missives.size(), 1)
@@ -45,7 +45,7 @@ func test_a_stale_order_writes_a_receipt_that_says_so() -> void:
 	var c := Courier.new(3, "ordinary", code)
 	c.orders = [CourierOrder.new("ARMY_GARRISON")]
 	s.couriers.append(c)
-	var ev := CourierSystem.deliver(repo, s, c)
+	var ev := CourierArrivals.deliver(repo, s, c)
 	assert_eq(String(ev["type"]), "stale")
 	var m: Missive = s.missives.back()
 	assert_string_contains(Words.text(repo, s, m.fact("orders").told()), "set aside")

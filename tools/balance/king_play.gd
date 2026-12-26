@@ -553,7 +553,7 @@ func __go_home(over: bool) -> void:
 func __ready_men() -> Array:
 	var s := __state()
 	var out: Array = s.regiments.keys().filter(func(c: String) -> bool:
-		return HouseLevies.is_kings(repo, s, c) and TownMilitia.town_of(s, c) == "" and Units.can_fight(repo, s, c) \
+		return HouseLevies.is_kings(repo, s, c) and Regiment.militia_town_of(s, c) == "" and Units.can_fight(repo, s, c) \
 			and not HouseLevies.engaged(repo, s, c) and s.regiments[c].tie.disengaging == 0 \
 			and not s.regiments[c].tie.captured and s.regiments[c].morale >= MORALE)
 	out.sort()
@@ -631,7 +631,7 @@ func __full_row() -> Dictionary:
 	var owed := 0
 	for code: String in s.regiments:
 		var unit: Regiment = s.regiments[code]
-		if Units.is_naval(repo, code, s) or TownMilitia.town_of(s, code) != "" or unit.tie.captured:
+		if Units.is_naval(repo, code, s) or Regiment.militia_town_of(s, code) != "" or unit.tie.captured:
 			continue
 		men["crown" if HouseLevies.house_of(repo, s, code) == MapManors.crown(s) else "houses"] += MilitaryRoster.living(s, code)
 		owed += unit.house_service.owed

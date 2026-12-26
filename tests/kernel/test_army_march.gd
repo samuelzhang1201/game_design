@@ -173,7 +173,7 @@ func test_an_arrival_has_its_headline() -> void:
 	var code := r.regiment_code
 	var here: Vector2 = Units.position_of(repo, s, r)
 	assert_eq(Words.text(repo, s, ArmyMarch.arrival_headline(repo, s, code)),
-		"%s reaches %s." % [r.label, Intel.place_label(repo, s, here)])
+		"%s reaches %s." % [r.label, MapManors.place_label(repo, s, here)])
 	var foreign := ""
 	for other: Unit in ArmySystem.roster(repo, s).values():
 		if other.kingdom_code != repo.resolve_realm("player_realm"):

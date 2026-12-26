@@ -44,7 +44,7 @@ static func figures_for(state: GameState, branch: String) -> Dictionary[String, 
 
 ## Writes the bond down: the page the player keeps, read when one of `branches` is taken.
 static func write(repo: DataRepository, state: GameState, branches: Array) -> void:
-	var letter := MissiveWriter.bond(repo, state, [])
+	var letter := CouncilLetters.bond(repo, state, [])
 	letter.bond = Missive.Terms.new()
 	letter.bond.branches.assign(branches)
 	letter.bond.due_tick = int(repo.bal("bond_month"))
@@ -97,7 +97,7 @@ static func read(repo: DataRepository, state: GameState, branch: String) -> Dict
 	var written := __figures(repo, state, branch)
 	written.append(Missive.Said.new("verdict", Msg.make("letter.label.bond_verdict"), said))
 	# the one page of its kind (missive_keep_bond): it takes the place of the page it settles
-	MissiveLog.add(repo, state, MissiveWriter.bond(repo, state, written))
+	MissiveLog.add(repo, state, CouncilLetters.bond(repo, state, written))
 	return said
 
 

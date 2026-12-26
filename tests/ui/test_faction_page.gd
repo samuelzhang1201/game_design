@@ -123,7 +123,7 @@ func test_the_dossier_of_a_member_leads_to_it() -> void:
 
 func test_the_letter_opens_it() -> void:
 	var id: int = session.fixture(func(s: GameState) -> Variant:
-		return MissiveLog.add(session.kernel.data, s, MissiveWriter.faction_stage(session.kernel.data, s, PARTY)))
+		return MissiveLog.add(session.kernel.data, s, RealmLetters.faction_stage(session.kernel.data, s, PARTY)))
 	var r: GameRoot = load("res://scenes/game_root.tscn").instantiate()
 	add_child_autofree(r)
 	await wait_process_frames(2)

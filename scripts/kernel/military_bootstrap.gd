@@ -519,7 +519,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 	taken_over.recruitment_blocked = not conflicts.is_empty()
 	taken_over.import_evidence = imported.clone() as MilitaryMigration.OldLedger
 	taken_over.historical_population_rule = "not_replayed"
-	for battle: Battle in BattleSystem.edit_all(candidate):
+	for battle: Battle in Battle.edit_all(candidate):
 		if bool(battle.ended) or bool(battle.finished):
 			continue
 		if battle.id <= 0 or imported.sideless_battle:

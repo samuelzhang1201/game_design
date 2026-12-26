@@ -17,7 +17,7 @@ const HAZARD_PREFIX := "forage_"
 
 ## The start lines {days, morale, training}: the `_obey` set under obey_command.
 static func lines(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var sfx := "_obey" if LawSystem.value(repo, state, "obey_command", code) == "on" else ""
+	var sfx := "_obey" if CampLaws.value(repo, state, "obey_command", code) == "on" else ""
 	return {
 		"days": int(repo.bal("forage_start_days" + sfx)),
 		"morale": int(repo.bal("forage_start_morale" + sfx)),
@@ -39,7 +39,7 @@ static func wants(repo: DataRepository, state: GameState, code: String, kind: St
 	if entry == null:
 		entry = Regiment.new()
 	var cur := entry.provisions.forage
-	var plunder := LawSystem.value(repo, state, "plunder", code)
+	var plunder := CampLaws.value(repo, state, "plunder", code)
 	if kind == Forage.ENEMY and plunder == "allow":
 		return LAW
 	if cur == LAW:
@@ -112,9 +112,9 @@ static func switch(repo: DataRepository, state: GameState, code: String, provinc
 		lay_hazard(repo, state, province)
 		if mark_once(repo, state, "grievance:" + kingdom):
 			var key := "forage_grievance_month_protected" \
-				if LawSystem.value(repo, state, "protect_women", code) == "on" else "forage_grievance_month"
+				if CampLaws.value(repo, state, "protect_women", code) == "on" else "forage_grievance_month"
 			state.grievance[kingdom] = int(state.grievance.get(kingdom, 0)) + int(repo.bal(key))
-	if LawSystem.value(repo, state, "no_havoc", code) != "on":
+	if CampLaws.value(repo, state, "no_havoc", code) != "on":
 		var spread := _havoc(repo, state, code, province, converted)
 		if spread > 0 and mark_once(repo, state, "havoc:%s:%d" % [province, state.day]):
 			out.append({"type": EVENT_HAVOC, "regiment": code, "province": province})
@@ -170,7 +170,7 @@ static func take_day(repo: DataRepository, state: GameState, province: String, c
 		if got > 0:   # a day that took nothing is no day of foraging
 			entry.provisions.forage_days += 1
 		Forage.strip(repo, state, province, got)   # per taker, floored each
-		if LawSystem.value(repo, state, "protect_church", c) == "on":
+		if CampLaws.value(repo, state, "protect_church", c) == "on":
 			protected = true
 	var after := int(state.forage_stripped.get(province, 0))
 	var line := int(repo.bal("forage_hazard_strip_permille_protected" if protected else "forage_hazard_strip_permille"))

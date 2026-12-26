@@ -90,7 +90,7 @@ func test_a_card_wears_the_arms_of_its_house() -> void:
 	var mine := MapOwnership.provinces_of(session.kernel.data, session.kernel.state, session.kernel.data.resolve_realm("player_realm"))[0]
 	p.show_province(mine)
 	await wait_process_frames(1)
-	var house := MapObjects.house_name_of(session.kernel.data, mine)
+	var house := MapManors.house_name_of(session.kernel.data, mine)
 	assert_not_null(p.shield().texture)
 	assert_same(p.shield().texture, HouseArms.texture_of_house(session.kernel.data, session.kernel.state, house))
 	var cell: int = MapManors.manors_of_province(session.kernel.data, mine, session.kernel.state)[0]

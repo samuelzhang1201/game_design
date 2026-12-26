@@ -12,9 +12,9 @@ signal closed(from: Rect2)
 var session: Session
 ## The view as it was handed over, its messages not yet worded.
 var _handed: BattleView
-var _reports: Array[BattlePresentation.Result] = []
+var _reports: Array[BattleView.Result] = []
 var _report: KingReport.Told   ## the battle picked
-var _result: BattlePresentation.Result
+var _result: BattleView.Result
 ## The battle the window was opened for; -1 when the menu chooses.
 var __battle := -1
 ## The rows of the table: the figure's key in a report's `personnel`, and the name its two labels end in.
@@ -65,7 +65,7 @@ func show_view(view: BattleView, only := -1) -> void:
 		%Account.button_pressed = false
 	_handed = view
 	__battle = only
-	_reports.assign(view.detailed_reports.filter(func(result: BattlePresentation.Result) -> bool:
+	_reports.assign(view.detailed_reports.filter(func(result: BattleView.Result) -> bool:
 		return only < 0 or result.told.battle_id == only))
 	var previous: int = -1 if opened else %Report.selected
 	%Report.clear()

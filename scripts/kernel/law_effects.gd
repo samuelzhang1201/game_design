@@ -24,12 +24,12 @@ const OUTCOME := "LAW_EFFECTS"
 const WHOLE_POOLS := ["treasury", "grain"]
 
 
-## The realm's provinces -> their people (`LawSystem.people_of`): the
+## The realm's provinces -> their people (`RealmEconomy.people_of`): the
 ## weights a one-shot is apportioned by. {} when the realm holds none.
 static func people_weights(repo: DataRepository, state: GameState) -> Dictionary:
 	var out := {}
 	for code: String in MapOwnership.provinces_of(repo, state, repo.resolve_realm("player_realm")):
-		out[code] = LawSystem.people_of(repo, state, code)
+		out[code] = RealmEconomy.people_of(repo, state, code)
 	return out
 
 
@@ -83,7 +83,7 @@ static func once_lines(repo: DataRepository, state: GameState, law: String, old_
 		if is_zero_approx(delta):
 			continue
 		if place == "":
-			place = LawSystem.place_label(repo, state, LawsHeld.PROVINCE_PREFIX + province)
+			place = repo.province_label(province)
 		var whole := metric in WHOLE_POOLS
 		out.append(Change.OfMetric.new(metric, delta, Msg.make(
 			"law.reason.once" if whole else "law.reason.once_tenths", {
@@ -111,14 +111,14 @@ static func apply_lines(repo: DataRepository, state: GameState, lines: Array[Cha
 ## --- The military laws ------------------------------
 ##
 ## A `share=unit` row (channels `morale_mark`, `pace`) is paid by each land
-## unit of the realm on ITS value in force (`LawSystem.value`): its morale
+## unit of the realm on ITS value in force (`CampLaws.value`): its morale
 ## mark (`unit_mark`, added to the mark its morale drifts toward) and its
 ## pace (`unit_pace_permille`). A `share=army` row is a realm channel paid
 ## monthly (`month_lines`), scaled by the share of the realm's land men under
 ## the value (`army_share_permille`): one rounding per line, to tenths — or,
 ## on a whole pool (treasury), to whole gold, where the row's amount is PER
 ## 1,000 MEN under the value (amount x men / 1000). A `flag` row changes
-## nothing: its law is read by the system it governs through `LawSystem.value`.
+## nothing: its law is read by the system it governs through `CampLaws.value`.
 ## Fleets follow no camp law: neutral for both unit channels and no man of the
 ## host's shares.
 
@@ -186,7 +186,7 @@ static func unit_mark(repo: DataRepository, state: GameState, code: String) -> i
 	var marks := unit_rows(repo).marks
 	var sum := 0
 	for law: String in marks:
-		sum += int((marks[law] as Dictionary).get(LawSystem.value(repo, state, law, code), 0))
+		sum += int((marks[law] as Dictionary).get(CampLaws.value(repo, state, law, code), 0))
 	return _round_div(sum, 1000)
 
 
@@ -199,13 +199,13 @@ static func unit_pace_permille(repo: DataRepository, state: GameState, code: Str
 	var paces := unit_rows(repo).paces
 	var out := 1000
 	for law: String in paces:
-		out += int((paces[law] as Dictionary).get(LawSystem.value(repo, state, law, code), 0))
+		out += int((paces[law] as Dictionary).get(CampLaws.value(repo, state, law, code), 0))
 	return maxi(out, 0)
 
 
 ## The realm's host under `law`: {total: its land men, men: value -> men,
 ## units: value -> units}, the units walked in code order; a unit no courier
-## has told follows the default (`LawSystem.value`).
+## has told follows the default (`CampLaws.value`).
 static func _host(repo: DataRepository, state: GameState, law: String) -> Dictionary:
 	var men := {}
 	var units := {}
@@ -214,7 +214,7 @@ static func _host(repo: DataRepository, state: GameState, law: String) -> Dictio
 		if r.is_naval:
 			continue
 		var n := ArmySystem.headcount(repo, r)
-		var v := LawSystem.value(repo, state, law, r.regiment_code)
+		var v := CampLaws.value(repo, state, law, r.regiment_code)
 		men[v] = int(men.get(v, 0)) + n
 		units[v] = int(units.get(v, 0)) + 1
 		total += n

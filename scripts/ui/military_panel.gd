@@ -188,11 +188,11 @@ static func sighting(repo: DataRepository, state: GameState, code: String) -> St
 	var found := MissiveLog.newest_with(state, "troops_foreign", func(m: Missive, _fact: Missive.Fact) -> bool:
 		if m.kind != "spy":
 			return false
-		var prov := MapTargets.province_in(repo, m.subject, state)
+		var prov := MapManors.province_at(repo, m.subject, state)
 		return prov != "" and MapOwnership.owner_of(repo, state, prov) == code)
 	if found == null:
 		return ""
-	var place := Words.text(repo, state, Intel.place_label(repo, state, Vector2(found.letter.subject.at)))
+	var place := Words.text(repo, state, MapManors.place_label(repo, state, Vector2(found.letter.subject.at)))
 	var men := found.fact as Missive.Span
 	var count := Words.say(repo, state, "ui.military.no_count") if men.hi == 0 else Words.text(repo, state, men.told())
 	return Words.say(repo, state, "ui.military.spy_seen", {"count": count, "place": place, "date": Calendar.date_of_day(found.letter.day)})

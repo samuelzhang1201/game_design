@@ -144,20 +144,20 @@ func test_every_link_a_star_reads_of_itself_is_in_the_galaxy() -> void:
 func test_the_house_index_gives_the_scans_manors() -> void:
 	LedgerResolvers.begin_memo()
 	for fam: String in [(s.characters["you"] as Character).family_name,
-			MapObjects.house_name_of(data, MapManors.home_province(data, s))]:
+			MapManors.house_name_of(data, MapManors.home_province(data, s))]:
 		assert_eq(LedgerResolvers.manors_of_house(data, s, fam), MapManors.manors_of_house(data, s, fam), fam)
 	LedgerResolvers.end_memo()
 
 
 ## The regiment→province index built per memo answers the
-## same as the scan (LedgerLinks.province_now).
+## same as the scan (Units.province_now).
 func test_the_regiment_province_index_matches_the_scan() -> void:
 	LedgerResolvers.begin_memo()
 	var idx := LedgerLinks.regiment_provinces(data, s)
 	LedgerResolvers.end_memo()
 	for reg: Unit in Units.regiments_of(data, data.resolve_realm("player_realm"), s):
 		var code := reg.regiment_code
-		assert_eq(String((idx[code] as Dictionary)["province"]), LedgerLinks.province_now(data, s, reg), code)
+		assert_eq(String((idx[code] as Dictionary)["province"]), Units.province_now(data, s, reg), code)
 
 
 ## A manor's cached Intel subject, read within a memo,

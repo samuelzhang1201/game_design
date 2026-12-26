@@ -137,7 +137,7 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 	for code: String in codes:
 		if not live_holder(repo, state, code):
 			return Captured.not_done(Msg.diag("prisoner_system.receiver_live_land_unit_fit", {"detail": code}))
-	var battle := BattleSystem.battle_by_id(state, taking.battle_id)
+	var battle := Battle.by_id(state, taking.battle_id)
 	# Somebody the story still needs is not taken: they get away, out of the war (StoryPeople).
 	var escaped: Array[MenMove.OfCohort] = []
 	var taken: Array[MenMove.OfCohort] = []
@@ -230,11 +230,11 @@ static func capture(repo: DataRepository, state: GameState, taking: Capture) -> 
 		if not away.is_ok():
 			return Captured.not_done(away.error)
 	# bare battle records carry no place
-	var place: Variant = BattleSystem.place_label(repo, state, battle.town, battle.at()) if battle != null else Msg.make("prisoner.the_field")
+	var place: Variant = MapManors.field_label(repo, state, battle.town, battle.at()) if battle != null else Msg.make("prisoner.the_field")
 	var loss_id := "capture:" + taking.id
 	var charged := FamilyLosses.consume(repo, state, loss_id, taken, {"place": place, "order": Msg.make("battle.reason.capture")})
 	if charged.is_ok() and battle != null and not battle.book.family_loss_ids.has(loss_id):
-		battle = BattleSystem.edit_by_id(state, taking.battle_id)
+		battle = Battle.edit_of(state, taking.battle_id)
 		battle.book.family_loss_ids.append(loss_id)
 		battle.book.family_changes.append_array(charged.rows)
 	state.prisoner_batches.merge(batches)
@@ -413,7 +413,7 @@ static func settle_unguarded(repo: DataRepository, state: GameState) -> Answer:
 	var codes := holders.keys()
 	codes.sort()
 	for code: String in codes:
-		if MilitaryRoster.fit(state, code) > 0 or BattleSystem.battle_of(state, code) != null:
+		if MilitaryRoster.fit(state, code) > 0 or Battle.of(state, code) != null:
 			continue
 		var result := holder_defeated(repo, state, code, [], "unguarded:%d:%s" % [state.absolute_day(), code])
 		if not result.is_ok():

@@ -51,7 +51,7 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		var follow := king.follow_code
 		var follow_path: Array = []
 		if follow != "" and state.regiments.has(follow):
-			follow_path = CourierSystem.day_path_of(repo, state, follow, MarchGround.of(repo, state))
+			follow_path = ArmyMarch.day_path_of(repo, state, follow, MarchGround.of(repo, state))
 			if not follow_path.is_empty():
 				preview.regiments[follow].x_m = Vector2i(follow_path.back()).x
 				preview.regiments[follow].y_m = Vector2i(follow_path.back()).y
@@ -71,5 +71,5 @@ func make(repo: DataRepository, state: GameState, dev: bool = false, kernel_revi
 		var code := reg.regiment_code
 		var held := Regiment.of(state, code)
 		if held != null and held.camp_state != null:
-			_snapshot.camps[code] = Map3DSnapshot.Camp.new(held.camp_state.clone() as Regiment.Camp, BattleSystem.battle_of(state, code) != null)
+			_snapshot.camps[code] = Map3DSnapshot.Camp.new(held.camp_state.clone() as Regiment.Camp, Battle.of(state, code) != null)
 	return _snapshot

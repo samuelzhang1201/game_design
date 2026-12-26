@@ -14,7 +14,7 @@ func test_orders_reserve_and_execute_once() -> void:
 	var order := BattleOrder.Request.new("inspire-one", 992, "att", "inspire", state.absolute_day(), {"regiment": code})
 	var issued := BattleOrders.issue(repo, state, order)
 	assert_eq(issued.order.status, BattleOrder.PENDING)
-	assert_eq(BattleOrders.available_gold(state), 91)
+	assert_eq(Purses.available_gold(state), 91)
 	var first := BattleOrders.deliver(repo, state, "inspire-one").to_dict()
 	assert_eq(first["status"], "delivered")
 	assert_eq(int(state.metrics["treasury"]), 91)
@@ -66,22 +66,22 @@ func _order(f: Dictionary, id: String, action: String) -> BattleOrder.Request:
 func test_cancel_end_and_membership_release_only_unspent_reward() -> void:
 	var f := _fixture()
 	BattleOrders.issue(f.repo, f.state, _order(f, "cancel", "inspire"))
-	assert_eq(BattleOrders.available_gold(f.state), 93)
+	assert_eq(Purses.available_gold(f.state), 93)
 	BattleOrders.invalidate(f.repo, f.state, "cancel", "The king cancels this reward.")
-	assert_eq(BattleOrders.available_gold(f.state), 100)
+	assert_eq(Purses.available_gold(f.state), 100)
 	BattleOrders.deliver(f.repo, f.state, "cancel")
 	assert_eq(int(f.state.metrics.treasury), 100)
 	BattleOrders.issue(f.repo, f.state, _order(f, "end", "inspire"))
 	BattleOrders.end_battle(f.repo, f.state, 993, "The battle has ended.")
 	f.state.battles.clear()
 	BattleOrders.deliver(f.repo, f.state, "end")
-	assert_eq(BattleOrders.available_gold(f.state), 100)
+	assert_eq(Purses.available_gold(f.state), 100)
 	assert_eq(f.state.battle_orders.end.status, "invalid")
 	f = _fixture()
 	BattleOrders.issue(f.repo, f.state, _order(f, "member", "inspire"))
 	f.battle.att.units.clear()
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "member").status, "invalid")
-	assert_eq(BattleOrders.available_gold(f.state), 100)
+	assert_eq(Purses.available_gold(f.state), 100)
 
 func test_last_delivered_action_wins_and_inspire_keeps_it() -> void:
 	var f := _fixture()
@@ -115,7 +115,7 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 	var first := actions.execute(req, f.state)
 	assert_true(first.ok)
 	assert_eq(int(f.state.metrics.treasury), 98)
-	assert_eq(BattleOrders.available_gold(f.state), 91)
+	assert_eq(Purses.available_gold(f.state), 91)
 	var count: int = f.state.recent_outcomes.size()
 	assert_eq(actions.execute(req, f.state).to_dict(), first.to_dict())
 	assert_eq(f.state.recent_outcomes.size(), count)
@@ -123,11 +123,11 @@ func test_action_replay_and_remote_fee_fixture() -> void:
 	assert_eq(actions.execute(req, saved).to_dict(), first.to_dict())
 	var rider: Courier = f.state.couriers.back()
 	Regiment.edit_of(f.state, f.code).order_id = int(rider.id) + 99
-	CourierSystem.deliver(f.repo, f.state, rider)
+	CourierArrivals.deliver(f.repo, f.state, rider)
 	assert_eq(int(f.state.metrics.treasury), 91)
-	assert_eq(BattleOrders.available_gold(f.state), 91)
+	assert_eq(Purses.available_gold(f.state), 91)
 	assert_eq(f.state.regiments[f.code].morale, 58)
-	CourierSystem.deliver(f.repo, f.state, rider)
+	CourierArrivals.deliver(f.repo, f.state, rider)
 	assert_eq(f.state.regiments[f.code].morale, 58)
 	req.params.kind = "hold"
 	assert_false(actions.execute(req, f.state).ok)
@@ -152,7 +152,7 @@ func test_local_king_and_same_courier_batch() -> void:
 		actions.execute(ActionRequest.make("BATTLE_ORDER", {"regiment": f.code, "battle_id": 993,
 			"kind": action, "request_id": action}), f.state)
 	assert_eq(f.state.couriers.size(), 1)
-	CourierSystem.deliver(f.repo, f.state, f.state.couriers[0])
+	CourierArrivals.deliver(f.repo, f.state, f.state.couriers[0])
 	assert_eq(BattleOrders.kind(f.battle, "att"), "retreat")
 
 func test_other_spenders_cannot_use_reserved_gold() -> void:
@@ -184,8 +184,8 @@ func test_surrender_refusal_preserves_action_acceptance_captures_wounded() -> vo
 		captured += int(f.state.military_cohorts[id].captured_current)
 	assert_eq(captured, living)
 	assert_eq(MilitaryRoster.living(f.state, f.code), 0)
-	assert_true(BattleSystem.battle_by_id(f.state, f.battle.id).att.units.is_empty())
-	assert_eq(BattleOrders.kind(BattleSystem.battle_by_id(f.state, f.battle.id), "att"), "surrender", "the live battle keeps the order")
+	assert_true(Battle.by_id(f.state, f.battle.id).att.units.is_empty())
+	assert_eq(BattleOrders.kind(Battle.by_id(f.state, f.battle.id), "att"), "surrender", "the live battle keeps the order")
 	assert_eq(accepted.result.capture_handoff.captor_unit, enemy)
 	assert_false(accepted.result.capture_handoff.units[0].equipment.is_empty())
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "accepted").to_dict(), accepted.to_dict())
@@ -202,10 +202,10 @@ func test_lost_and_expired_couriers_release_reservations() -> void:
 		else:
 			rider.days = int(f.repo.bal("courier_max_days"))
 		var events: Array = []
-		CourierSystem.ride_one(f.repo, f.state, rider, f.state.absolute_day(), events)
+		CourierArrivals.ride_one(f.repo, f.state, rider, f.state.absolute_day(), events)
 		assert_eq(f.state.battle_orders.lost.status, "invalid")
 		assert_eq(int(f.state.metrics.treasury), 98)
-		assert_eq(BattleOrders.available_gold(f.state), 98)
+		assert_eq(Purses.available_gold(f.state), 98)
 
 func test_reward_scales_with_living_personnel_hand_values() -> void:
 	var repo := SuiteData.repo()
@@ -285,7 +285,7 @@ func test_a_surrender_moves_the_captured_nobles_house() -> void:
 	BattleOrders.issue(f.repo, f.state, _order(f, "given-up", "surrender"))
 	assert_eq(BattleOrders.deliver(f.repo, f.state, "given-up").status, "delivered")
 	assert_lt((f.state.characters[kin_id] as Character).opinion, before)
-	var book := BattleSystem.battle_by_id(f.state, 993).book
+	var book := Battle.by_id(f.state, 993).book
 	assert_eq(book.family_loss_ids, ["capture:battle_surrender:given-up"] as Array[String])
 	assert_false(book.family_changes.is_empty())
 
@@ -323,7 +323,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		var f := _fixture()
 		assert_true(BattleOrders.issue(f.repo, f.state, _order(f, "pending-reward", "inspire")).is_ok())
 		f.state.metrics.treasury = 3.0
-		assert_eq(BattleOrders.available_gold(f.state), -4)
+		assert_eq(Purses.available_gold(f.state), -4)
 		var at := MapCoords.pack_to_metres(f.repo, Units.position_of(f.repo, f.state, Units.row(f.repo, f.code, f.state)))
 		f.state.king_state.x_m = at.x
 		f.state.king_state.y_m = at.y
@@ -346,7 +346,7 @@ func test_free_local_surrender_survives_underfunded_reward_reservation() -> void
 		assert_eq(f.state.couriers.size(), 0)
 		assert_eq(f.state.battle_orders["pending-reward"].status, "pending")
 		assert_eq(int(f.state.battle_orders["pending-reward"].reserved_gold), 7)
-		assert_eq(BattleOrders.available_gold(f.state), -4)
+		assert_eq(Purses.available_gold(f.state), -4)
 		assert_true(f.state.battle_orders.has("free-underfunded"))
 		if f.state.battle_orders.has("free-underfunded"):
 			assert_eq(f.state.battle_orders["free-underfunded"].status, "delivered" if accepts else "refused")

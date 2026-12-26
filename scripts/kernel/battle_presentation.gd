@@ -2,14 +2,6 @@ class_name BattlePresentation
 extends RefCounted
 ## The view receives copied facts and delivered estimates, never battle truth.
 
-## One battle's result as the crown has it: what it was told, the day it heard, and what was settled
-## since.
-class Result:
-	extends RefCounted
-	var told: KingReport.Told
-	var received_day := 0
-	var settlements: Array[KingReport.Settlement] = []
-
 static func snapshot(repo: DataRepository, state: GameState, realm: String) -> BattleView:
 	var out := BattleView.new()
 	if state == null or realm != repo.resolve_realm("player_realm"):
@@ -70,7 +62,7 @@ static func __field(repo: DataRepository, state: GameState, battle: Battle, real
 	if field.units.is_empty():
 		return null
 	field.id = battle.id
-	field.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+	field.place = MapManors.field_label(repo, state, battle.town, battle.at())
 	field.action = BattleOrders.kind(battle, side)
 	field.agreements = BattleRules.summary(repo, battle)
 	field.orders = order_options(repo, state, battle, side, field.units[0].code)
@@ -98,15 +90,15 @@ static func unit_phase(repo: DataRepository, state: GameState, battle: Battle, c
 
 ## Frozen battle totals and subsequent received transactions have separate histories. A report an
 ## older save filed without the ending's words is given them here.
-static func detailed_reports(state: GameState, realm: String) -> Array[Result]:
-	var reports: Dictionary[int, Result] = {}
+static func detailed_reports(state: GameState, realm: String) -> Array[BattleView.Result]:
+	var reports: Dictionary[int, BattleView.Result] = {}
 	var batch_battles := {}
 	var received := state.king_state.battle_reports
 	for report in received:
 		var detail := report.details
 		if detail != null:
 			if not reports.has(detail.battle_id):
-				var result := Result.new()
+				var result := BattleView.Result.new()
 				result.told = detail.clone() as KingReport.Told
 				result.received_day = report.received_day
 				var words: Variant = BattleReport.end_words(result.told.outcome.why)
@@ -119,7 +111,7 @@ static func detailed_reports(state: GameState, realm: String) -> Array[Result]:
 			batch_battles[reading.id] = reading.battle_id
 	for report in received:
 		for settlement in report.settlements:
-			var result: Result = reports.get(settlement.battle_id)
+			var result: BattleView.Result = reports.get(settlement.battle_id)
 			if result != null and not result.settlements.any(func(had: KingReport.Settlement) -> bool: return had.same_as(settlement)):
 				result.settlements.append(settlement.clone() as KingReport.Settlement)
 	for proposal: PrisonerProposal in __known_settlements(state, realm):
@@ -138,7 +130,7 @@ static func detailed_reports(state: GameState, realm: String) -> Array[Result]:
 			for payment in proposal.result.payments:
 				settlement.payments.append(payment.clone() as PrisonerProposal.Payment)
 			reports[id].settlements.append(settlement)
-	var out: Array[Result] = []
+	var out: Array[BattleView.Result] = []
 	out.assign(reports.values())
 	return out
 
@@ -207,7 +199,7 @@ static func __event_view(repo: DataRepository, state: GameState, token: String) 
 ## would do and every tactic of its arm.
 static func __tactics_view(repo: DataRepository, state: GameState, battle_id: int) -> DecisionView.Tactics:
 	var out := DecisionView.Tactics.new()
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	var mine := BattleTacticChoice.crown_units(repo, state, battle)
 	var line := Vector2.ZERO
 	for code: String in mine:
@@ -257,7 +249,7 @@ static func hint_view(repo: DataRepository, state: GameState, hint: Battle.Hint)
 ## what a refusal costs. Every price is the charge's own rule (BattleParley.champion_price,
 ## refusal_price).
 static func __parley_view(repo: DataRepository, state: GameState, pending: Dictionary) -> DecisionView.Called:
-	var battle := BattleSystem.battle_by_id(state, int(pending.get("battle_id", -1)))
+	var battle := Battle.by_id(state, int(pending.get("battle_id", -1)))
 	if String(pending.get("step", "")) == BattleEnvoys.STEP:
 		return BattleEnvoysView.asked(repo, state, battle, pending)
 	var out := DecisionView.Parley.new()
@@ -266,7 +258,7 @@ static func __parley_view(repo: DataRepository, state: GameState, pending: Dicti
 	var foe := BattleParley.best_fighter(state, BattleParley.champions(repo, state, battle, "def" if crown == "att" else "att")) if called == "" else called
 	var margin := int(repo.bal("duel_odds_word_margin_permille"))
 	out.step = String(pending.get("step", "duel"))
-	out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+	out.place = MapManors.field_label(repo, state, battle.town, battle.at())
 	out.place_pack = MapCoords.metres_to_pack(repo, battle.at())
 	out.enemy = man_view(repo, state, called) if called != "" else null
 	for choice: String in pending.get("choices", []):
@@ -351,7 +343,7 @@ static func task_view(repo: DataRepository, state: GameState, code: String) -> T
 			continue
 		var out := TaskView.new()
 		out.battle_id = battle.id
-		out.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+		out.place = MapManors.field_label(repo, state, battle.town, battle.at())
 		for task: String in repo.battle_behaviors:
 			out.tasks.append(TaskView.Pick.new(task, BattleOrders.word(repo, task)))
 		for enemy: String in battle.side("def" if side == "att" else "att").units:
@@ -484,7 +476,7 @@ static func map_snapshot(repo: DataRepository, state: GameState, realm: String) 
 static func __site(repo: DataRepository, state: GameState, battle: Battle, seen: Array) -> BattleMapView.Site:
 	var site := BattleMapView.Site.new()
 	site.id = battle.id
-	site.place = BattleSystem.place_label(repo, state, battle.town, battle.at())
+	site.place = MapManors.field_label(repo, state, battle.town, battle.at())
 	site.at_pack = MapCoords.metres_to_pack(repo, battle.at())
 	site.units.assign((battle.att.units + battle.def.units).filter(func(code: String) -> bool:
 		return not Units.is_foe(state, code) or Intel.dev_all or code in seen))

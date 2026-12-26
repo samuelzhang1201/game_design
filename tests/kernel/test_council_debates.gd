@@ -149,11 +149,11 @@ func test_the_letter_offers_the_three_answers_while_the_debate_stands() -> void:
 	_order("LEVY_RAISE")
 	var letter := state.missives[-1]
 	assert_eq(letter.kind, "debate")
-	var offers := MissiveLog.orders_of(data, state, letter)
+	var offers := MissiveBoard.orders_of(data, state, letter)
 	assert_eq(offers.map(func(o: OrderOffer) -> String: return o.request.params["side"]), [MARSHAL, STEWARD, CouncilDebates.NEITHER])
 	assert_true(offers.all(func(o: OrderOffer) -> bool: return o.allowed()))
 	actions.execute(offers[0].request, state)
-	assert_eq(MissiveLog.orders_of(data, state, letter), [])
+	assert_eq(MissiveBoard.orders_of(data, state, letter), [])
 
 
 func test_a_minister_who_leaves_takes_the_debate_with_him() -> void:

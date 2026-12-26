@@ -250,7 +250,7 @@ static func think(repo: DataRepository, state: GameState, host_code: String) -> 
 	else:
 		if mind.target_id != "" and today - mind.think_day < int(repo.bal("ai_think_days")):
 			return events
-		if not BattleRetreat.may_withdraw(state, EnemyTargets.anchor_of(repo, state, host_code)):
+		if not Units.may_withdraw(state, EnemyTargets.anchor_of(repo, state, host_code)):
 			return events
 		mind.think_on(today)
 		pick = EnemyTargets.choose_target(repo, state, host_code)
@@ -285,14 +285,14 @@ static func think_day(repo: DataRepository, state: GameState) -> Array:
 ## --- the warnings -----------------------------------------------
 
 ## The letters the crown hears of the hosts TODAY, for TickEngine to file: the
-## border rumour (MissiveWriter.raid_rumour) of each wave, about the host that
+## border rumour (SightLetters.raid_rumour) of each wave, about the host that
 ## opens it (Sight.rumoured_host). Today only, so it comes once a wave. The spy's count
 ## of a column near his point is SpySystem's (foe facts).
 static func warnings(repo: DataRepository, state: GameState) -> Array[Missive]:
 	var first := Sight.rumoured_host(repo, state)
 	if first == "":
 		return []
-	return [MissiveWriter.raid_rumour(repo, state, HostMind.home_m(repo, state, first))]
+	return [SightLetters.raid_rumour(repo, state, HostMind.home_m(repo, state, first))]
 
 
 ## --- engage and retreat ---------------------------------------------------
@@ -394,7 +394,7 @@ static func arrival_mode(repo: DataRepository, state: GameState, host_code: Stri
 	if id == "" or live.is_empty():
 		return ""
 	for c: String in live:
-		if BattleSystem.battle_of(state, c) != null:
+		if Battle.of(state, c) != null:
 			return ""
 	var at := MapManors.target_point_m(repo, kind, id)
 	var reach := int(round(repo.bal("battle_contact_km") * 1000.0))
@@ -451,7 +451,7 @@ static func __truce_holds(state: GameState, host_code: String) -> bool:
 static func _stand_aside(repo: DataRepository, state: GameState, host_code: String) -> void:
 	var today := state.absolute_day()
 	for c: String in ArmySystem.live_regiments(repo, state, host_code):
-		if BattleSystem.battle_of(state, c) != null:
+		if Battle.of(state, c) != null:
 			continue
 		var e := Regiment.edit_of(state, c)
 		e.order = ArmySystem.ORDER_GARRISON
@@ -510,7 +510,7 @@ static func march_host(repo: DataRepository, state: GameState, host_code: String
 		occupation = EnemyHostMarch.occupation_column(repo, state, host_code, to)
 	for c: String in ArmySystem.live_regiments(repo, state, host_code):
 		var e: Regiment = state.foes[c]
-		if BattleSystem.battle_of(state, c) != null or called.has(c):
+		if Battle.of(state, c) != null or called.has(c):
 			continue
 		if e.tie.disengaging == 1:
 			continue

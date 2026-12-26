@@ -111,6 +111,12 @@ static func of(state: GameState, code: String) -> Regiment:
 	return state.regiments.get(code)
 
 
+## The town whose militia `code` is, "" for any other unit.
+static func militia_town_of(state: GameState, code: String) -> String:
+	var e := of(state, code)
+	return e.militia_town if e != null else ""
+
+
 ## The regiment `code` to write, from whichever table holds it; null for neither. Its change key
 ## has moved already, so a plain assignment to a field after it is seen by every cache.
 static func edit_of(state: GameState, code: String) -> Regiment:
@@ -178,7 +184,7 @@ class Departure:
 		return ALWAYS
 
 
-## What a regiment does once its march ends (CourierSystem): its stance, its facing, the order.
+## What a regiment does once its march ends (CourierArrivals): its stance, its facing, the order.
 class HoldAfter:
 	extends StateRecord
 	const ALWAYS: Array[String] = ["stance", "facing", "id"]

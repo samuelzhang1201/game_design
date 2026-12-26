@@ -91,7 +91,7 @@ The `kind` is the name; `args` the parameters in order. Replies:
 | War room | `plant_draft`, `plant_front`, `strike_draft`, `discard_drafts`, `restore_drafts`, `deploy_drafts` | the pencilled orders |
 | | `place_plan_piece`, `move_plan_piece`, `edit_plan_piece`, `remove_plan`, `clear_plans`, `draw_plan`, `reshape_plan`, `shift_plan`, `restyle_plan`, `restore_plans` | the annotations: a new id, `true`, or a count when the write landed (`Kernel.landed`) |
 | Letters | `mark_missive_read(id)`, `mark_missives_seen(id := -1)` | — / whether any was unseen |
-| | a letter's offered orders (`Missive.orders`): read with `MissiveLog.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
+| | a letter's offered orders (`Missive.orders`): read with `MissiveBoard.orders_of`, each an `OrderOffer` checked against the state now, as a card's are; a button sends its `request` by `try_execute` | — |
 | Council | `mark_matters_heard(ids, all := false)` | — ; the ministers `ids`, or with `all` the whole council, have been heard on the month's matters (`state.heard_ids`, `heard_all`; a month's close clears them) |
 | Chapter | `mark_card_seen(card_id)` | whether the player went on from the card (`ChapterCards`) for the first time |
 | Tests, tools | `fixture(edit: Callable)` | — ; `edit(state)` runs inside the step. `scripts/` never posts it |
@@ -337,16 +337,16 @@ and the month settlement are listed in `KERNEL_INTERNALS.md` §6. For a caller:
 |---|---|
 | A unit's roster row / its record | `Units.row(repo, code, state)`, `Units.record(state, code)`, `Units.record_or_start(repo, state, code)`, `Units.at_m(repo, state, code)`, `Units.can_fight(repo, state, code)` |
 | The player's or a realm's units | `Units.regiments_of(repo, realm, state)`, `Units.piece_of`, `Units.arm_of` |
-| One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `same_as`; what the map knows of it now, `MapTargets`: `on_map`, `label`, `province_in`, `realm_in`; a letter's is `Missive.subject`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
+| One thing on the map: a pick, a selection, a card's or an order's target, a letter's subject | `MapTarget`: a constructor for each kind, `same_as`; what the map knows of it now, `MapTargets`: `on_map`, `label`, `realm_in`, and `MapManors.province_at`; a letter's is `Missive.subject`. Two kinds lie nowhere on the map and only a letter is about them: a flow of the LEDGER and a faction |
 | Positions | `Units.position_of`, `MapCoords.metres_to_pack`, `MapCoords.pack_to_metres`, `MapCoords.metres_per_pack_px`, `ArmyRoute.order_of`, `ArmyRoute.curve_px` |
 | Counts | `ArmySystem.fit_count`, `ArmySystem.wounded_count`, `MilitaryRoster.fit(state, code)`, `MilitaryRoster.living(state, code)`, `MilitaryQuality.profile` |
 | Commander, cohorts | `UnitRoster.commander_of(state, code)`, `UnitRoster.cohort_ids_of(state, code)` |
-| Battles | `BattleSystem.battle_of(state, code)`, `BattleSystem.battle_by_id`, `BattlePresentation.snapshot`; a unit's strength as the crown knows it: `KnownStrength.of(repo, state, battle, code)`, and of a foe in a battle that is over: `KnownStrength.of_record(repo, record, side)` |
+| Battles | `Battle.of(state, code)`, `Battle.by_id`, `BattlePresentation.snapshot`; a unit's strength as the crown knows it: `KnownStrength.of(repo, state, battle, code)`, and of a foe in a battle that is over: `KnownStrength.of_record(repo, record, side)` |
 | Land and towns | `MapManors.province_of`, `MapManors.owner_of`, `MapManors.label_of`, `MapManors.crown`, `MapOwnership.owner_of`, `MapTerrain.is_water`, `MapTerrain.cell_center` |
 | Supply | `SupplyLines.line`, `SupplyLines.road_between_px`, `SupplyRoad.of`, `SupplyRoad.months`, `SupplyRoad.route_px`, `RoadLoss.of` |
 | Letters | `MissiveLog.find`, `Calendar.date_of_day` |
 | World ledger | `WorldLedger.value_of(repo, state, path)` |
-| Laws | `LawSystem.def`, `LawSystem.received` |
+| Laws | `LawSystem.def`, `CampLaws.received` |
 | War room | `WarDrafts.of`, `WarDrafts.any`, `WarPlans.*`, `WarGround.side_at`, `WarGround.on_land`, `WarSheets.series`, `WarRoom.on_sheet`, `WarFront.*` |
 | Costs | `OrderCost.gold_of`, `OrderCosts.opinion_seats_of` |
 

@@ -25,7 +25,7 @@ static func level(repo: DataRepository, state: GameState, about: MapTarget) -> S
 	if about.kind == MapTarget.Kind.REGIMENT:
 		var reg := Units.row(repo, about.code, state)
 		return "full" if reg != null and reg.kingdom_code == realm else "basic"
-	var prov := MapTargets.province_in(repo, about, state)
+	var prov := MapManors.province_at(repo, about, state)
 	if prov == "":
 		return "basic"
 	if prov in MapManors.controlled_provinces(repo, state):
@@ -33,30 +33,15 @@ static func level(repo: DataRepository, state: GameState, about: MapTarget) -> S
 	return "general" if MapOwnership.owner_of(repo, state, prov) == realm else "basic"
 
 
-## The own realm's stance code (no diplomacy row names it).
-const OUR_REALM := "ours"
 ## Each stance code's words: the code is what logic matches (Forage,
 ## SupplyLines' hostile stances), the word is what a screen shows.
-const STANCE_WORDS := {OUR_REALM: "diplomacy.stance.ours", "Enemy": "diplomacy.stance.enemy",
+const STANCE_WORDS := {ForeignCourts.OUR_REALM: "diplomacy.stance.ours", "Enemy": "diplomacy.stance.enemy",
 	"Neutral": "diplomacy.stance.neutral", "Suspicion": "diplomacy.stance.suspicion",
 	"Rival": "diplomacy.stance.rival", "Friendly": "diplomacy.stance.friendly", "Ally": "diplomacy.stance.ally",
 	"Suzerain": "diplomacy.stance.suzerain", "Vassal": "diplomacy.stance.vassal",
 	"Unknown": "diplomacy.stance.unknown"}
 ## An older save's letter may say "unclear" as a String.
 const UNCLEAR_LEGACY := "unclear"
-
-
-## A kingdom's diplomatic stance toward the crown, as a code: OUR_REALM; with
-## a state that keeps the kingdom's record, the band of its standing
-## (ForeignCourts.band); else the pack's diplomacy row's `stance`, or
-## "Unknown". Its words are stance_word's.
-static func stance_of(repo: DataRepository, state: GameState, kingdom: String) -> String:
-	var realm := repo.resolve_realm("player_realm")
-	if kingdom == realm:
-		return OUR_REALM
-	if state != null and state.realms.has(kingdom):
-		return ForeignCourts.band(state, kingdom)
-	return repo.pack_stances.get("%s>%s" % [realm, kingdom], "Unknown")
 
 
 ## A stance code's words, a message.
@@ -167,16 +152,6 @@ static func magnitude(repo: DataRepository, n: int) -> Dictionary:
 	return Msg.make("intel.magnitude.many")
 
 
-static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> Variant:
-	var cell := MapEconomy.cell_at(repo, px)
-	if cell < 0 or not MapManors.is_manor(repo, cell):
-		return Msg.make("intel.open_sea")
-	var prov := MapManors.province_of(repo, cell, state)
-	if prov == "":  # the wildlands: no province to name
-		return MapManors.label_of(repo, cell)
-	return "%s (%s)" % [MapManors.label_of(repo, cell), repo.province_label(prov)]
-
-
 ## What may be shown of one fact about a thing on the map.
 static func fact(repo: DataRepository, state: GameState, about: MapTarget, key: String,
 		exact: Variant) -> Dictionary:
@@ -238,7 +213,7 @@ static func estimate(repo: DataRepository, state: GameState, about: MapTarget, k
 static func _latest(repo: DataRepository, state: GameState, about: MapTarget, key: String) -> Missive.Found:
 	if state == null:
 		return null
-	var prov := MapTargets.province_in(repo, about, state)
+	var prov := MapManors.province_at(repo, about, state)
 	var its_cell := about.cell
 	if about.kind == MapTarget.Kind.BURG:
 		its_cell = int(MapEconomy.burg_cells(repo).get(about.code, -1))
@@ -251,7 +226,7 @@ static func _latest(repo: DataRepository, state: GameState, about: MapTarget, ke
 		if about.kind in [MapTarget.Kind.MANOR, MapTarget.Kind.BURG] and told.kind == MapTarget.Kind.MANOR \
 				and its_cell >= 0 and told.cell == its_cell:
 			return true
-		if prov == "" or MapTargets.province_in(repo, told, state) != prov:
+		if prov == "" or MapManors.province_at(repo, told, state) != prov:
 			return false
 		if about.kind == MapTarget.Kind.PROVINCE and (told.kind != MapTarget.Kind.MANOR or key in PROVINCE_KEYS):
 			return true

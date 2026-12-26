@@ -79,8 +79,8 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# law:<code>:<value>[:<reason>] — a law's value, or a range
 				# law's signed step (+1) clamped to its range; decreed and in
 				# force everywhere at once, for an event is no courier
-				# (LawSystem.impose).
-				var l := LawSystem.impose(data, state, p[1], p[2] if p.size() > 2 else "")
+				# (LawDecrees.impose).
+				var l := LawDecrees.impose(data, state, p[1], p[2] if p.size() > 2 else "")
 				if not l.is_ok():
 					push_error("EventEffects: %s" % [l.error])
 				else:
@@ -262,7 +262,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# court finds the person again. The seat they held stays as it is.
 				# One who never left, or is dead, gives no result.
 				var back := _resolve(p[1], state)
-				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryRoster.is_dead(state, back):
+				if back != "" and Character.LEFT_COURT in state.characters[back].flags and not MilitaryIndex.is_dead(state, back):
 					state.characters[back].flags.erase(Character.LEFT_COURT)
 					state.characters[back].flags.erase(Character.WENT_OVER)
 					results.append(Effect.Deed.new("return_court", "", back, why))
@@ -273,7 +273,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				# and the command falls vacant (MilitaryRoster.person_died). No house
 				# holds it against the crown. It happens once.
 				var late := _resolve(p[1], state)
-				if late != "" and not MilitaryRoster.is_dead(state, late):
+				if late != "" and not MilitaryIndex.is_dead(state, late):
 					var d: Character = state.characters[late]
 					d.change_attribute("health", -int(d.attributes.get("health", 0)), why, state.tick)
 					var post := MilitaryRoster.person_died(data, state, late, why)

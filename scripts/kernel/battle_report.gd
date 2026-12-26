@@ -97,7 +97,7 @@ static func identity(state: GameState, code: String) -> Dictionary:
 
 ## A save from before a battle's entries said who its units are: told from the roster.
 static func ensure(state: GameState) -> void:
-	for battle: Battle in BattleSystem.edit_all(state):
+	for battle: Battle in Battle.edit_all(state):
 		for code: String in battle.book.unit_entries:
 			var entry := battle.book.unit_entries[code]
 			var who := identity(state, code)
@@ -114,7 +114,7 @@ static func fighter(repo: DataRepository, state: GameState, battle_id: int, code
 	if row != null:
 		return {"label": row.label, "realm": row.kingdom_code}
 	var id := Battle.canonical(state, battle_id)
-	var fighting := BattleSystem.battle_by_id(state, id)
+	var fighting := Battle.by_id(state, id)
 	var entry: BattleRecord.UnitEntry = fighting.book.unit_entries.get(code) if fighting != null else null
 	if entry == null and state.battle_records.has(str(id)):
 		for unit in state.battle_records[str(id)].participants:
@@ -130,7 +130,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 	var key := str(battle_id)
 	if state.battle_records.has(key):
 		return state.battle_records[key].clone() as BattleRecord
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	if battle == null:
 		return null
 	var record := BattleRecord.new()
@@ -160,7 +160,7 @@ static func snapshot(repo: DataRepository, state: GameState, battle_id: int) -> 
 				named.name = Msg.person(person)
 				captured.named.append(named)
 			record.prisoners.append(captured)
-	record.place = BattleSystem.place_label(repo, state, record.town, battle.at()) if repo != null else Msg.make("battle.report.the_field")
+	record.place = MapManors.field_label(repo, state, record.town, battle.at()) if repo != null else Msg.make("battle.report.the_field")
 	record.duration_days = maxi(1, record.end_day - record.start_day + 1)
 	for unit: BattleRecord.UnitEntry in battle.book.unit_entries.values():
 		var participant := BattleRecord.Participant.new()

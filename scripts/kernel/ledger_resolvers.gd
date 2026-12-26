@@ -155,7 +155,7 @@ static func ration_parts(repo: DataRepository, state: GameState) -> Dictionary:
 	var provinces := MapManors.controlled_provinces(repo, state)
 	var people := PackedFloat64Array()
 	for code: String in provinces:
-		people.append(float(LawSystem.people_of(repo, state, code)))
+		people.append(float(RealmEconomy.people_of(repo, state, code)))
 	var parts := MapManors.apportion(provinces, people, TickEngine.ration_of(repo, state))
 	if memo_active():
 		memo_put("ration_parts", parts)
@@ -310,7 +310,7 @@ static func instances(name: String, repo: DataRepository, state: GameState, type
 		"houses":
 			var seen := {}
 			for code: String in MapOwnership.provinces_of(repo, state, realm):
-				var fam := MapObjects.house_name_of(repo, code)
+				var fam := MapManors.house_name_of(repo, code)
 				if fam != "" and not seen.has(fam):
 					seen[fam] = true
 					out.append({"id": "house:" + fam, "strain": 0})

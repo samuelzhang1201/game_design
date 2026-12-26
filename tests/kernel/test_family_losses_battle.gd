@@ -58,7 +58,7 @@ func test_round_death_moves_opinion_and_reports_place_and_order() -> void:
 	var rows: Array[BattleRecord.Grief] = state.battles[0].book.family_changes
 	assert_gt(rows.size(), 0)
 	var reason := Words.text(repo, state, rows[0].reason)
-	assert_true(reason.contains(BattleSystem.place_label(repo, state, state.battles[0].town, state.battles[0].at())), reason)
+	assert_true(reason.contains(MapManors.field_label(repo, state, state.battles[0].town, state.battles[0].at())), reason)
 	assert_true(reason.contains("(all-out attack)") or reason.contains("(hold position)"), reason)
 
 func test_same_round_replay_applies_and_appends_nothing_twice() -> void:

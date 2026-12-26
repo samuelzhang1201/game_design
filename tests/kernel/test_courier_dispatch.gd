@@ -79,7 +79,7 @@ func test_losing_the_capital_does_not_teleport_the_king_or_courier_origin() -> v
 			other = k
 			break
 	MapOwnership.set_owner(repo, s, prov, other, "test: the capital falls")
-	var from := CourierSystem.origin(repo, s)
+	var from := KingSystem.origin(repo, s)
 	assert_eq(from, _capital_px(), "the king and his courier stay where the saved king state puts them")
 
 
@@ -173,7 +173,7 @@ func test_a_leg_off_the_land_is_a_sea_crossing_by_hand() -> void:
 ## stretch is a crossing, and every stretch is across country or water.
 func test_far_from_the_network_he_rides_off_road_to_the_capital() -> void:
 	var sea := _open_sea_px()
-	var path := CourierSystem.path_between(repo, sea, _capital_px())
+	var path := RoadGraph.ride_between(repo, sea, _capital_px())
 	var cap := MapCoords.pack_to_metres(repo, _capital_px())
 	assert_eq(Vector2i(int(path.back()[0]), int(path.back()[1])), cap, "ends on the capital")
 	assert_eq(String(path[0][2]), "sea", "the first stretch is the crossing")

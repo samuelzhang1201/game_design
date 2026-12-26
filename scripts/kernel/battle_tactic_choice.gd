@@ -22,7 +22,7 @@ static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
 ## Today's choice for `battle_id`: BLOCKED while the king has it, else
 ## NONE, with a tactic written for every unit that had none.
 static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Progress:
-	var battle := BattleSystem.edit_by_id(state, battle_id)
+	var battle := Battle.edit_of(state, battle_id)
 	if battle == null or battle.town != "" or not (battle.conduct.tactics != null or due(repo, state, battle)):
 		return Progress.new(Progress.NONE)
 	if battle.conduct.tactics == null:
@@ -45,7 +45,7 @@ static func offer(repo: DataRepository, state: GameState, battle_id: int) -> Pro
 ## The king's answer to the choice that waits on `token`: `accepted`, with every tactic written, or
 ## `invalid` with a reason, with nothing written.
 static func choose(repo: DataRepository, state: GameState, token: String, choice: String) -> DecisionReply:
-	var battle := BattleSystem.edit_by_id(state, int(token.get_slice(":", 1)))
+	var battle := Battle.edit_of(state, int(token.get_slice(":", 1)))
 	if battle == null:
 		return DecisionReply.new(DecisionReply.STALE)
 	var mine := crown_units(repo, state, battle)

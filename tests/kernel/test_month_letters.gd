@@ -67,16 +67,16 @@ func test_the_dues_letters_figures_are_what_the_orders_bring() -> void:
 	var letter := _withholds(HOUSE)
 	var press := (letter.fact("choice@" + HOUSE) as Missive.Said).text["params"]["press"]["params"] as Dictionary
 	var worth := HouseContract.forgive_worth(data, s, HOUSE)
-	assert_eq(MissiveLog.orders_of(data, s, letter).map(func(o: OrderOffer) -> String: return o.request.action_code),
+	assert_eq(MissiveBoard.orders_of(data, s, letter).map(func(o: OrderOffer) -> String: return o.request.action_code),
 		["DUES_PRESS", "DUES_FORGIVE"])
-	for offer in MissiveLog.orders_of(data, s, letter):
+	for offer in MissiveBoard.orders_of(data, s, letter):
 		assert_true(offer.allowed(), Words.text(data, s, offer.error))
 	var forgiving := s.copy()
 	var before := HouseBook.of(forgiving, HOUSE).memory
 	HouseContract.forgive(data, forgiving, HOUSE)
 	assert_eq(HouseBook.of(forgiving, HOUSE).memory - before, worth)
 	assert_eq(Msg.num(HouseContract.press(data, s, HOUSE)), String(press["gold"]))
-	for offer in MissiveLog.orders_of(data, s, letter):
+	for offer in MissiveBoard.orders_of(data, s, letter):
 		assert_false(offer.allowed(), "nothing is owed any more")
 
 
@@ -86,10 +86,10 @@ func test_an_old_letters_order_takes_what_is_owed_that_day() -> void:
 	HouseBook.edit_of(s, HOUSE).unpaid = 40
 	HouseBook.edit_of(s, HOUSE).purse = 500
 	s.metrics["treasury"] = 1000.0
-	var press := MissiveLog.orders_of(data, s, letter)[0]
+	var press := MissiveBoard.orders_of(data, s, letter)[0]
 	ActionSystem.new(data).execute(press.request, s)
 	assert_eq([HouseBook.of(s, HOUSE).unpaid, HouseBook.of(s, HOUSE).purse], [0, 460])
-	for offer in MissiveLog.orders_of(data, s, letter):
+	for offer in MissiveBoard.orders_of(data, s, letter):
 		assert_eq(Msg.key_of(offer.error), "order.refused.nothing_owed", "and then the letter says why not")
 
 
@@ -98,7 +98,7 @@ func test_a_house_with_an_empty_purse_offers_nothing_to_press_for() -> void:
 	HouseBook.edit_of(s, HOUSE).purse = 0
 	var letter := MonthLetters.dues_withheld(data, s, [HOUSE])
 	assert_string_contains(_said(letter, "choice@" + HOUSE), "Its purse is empty")
-	assert_false(MissiveLog.orders_of(data, s, letter)[0].allowed())
+	assert_false(MissiveBoard.orders_of(data, s, letter)[0].allowed())
 	_whole(letter)
 
 

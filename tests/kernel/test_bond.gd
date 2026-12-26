@@ -40,7 +40,7 @@ func __give() -> void:
 ## The page as the screens show it: a line's key -> its words.
 func __page() -> Dictionary:
 	var out := {}
-	for f: Missive.Fact in MissiveLog.facts_of(data, s, MissiveLog.column(s, "truth")[0]):
+	for f: Missive.Fact in MissiveBoard.facts_of(data, s, MissiveLog.column(s, "truth")[0]):
 		out[f.key] = Words.text(data, s, f.told())
 	return out
 

@@ -27,7 +27,7 @@ func _battle(men: int) -> Battle:
 	for code: String in [own, foe]:
 		assert_true(Personnel.replace(repo, state, code, men).is_ok())
 	BattleContacts.discover_contacts(repo, state)
-	return BattleSystem.battle_of(state, foe)
+	return Battle.of(state, foe)
 
 
 func test_a_foes_strength_is_the_estimate_in_quarters() -> void:

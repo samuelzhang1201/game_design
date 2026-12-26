@@ -83,7 +83,7 @@ static func side_power(repo: DataRepository, state: GameState, codes: Array, sta
 		attacking: bool, enemy_codes: Array = []) -> int:
 	var total := 0
 	for raw: Variant in codes:
-		var battle := BattleSystem.battle_of(state, String(raw))
+		var battle := Battle.of(state, String(raw))
 		var active_attack := attacking
 		if battle != null:
 			var action := unit_action(repo, state, battle, String(raw))
@@ -98,7 +98,7 @@ static func side_power(repo: DataRepository, state: GameState, codes: Array, sta
 
 static func unit_strength(repo: DataRepository, state: GameState, code: String, stance_fn: Callable,
 		attacking: bool, enemy_codes: Array = []) -> Dictionary:
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	var action: UnitAction = null if battle == null else unit_action(repo, state, battle, code)
 	if action != null and (action.task_id != "" or action.kind == "retreat" or action.close_defence or action.living_hold):
 		attacking = action.kind == "attack"
@@ -208,7 +208,7 @@ static func __plan_group(repo: DataRepository, state: GameState, codes: Array, l
 		if fall < 0 and stance_fn.is_valid():
 			@warning_ignore("integer_division")
 			fall = fall * BattleSystem.stance_rule(repo, String(stance_fn.call(code))).morale_decay_permille / 1000
-		var battle := BattleSystem.battle_of(state, code)
+		var battle := Battle.of(state, code)
 		if fall < 0 and battle != null:
 			var rule := BattleOrders.rule_of(repo, unit_action(repo, state, battle, code).kind)
 			@warning_ignore("integer_division")

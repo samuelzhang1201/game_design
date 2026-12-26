@@ -96,7 +96,7 @@ static func settle_month(data: DataRepository, state: GameState) -> Array[Change
 		tie.become(pair.kind, felt)
 		tie.move(felt, way[2], state.tick)
 		out.append(Change.OfRelationship.new(way[0], way[1], felt, way[2]))
-	MissiveLog.add(data, state, MissiveWriter.court_tie(state, pair))
+	MissiveLog.add(data, state, CouncilLetters.court_tie(state, pair))
 	return out
 
 

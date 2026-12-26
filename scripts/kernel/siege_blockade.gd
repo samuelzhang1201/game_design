@@ -7,8 +7,6 @@ extends RefCounted
 ## its open share gates (TownStores.deposit_month, SupplyLines.siege_cut). Whole
 ## numbers, code order, no random number.
 
-const COUNTRYSIDE := "countryside"
-const SEA := "searoutes"
 
 
 ## The town's entries, all open: one per pack route that ends at it, on the
@@ -17,8 +15,8 @@ const SEA := "searoutes"
 static func entries_of(repo: DataRepository, town: String) -> Dictionary[String, Siege.Entry]:
 	var home := MapManors.town_point_m(repo, town)
 	var town_px := repo.burgs[town].at
-	var raw := {COUNTRYSIDE: int(repo.siege_entries.get(COUNTRYSIDE, 0))}
-	var points := {COUNTRYSIDE: [COUNTRYSIDE, home]}
+	var raw := {Siege.COUNTRYSIDE: int(repo.siege_entries.get(Siege.COUNTRYSIDE, 0))}
+	var points := {Siege.COUNTRYSIDE: [Siege.COUNTRYSIDE, home]}
 	var codes: Array = repo.routes.keys()
 	codes.sort()
 	for code: String in codes:
@@ -104,7 +102,7 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 	var entries := rec.entries
 	var order: Array = []
 	for e: String in entries:
-		if entries[e].group != SEA:
+		if entries[e].group != Siege.SEA:
 			order.append(e)
 	order.sort_custom(func(a: String, b: String) -> bool:
 		var sa := entries[a].inflow_share
@@ -117,7 +115,7 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 	var standing: Dictionary = {}
 	for e: String in order:
 		standing[e] = []
-		if entries[e].group == COUNTRYSIDE:
+		if entries[e].group == Siege.COUNTRYSIDE:
 			continue
 		for c: String in free.duplicate():
 			if _holds(repo, state, c, entries[e], town):
@@ -160,7 +158,7 @@ static func close(repo: DataRepository, state: GameState, id: String) -> void:
 static func _holds(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> bool:
 	if ArmySystem.fit_count(repo, state, code) <= 0 or not SiegeSystem.deployed_at(repo, state, code, town):
 		return false
-	if entry.group == COUNTRYSIDE:
+	if entry.group == Siege.COUNTRYSIDE:
 		return true
 	var reach := int(repo.bal("siege_entry_reach_m"))
 	return MapCoords.dist2(Units.at_m(repo, state, code), Vector2i(int(entry.x_m), int(entry.y_m))) \
@@ -172,7 +170,7 @@ static func _holds(repo: DataRepository, state: GameState, code: String, entry: 
 ## never while it fights a battle; else it
 ## stays where it stands and the entry waits for it.
 static func _camp(repo: DataRepository, state: GameState, code: String, entry: Siege.Entry, town: String) -> void:
-	if _holds(repo, state, code, entry, town) or BattleSystem.battle_of(state, code) != null:
+	if _holds(repo, state, code, entry, town) or Battle.of(state, code) != null:
 		return
 	var e := Units.record(state, code)
 	if e == null:
@@ -241,8 +239,8 @@ static func yields(repo: DataRepository, state: GameState, id: String) -> bool:
 	if defs.is_empty() or besiegers.is_empty() or not SiegeSystem.starving(repo, state, town) \
 			or mean_morale(repo, state, town) >= int(repo.bal("siege_yield_morale")):
 		return false
-	return LawSystem.value(repo, state, "own_surrender", String(defs[0])) == "allow" \
-		and LawSystem.value(repo, state, "quarter", String(besiegers[0])) == "give"
+	return CampLaws.value(repo, state, "own_surrender", String(defs[0])) == "allow" \
+		and CampLaws.value(repo, state, "quarter", String(besiegers[0])) == "give"
 
 
 ## The hand-over with no terms: every defender's fit and wounded become

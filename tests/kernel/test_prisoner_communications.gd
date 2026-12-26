@@ -14,7 +14,7 @@ func before_each() -> void:
 	repo.burgs[cap].at = at
 
 func _day() -> void:
-	CourierSystem.ride_day(repo, state)
+	CourierArrivals.ride_day(repo, state)
 	state.day += 1
 	if state.day > 30:
 		state.day = 1
@@ -53,7 +53,7 @@ func test_production_offer_needs_return_delivery_before_consent() -> void:
 	assert_eq(_view().status, "proposed")
 	assert_false(_view().consents.has(buyer))
 	state.king_state.x_m = 5000
-	var preview := CourierSystem.ride_ahead(repo, state, state.couriers[0])
+	var preview := CourierArrivals.ride_ahead(repo, state, state.couriers[0])
 	assert_false(preview.points.is_empty())
 	_day()
 	assert_eq(state.couriers.size(), 0)
@@ -217,7 +217,7 @@ func test_last_holder_success_releases_both_sides_once_after_moving_target() -> 
 	_move("holder2", 3000)
 	var rider: Courier = state.couriers[0]
 	var before := rider.to_dict()
-	CourierSystem.ride_ahead(repo, state, rider)
+	CourierArrivals.ride_ahead(repo, state, rider)
 	assert_eq(rider.to_dict(), before, "Moving-target preview is read-only")
 	# Keep the second rider's current position but take the direct final leg.
 	PrisonerCommunications.route(repo, rider, Vector2i(3000, 0))

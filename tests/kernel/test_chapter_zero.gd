@@ -694,7 +694,7 @@ func test_the_hungry_gaps_answer_rides_to_the_valley_before_the_harvest() -> voi
 		for answer: String in HUNGRY_GAP:
 			var s := __council_of("c0_07", 6)
 			if before != "" and before != "market":
-				LawSystem.impose(data, s, "grain_ration", before)
+				LawDecrees.impose(data, s, "grain_ration", before)
 				s.law_cooldown["grain_ration"] = s.tick + 1   # decreed last month
 			var was := LawSystem.value(data, s, "grain_ration", VALLEY)
 			var said := "%s after %s" % [answer, before]
@@ -704,7 +704,7 @@ func test_the_hungry_gaps_answer_rides_to_the_valley_before_the_harvest() -> voi
 			var id := s.law_decree["grain_ration"].decree_id
 			var harvest := s.absolute_day() + 3 * Calendar.DAYS_PER_TICK
 			while __told(s) < id and s.absolute_day() < harvest:
-				CourierSystem.ride_day(data, s)
+				CourierArrivals.ride_day(data, s)
 				s.day += 1
 				if s.day > Calendar.DAYS_PER_TICK:
 					s.day = 1
@@ -725,7 +725,7 @@ func test_a_harsh_law_makes_the_preachers_arrest_ordinary_and_dearer() -> void:
 		var after := {}
 		for severity: String in ["1", "3", "4", "5"]:
 			var s := __council_of("c0_01", 1)
-			LawSystem.impose(data, s, "justice_severity", severity)
+			LawDecrees.impose(data, s, "justice_severity", severity)
 			s.pending_event = null
 			s.tick = int(beat[1])
 			EventState.edit_of(s).scheduled = [EventState.Beat.new(beat[0], s.tick)]
@@ -938,7 +938,7 @@ func test_each_answer_to_the_gap_leans_one_way() -> void:
 func test_the_gate_is_cleared_by_a_law() -> void:
 	for severity: String in ["1", "3", "4", "5"]:
 		var s := __council_of("c0_01", 1)
-		LawSystem.impose(data, s, "justice_severity", severity)
+		LawDecrees.impose(data, s, "justice_severity", severity)
 		s.pending_event = null
 		s.tick = 18
 		EventState.edit_of(s).scheduled = [EventState.Beat.new("c0_25m", 18)]
@@ -1033,7 +1033,7 @@ func test_the_last_night_holds_wherever_the_war_left_malvern() -> void:
 			else:
 				assert_true(__take(s, lost).is_ok(), said)
 			EventSystem.new(data).apply_choice(answer, s)
-			assert_true(MilitaryRoster.is_dead(s, OLD_MAN), said)
+			assert_true(MilitaryIndex.is_dead(s, OLD_MAN), said)
 			assert_eq(s.military_cohorts[cohort].dead, 1, said)
 			assert_eq(StateRules.broken(data, s), [] as Array[String], said)
 			assert_eq(TickEngine.new(data).resolve_day(s).status, "complete", said)

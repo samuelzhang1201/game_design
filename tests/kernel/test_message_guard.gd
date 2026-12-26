@@ -73,8 +73,7 @@ const MOVED := {
 	"military_roster.gd": ["composition", "capacity_error"],
 	"military_commanders.gd": ["candidate_error"],
 	"military_population.gd": ["service_refusal"],
-	"law_system.gd": ["prisoner_refusal"],
-	"prisoner_disposition.gd": ["propose", "respond", "settle", "__pay_ransom", "valuation_of", "__move", "__misshapen", "__look"],
+	"prisoner_disposition.gd": ["propose", "respond", "settle", "__pay_ransom", "valuation_of", "__move", "__misshapen", "__look", "prisoner_refusal"],
 	"prisoner_communications.gd": ["__court", "__send", "__stands", "__decision"],
 }
 
@@ -199,8 +198,8 @@ func test_letter_titles_and_labels_are_never_sentences() -> void:
 					if args.size() <= k:
 						continue
 					var arg := String(args[k]).strip_edges()
-					# letter_words builds a letter.battle.* message
-					if not arg.begins_with("Msg.make(") and not arg.begins_with("letter_words(") \
+					# MissiveLog.letter_words builds a letter.battle.* message
+					if not arg.begins_with("Msg.make(") and not arg.begins_with("MissiveLog.letter_words(") \
 							and ((arg.begins_with("\"") and arg.contains(" ")) or arg.contains("\" %") or arg.contains("\" +")):
 						offences.append("%s: %s" % [f, arg.left(80)])
 				at = code.find(call, at + call.length())
@@ -261,7 +260,7 @@ func test_map_cards_build_no_sentences() -> void:
 ## keys, as a map card's are). Their words are Msg.make keys.
 const WAR_ROOM_BUILDERS := ["courier_card.gd", "war_folio.gd", "war_ground.gd", "war_piece_slip.gd", "war_room.gd",
 	"battle_presentation.gd", "order_pipeline.gd", "action_system.gd", "action_validators.gd", "king_system.gd",
-	"courier_system.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
+	"courier_system.gd", "courier_arrivals.gd", "courier_news.gd", "war_plans.gd", "prisoner_communications.gd", "siege_tactics.gd", "siege_blockade.gd",
 	"siege_record.gd", "battle_report.gd", "battle_rules.gd", "battle_command.gd", "family_losses.gd",
 	"law_effects.gd", "development_system.gd"]
 
@@ -439,7 +438,7 @@ func test_card_field_names_are_codes() -> void:
 			if code.search(field) == null and en.get_message(StringName(field)) == &"":
 				offences.append("fact_card_sections.csv: " + field)
 	assert_eq(offences, [], "a card's fact is named by its code, or by the key of its label's line")
-	assert_false(SourceCode.of(ENGINE_DIR + "/intel.gd").contains("\"the open sea\""), "intel.open_sea")
+	assert_false(SourceCode.of(ENGINE_DIR + "/map_manors.gd").contains("\"the open sea\""), "intel.open_sea")
 
 
 ## A siege's reasons are messages: no siege_*.gd file sets a
@@ -518,7 +517,7 @@ func test_a_kernel_made_hazard_is_labelled_by_a_message() -> void:
 const DIAG_FILES := ["day_resolution.gd", "military_bootstrap.gd", "campaign_factory.gd", "battle_groups.gd", "battle_group_migration.gd", "battle_deployment.gd",
 	"battle_group_geometry.gd", "battle_strength.gd", "battle_system.gd", "battle_rounds.gd", "battle_contacts.gd", "battle_retreat.gd", "military_reorganization.gd", "army_split.gd",
 	"military_roster.gd", "prisoner_system.gd", "recruitment_system.gd", "siege_tactics.gd",
-	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "law_system.gd",
+	"siege_blockade.gd", "siege_record.gd", "tick_engine.gd", "world_ledger.gd", "law_system.gd", "law_decrees.gd", "camp_laws.gd", "prisoner_disposition.gd",
 	"military_commanders.gd", "governance.gd", "workshop_system.gd", "market_system.gd", "industry_system.gd"]
 
 

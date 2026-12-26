@@ -7,7 +7,7 @@ extends RefCounted
 ##
 ## - The owner is a family name. "The crown" is the player's family
 ##   (GameState.player_setup.family_name). A manor nobody has moved belongs
-##   to its province's house (MapObjects.house_name_of), so the pack needs no
+##   to its province's house (MapManors.house_name_of), so the pack needs no
 ##   manor-owner table and a re-export changes nothing.
 ## - GameState.manor_owner holds ONLY manors that moved, as province_owner
 ##   does; set_owner needs a reason and writes manor_log.
@@ -214,7 +214,7 @@ static func default_owner(repo: DataRepository, state: GameState, cell_id: int) 
 static func province_house(repo: DataRepository, state: GameState, province: String) -> String:
 	if province == "":
 		return ""
-	var house := MapObjects.house_name_of(repo, province)
+	var house := house_name_of(repo, province)
 	if state != null and house != "" and house == String(state.player_setup.get("house_was", "")):
 		return crown(state)
 	return house
@@ -242,7 +242,7 @@ static func is_known_house(repo: DataRepository, state: GameState, family: Strin
 		if (state.characters[id] as Character).family_name == family:
 			return true
 	for province: String in repo.provinces:
-		if MapObjects.house_name_of(repo, province) == family:
+		if house_name_of(repo, province) == family:
 			return true
 	return false
 
@@ -302,7 +302,7 @@ static func controller_among(repo: DataRepository, state: GameState, province_co
 		return ""
 	var best := ""
 	var most := -1
-	var home := MapObjects.house_name_of(repo, province_code)
+	var home := house_name_of(repo, province_code)
 	if state != null and home == String(state.player_setup.get("house_was", "")):
 		home = crown(state)
 	var houses: Array = counts.keys()
@@ -587,7 +587,7 @@ static func house_voices(repo: DataRepository, state: GameState, families: Array
 		__let_speak(state, role.id, families, out)
 	var first := {}
 	for id: String in state.characters:
-		if MilitaryRoster.is_dead(state, id):
+		if MilitaryIndex.is_dead(state, id):
 			continue
 		var family: String = state.characters[id].family_name
 		if family in families and not out.has(family) and (not first.has(family) or id < String(first[family])):
@@ -598,7 +598,7 @@ static func house_voices(repo: DataRepository, state: GameState, families: Array
 ## Enters `id` as the voice of his family when it is asked for and has none.
 static func __let_speak(state: GameState, id: String, families: Array, out: Dictionary) -> void:
 	var c: Character = state.characters.get(id, null)
-	if c != null and not MilitaryRoster.is_dead(state, id) and c.family_name in families and not out.has(c.family_name):
+	if c != null and not MilitaryIndex.is_dead(state, id) and c.family_name in families and not out.has(c.family_name):
 		out[c.family_name] = id
 
 ## What a manor is worth before anyone's feelings: people, output, buildings,
@@ -663,3 +663,72 @@ static func target_cell(repo: DataRepository, kind: String, id: String) -> int:
 ## A town's own point (its seat) in whole metres.
 static func town_point_m(repo: DataRepository, town: String) -> Vector2i:
 	return MapCoords.pack_to_metres(repo, repo.burgs[town].at)
+
+
+## What lies at `px` (pack pixels), in words: its manor and province, or the open sea.
+static func place_label(repo: DataRepository, state: GameState, px: Vector2) -> Variant:
+	var cell := MapEconomy.cell_at(repo, px)
+	if cell < 0 or not is_manor(repo, cell):
+		return Msg.make("intel.open_sea")
+	var prov := province_of(repo, cell, state)
+	if prov == "":  # the wildlands: no province to name
+		return label_of(repo, cell)
+	return "%s (%s)" % [label_of(repo, cell), repo.province_label(prov)]
+
+
+## A field's place in words, for the reasons and the report: the town's label, or what lies
+## near the point.
+static func field_label(repo: DataRepository, state: GameState, town: String, at: Vector2i) -> Variant:
+	if town != "":
+		return repo.burg_label(town)
+	return place_label(repo, state, MapCoords.metres_to_pack(repo, at))
+
+
+## The house of a province by the pack, as a bare family name: what Character.family_name and
+## GameState.manor_owner carry.
+static func house_name_of(repo: DataRepository, province_code: String) -> String:
+	var bound := String(repo.house_bindings.get(province_code, ""))
+	if bound != "":
+		return bound
+	var province: Province = repo.provinces.get(province_code)
+	if province == null:
+		return province_code
+	return repo.burgs[province.capital_burg].label if repo.burgs.has(province.capital_burg) else province.label
+
+
+## A town's own point in pack pixels; the origin for no such town.
+static func burg_px(repo: DataRepository, town: String) -> Vector2:
+	return repo.burgs[town].at if repo.burgs.has(town) else Vector2.ZERO
+
+
+## The province `target` lies in NOW, "" for none (the sea, the wildlands, a flow).
+static func province_at(repo: DataRepository, target: MapTarget, state: GameState) -> String:
+	match target.kind:
+		MapTarget.Kind.PROVINCE:
+			return target.code
+		MapTarget.Kind.MANOR, MapTarget.Kind.LANDMARK:
+			return province_of(repo, target.cell, state)
+		MapTarget.Kind.BURG:
+			return repo.province_of_burg(target.code)
+	var ground := MapEconomy.cell_at(repo, Vector2(target.at)) if target.at != MapTarget.NOWHERE else -1
+	return province_of(repo, ground, state) if ground >= 0 else ""
+
+
+## Where a letter to a province goes: its capital town, else its centre (pack px).
+static func province_px(repo: DataRepository, code: String) -> Vector2:
+	var province: Province = repo.provinces.get(code)
+	if province == null:
+		return Vector2.ZERO
+	return repo.burgs[province.capital_burg].at if repo.burgs.has(province.capital_burg) else province.at
+
+
+## The realm's home province as a letter is about it: at its capital town.
+static func home_target(repo: DataRepository, state: GameState) -> MapTarget:
+	var home := home_province(repo, state)
+	return MapTarget.province(home).placed(province_px(repo, home))
+
+
+## A province at its centre; nowhere for one the pack does not know.
+static func province_target(repo: DataRepository, code: String) -> MapTarget:
+	var target := MapTarget.province(code)
+	return target.placed(repo.provinces[code].at) if repo.provinces.has(code) else target

@@ -19,7 +19,7 @@ static func day(repo: DataRepository, state: GameState) -> void:
 		var wave := __wave_of(repo, state, foe)
 		if wave in waiting and __on_our_land(repo, state, state.foes[foe].at()):
 			waiting.erase(wave)
-			MissiveLog.add(repo, state, MissiveWriter.border_crossed(repo, state, wave, state.foes[foe].at()))
+			MissiveLog.add(repo, state, SightLetters.border_crossed(repo, state, wave, state.foes[foe].at()))
 
 
 static func __told(state: GameState, wave: String) -> bool:

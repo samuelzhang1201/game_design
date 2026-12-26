@@ -107,15 +107,6 @@ static func assign(repo: DataRepository, stroke: WarPlans.Stroke, codes: Array, 
 	return posts
 
 
-## A facing in words for the scroll and the receipts: the compass point and
-## the bearing, a message: 90 -> "S (180°)".
-static func compass_words(deg: int) -> Dictionary:
-	var bearing := posmod(deg + 90, 360)
-	var points := ["n", "ne", "e", "se", "s", "sw", "w", "nw"]
-	var idx := int(round(float(bearing) / 45.0)) % 8
-	return Msg.make("army.facing", {"point": Msg.make("army.compass." + String(points[idx])), "bearing": bearing})
-
-
 ## A blue front drawn for `codes`: each regiment's post along the stroke
 ## `stroke_id` (assign, by its place along the line) becomes its draft — a
 ## march to the post holding a

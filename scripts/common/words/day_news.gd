@@ -16,7 +16,7 @@ static func lines(data: DataRepository, state: GameState, out: DayReply) -> Arra
 		if not Msg.is_blank(arrived):
 			said.append(arrived)
 	said.append_array(out.attacks_ended)
-	said.append_array(CourierSystem.news(data, out.couriers))
+	said.append_array(CourierNews.news(data, out.couriers))
 	# a supply line broken because its town now lies ahead of the column,
 	# and flowing again (checked daily): said once each
 	said.append_array(SupplyLines.news(data, state, out.supply))

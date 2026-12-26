@@ -88,7 +88,7 @@ func test_entries_by_route_and_share() -> void:
 	for e: String in entries:
 		shares[e] = entries[e].inflow_share
 		assert_eq(entries[e].closed_by, "", "all open")
-	assert_eq(shares, {"zz_road": 333, "zz_trail": 167, "zz_sea": 250, SiegeBlockade.COUNTRYSIDE: 250})
+	assert_eq(shares, {"zz_road": 333, "zz_trail": 167, "zz_sea": 250, Siege.COUNTRYSIDE: 250})
 	var b := repo.burgs[town]
 	var tp := b.at
 	var px := float(repo.bal("siege_entry_km")) * 1000.0 / float(MapCoords.metres_per_pack_px(repo))
@@ -99,12 +99,12 @@ func test_entries_by_route_and_share() -> void:
 	assert_eq([entries["zz_trail"].x_m, entries["zz_trail"].y_m], [trail.x, trail.y],
 		"measured from the trail's end at the town, though it is drawn into it")
 	var home := MapManors.town_point_m(repo, town)
-	assert_eq([entries[SiegeBlockade.COUNTRYSIDE].x_m, entries[SiegeBlockade.COUNTRYSIDE].y_m],
+	assert_eq([entries[Siege.COUNTRYSIDE].x_m, entries[Siege.COUNTRYSIDE].y_m],
 		[home.x, home.y], "the countryside at the town")
 	repo.routes.clear()
 	var alone := SiegeBlockade.entries_of(repo, town)
-	assert_eq(alone.keys(), [SiegeBlockade.COUNTRYSIDE], "no route: the countryside alone")
-	assert_eq(alone[SiegeBlockade.COUNTRYSIDE].inflow_share, 1000)
+	assert_eq(alone.keys(), [Siege.COUNTRYSIDE], "no route: the countryside alone")
+	assert_eq(alone[Siege.COUNTRYSIDE].inflow_share, 1000)
 	assert_not_null(s)
 
 
@@ -125,7 +125,7 @@ func test_too_few_men_close_no_entry() -> void:
 	SiegeBlockade.close(repo, s, f["id"])
 	var entries := rec.entries
 	assert_eq(entries["zz_road"].closed_by, String(f["unit"]), "the road, by its unit")
-	for e: String in ["zz_trail", "zz_sea", SiegeBlockade.COUNTRYSIDE]:
+	for e: String in ["zz_trail", "zz_sea", Siege.COUNTRYSIDE]:
 		assert_eq(entries[e].closed_by, "", e + " open")
 	assert_eq(rec.open_share(), 667, "1000 − 333")
 	var at := Units.at_m(repo, s, f["unit"])
@@ -161,7 +161,7 @@ func test_a_held_entry_stays_with_its_unit() -> void:
 	SiegeOpening.open_units(repo, s, town, repo.resolve_realm("player_realm"), [early], "task_test")
 	SiegeBlockade.close(repo, s, f["id"])
 	assert_eq(entries["zz_road"].closed_by, held, "the arrival sorting first does not take it over")
-	assert_eq(entries[SiegeBlockade.COUNTRYSIDE].closed_by, early, "the arrival closes the next entry")
+	assert_eq(entries[Siege.COUNTRYSIDE].closed_by, early, "the arrival closes the next entry")
 
 
 func test_a_sea_entry_never_closes() -> void:
@@ -267,7 +267,7 @@ func test_no_yield_under_refused_quarter() -> void:
 		Regiment.edit_of(s, c).morale = 10
 	Siege.edit_of(s, f["id"]).set_stores(0)
 	s.law_in_force["unit:" + String(f["unit"])] = LawsHeld.new({"quarter": LawVersion.new("refuse", 1)})
-	assert_eq(LawSystem.value(repo, s, "quarter", f["unit"]), "refuse")
+	assert_eq(CampLaws.value(repo, s, "quarter", f["unit"]), "refuse")
 	HostSieges.settle_day(repo, s)
 	assert_false(s.occupations.has(town), "no yield is accepted")
 	assert_true(s.sieges.has(f["id"]), "the siege goes on")
@@ -319,9 +319,9 @@ func test_a_crown_towns_month_comes_in_by_its_open_share() -> void:
 	var s: GameState = c["s"]
 	var town: String = c["town"]
 	var rec: Siege = s.sieges[c["id"]]
-	Siege.edit_of(s, c["id"]).close_entries({SiegeBlockade.COUNTRYSIDE: c["first"]})
+	Siege.edit_of(s, c["id"]).close_entries({Siege.COUNTRYSIDE: c["first"]})
 	rec = s.sieges[c["id"]]
-	var share := 1000 - rec.entries[SiegeBlockade.COUNTRYSIDE].inflow_share
+	var share := 1000 - rec.entries[Siege.COUNTRYSIDE].inflow_share
 	assert_eq(rec.open_share(), share)
 	var outside := TownStores.nearest_unbesieged(repo, s, town)
 	assert_ne(outside, town, "another realm town takes what is kept out")
@@ -349,16 +349,16 @@ func test_a_line_is_cut_only_through_a_closed_entry() -> void:
 	var home := MapManors.town_point_m(repo, town)
 	var point := home + Vector2i(3000, 0)
 	var ways: Dictionary[String, Siege.Entry] = {"zz_road": Siege.Entry.make("roads", point, 700),
-		SiegeBlockade.COUNTRYSIDE: Siege.Entry.make(SiegeBlockade.COUNTRYSIDE, home, 300)}
+		Siege.COUNTRYSIDE: Siege.Entry.make(Siege.COUNTRYSIDE, home, 300)}
 	var staged := Siege.edit_of(s, c["id"])
 	staged.set_blockade(ways, staged.stores)
-	staged.close_entries({SiegeBlockade.COUNTRYSIDE: c["first"]})
+	staged.close_entries({Siege.COUNTRYSIDE: c["first"]})
 	var p := MapCoords.metres_to_pack(repo, point)
 	var through := PackedVector2Array([p + Vector2(0, -1), p + Vector2(0, 1), MapCoords.metres_to_pack(repo, home)])
 	assert_eq(ArmyGround.garrison_town(repo, s, c["guard"]), town, "the guard garrisons it")
 	assert_true(SupplyLines.siege_cut(repo, s, c["guard"], through).is_empty(),
 		"a closed countryside cuts no road, an open road lets the line through")
-	Siege.edit_of(s, c["id"]).close_entries({"zz_road": c["first"], SiegeBlockade.COUNTRYSIDE: c["first"]})
+	Siege.edit_of(s, c["id"]).close_entries({"zz_road": c["first"], Siege.COUNTRYSIDE: c["first"]})
 	var cut := SupplyLines.siege_cut(repo, s, c["guard"], through)
 	assert_false(cut.is_empty(), "the road's closed entry cuts it")
 	assert_eq(cut["at"], p, "at the entry")

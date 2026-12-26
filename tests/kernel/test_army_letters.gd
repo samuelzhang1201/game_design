@@ -82,7 +82,7 @@ func test_deserters_and_plunder_gather_apart_from_supplies() -> void:
 		"Plunder: %s and %s" % [_label(2), _province()], "Supplies: %s" % _label(0)])
 	assert_eq(s.missives.map(func(m: Missive) -> int: return m.facts.size()), [2, 2, 1])
 	assert_eq(s.missives[0].column, "credible", "the Marshal's word, not a count")
-	assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "a supply order is no answer to deserters")
+	assert_eq(MissiveBoard.orders_of(repo, s, s.missives[0]), [], "a supply order is no answer to deserters")
 
 
 func test_mass_desertion_and_havoc_write_at_once() -> void:
@@ -146,7 +146,7 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 	var at := Units.position_of(repo, s, Units.row(repo, code, s))
 	ArmyLetters.file(repo, s, [_event("empty")])
 	if SupplyLines.home_town(repo, s, code) != "":
-		assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "its town feeds it")
+		assert_eq(MissiveBoard.orders_of(repo, s, s.missives[0]), [], "its town feeds it")
 	for d: Vector2 in [Vector2(40, 0), Vector2(-40, 0), Vector2(0, 40), Vector2(0, -40)]:
 		if MapEconomy.is_dry(repo, at + d):
 			ArmyRoute.set_march(repo, s, code, at + d)
@@ -155,14 +155,14 @@ func test_a_hungry_regiment_in_the_field_is_offered_a_town_that_feeds_it() -> vo
 			for k: String in ["y_m", "dest_y_m"]: Regiment.edit_of(s, code).set(k, m.y)
 			break
 	assert_eq(SupplyLines.home_town(repo, s, code), "")
-	var offered := MissiveLog.orders_of(repo, s, s.missives[0])
+	var offered := MissiveBoard.orders_of(repo, s, s.missives[0])
 	assert_eq(offered.size(), 1)
 	assert_true(offered[0].allowed(), Words.text(repo, s, offered[0].error))
 	assert_string_starts_with(Words.text(repo, s, offered[0].label), "Supply %s from " % _label(0))
 	var params := offered[0].request.params
 	ActionSystem.new(repo).execute(offered[0].request, s)
-	assert_eq(MissiveLog.orders_of(repo, s, s.missives[0]), [], "the order is on its way")
+	assert_eq(MissiveBoard.orders_of(repo, s, s.missives[0]), [], "the order is on its way")
 	s.supply_lines[code] = SupplyLines.new_record(params["town"], 1000, 0)
 	SupplyLine.edit_of(s, code).state = SupplyLines.FLOWING
-	offered = MissiveLog.orders_of(repo, s, s.missives[0])
+	offered = MissiveBoard.orders_of(repo, s, s.missives[0])
 	assert_eq(int(offered[0].request.params["rate"]), 1200, "more from the town that feeds it")

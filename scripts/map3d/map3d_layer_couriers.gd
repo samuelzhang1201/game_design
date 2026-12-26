@@ -2,7 +2,7 @@ class_name Map3DLayerCouriers
 extends Node3D
 ## The couriers on the 3D map: one small rider
 ## per courier of GameState.couriers, drawn RIDING the day the clock is running
-## (CourierSystem.ride_ahead) at one pace over the whole day, reaching the column
+## (CourierArrivals.ride_ahead) at one pace over the whole day, reaching the column
 ## as the day ends, out of and home into the palace's door
 ## (Map3DCourierPalace). Map3DUnits sizes him: gallops while the clock runs, idles
 ## paused or not set out, a counter past the counter scale, and fades out where
@@ -154,7 +154,7 @@ func _ride_of(c: Courier) -> Map3DCourierRoad:
 	var key := [c.at(), path.size(), c.aim(), st.absolute_day() if st != null else 0]
 	if _rides.has(id) and (game.settling() or _rides[id].key == key):
 		return _rides[id]
-	var day := CourierSystem.ride_ahead(ctx.repo, st, c) if st != null else CourierSystem.Ahead.new()
+	var day := CourierArrivals.ride_ahead(ctx.repo, st, c) if st != null else CourierArrivals.Ahead.new()
 	var passed := day.points
 	var ahead: Array[Vector2] = []
 	for m: Vector2i in passed:

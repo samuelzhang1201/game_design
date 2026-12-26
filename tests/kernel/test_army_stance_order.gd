@@ -92,7 +92,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 	# a standing order is not a halt: the march's arrival day ignores him
 	assert_null(CourierSystem.pending_for(s, code), "not a march or halt courier")
 	for day in int(repo.bal("courier_max_days")):
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		if s.couriers.is_empty():
 			break
 	assert_true(s.couriers.is_empty(), "delivered")
@@ -110,7 +110,7 @@ func test_the_stance_rides_by_courier_and_waits_for_the_day_to_end() -> void:
 ## the columns march, the couriers ride, then the battles are settled.
 func _end_day(s: GameState) -> Array:
 	ArmyMarch.march_day(repo, s)
-	CourierSystem.ride_day(repo, s)
+	CourierArrivals.ride_day(repo, s)
 	return BattleSystem.settle_day(repo, s)
 
 
@@ -152,7 +152,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 	var landed := false
 	for n in int(repo.bal("courier_max_days")) + 1:
 		ArmyMarch.march_day(repo, s)
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		var d_steady := BattleRounds.side_power(repo, s, [p], steady, false, [f])
 		var d_hold := BattleRounds.side_power(repo, s, [p], hold, false, [f])
 		assert_ne(d_steady, d_hold, "the stance changes the defence")
@@ -167,7 +167,7 @@ func test_stance_order_lands_after_day_end_and_applies_next_day() -> void:
 			break
 	assert_true(landed, "he arrived")
 	ArmyMarch.march_day(repo, s)
-	CourierSystem.ride_day(repo, s)
+	CourierArrivals.ride_day(repo, s)
 	var d_next := BattleRounds.side_power(repo, s, [p], hold, false, [f])
 	var ev: Array = BattleSystem.settle_day(repo, s).filter(func(x: Dictionary) -> bool:
 		return String(x["kind"]) == "round")

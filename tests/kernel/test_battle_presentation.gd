@@ -76,7 +76,7 @@ func test_map_projection_obeys_our_delivered_law_and_omits_hidden_armies() -> vo
 	var refusals := func(flag: BattleMapView.Flag) -> bool: return flag.kind == "refusal"
 	assert_eq(map_view.battle_signals.filter(refusals).size(), 0)
 	battle.talk.parley.agreed.erase("surrender")
-	LawSystem.impose(repo, state, "quarter", "refuse")
+	LawDecrees.impose(repo, state, "quarter", "refuse")
 	map_view = presentation.map_snapshot(repo, state, repo.resolve_realm("player_realm"))
 	assert_eq(map_view.battle_signals.filter(refusals).size(), 1)
 	var before: Variant = Rows.of(map_view)
@@ -135,7 +135,7 @@ func test_later_received_settlements_and_fulfilled_receipts_join_by_battle_witho
 		"waiting": {"status": "accepted", "request": {"id": "waiting", "kind": "ransom", "reason": "Pending ransom"}, "frozen": {"required_parties": [realm]}}},
 		state.prisoner_proposals)
 	var before := SaveLoad.state_hash(state)
-	var reports: Array[BattlePresentation.Result] = _view().detailed_reports
+	var reports: Array[BattleView.Result] = _view().detailed_reports
 	assert_eq(reports.size(), 1)
 	assert_eq(reports[0].settlements.size(), 2)
 	assert_eq([reports[0].told.personnel.own.captured, reports[0].told.personnel.own.released], [60, 0])

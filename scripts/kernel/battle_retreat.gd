@@ -9,19 +9,11 @@ extends RefCounted
 const FLED: Array[String] = ["rout", "retreat", "evade"]
 
 
-## A host's homeward intent initiates a real retreat, never contact immunity.
-static func homeward(state: GameState, code: String) -> bool:
-	var foe: Regiment = state.foes.get(code)
-	var host := foe.host if foe != null else ""
-	return host != "" and state.ai_hosts.has(host) \
-		and state.ai_hosts[host].mode in HostMind.HOMEWARD
-
-
 ## Turning home requests withdrawal while leaving the army exposed in contact.
 static func withdraw_homeward(_repo: DataRepository, state: GameState, _events: Array) -> void:
-	for battle: Battle in BattleSystem.edit_all(state):
+	for battle: Battle in Battle.edit_all(state):
 		for side: String in BattleSystem.SIDES:
-			if (battle.side(side).units as Array).any(func(code: String) -> bool: return homeward(state, code)):
+			if (battle.side(side).units as Array).any(func(code: String) -> bool: return HostMind.homeward(state, code)):
 				battle.side(side).order = Battle.Order.new("retreat", Msg.make("battle.reason.host_withdraws"))
 
 
@@ -52,11 +44,6 @@ static func stop_withdrawal(state: GameState, code: String) -> void:
 	BattleContacts.halt(state, code)
 
 
-static func may_withdraw(state: GameState, code: String) -> bool:
-	var battle := BattleSystem.battle_of(state, code)
-	return battle == null or Units.record(state, code).tie.battle_retreat
-
-
 static func separated(repo: DataRepository, state: GameState, code: String, enemies: Array) -> bool:
 	var reach := int(repo.bal("battle_contact_km") * 1000)
 	return not enemies.any(func(enemy: String) -> bool:
@@ -65,7 +52,7 @@ static func separated(repo: DataRepository, state: GameState, code: String, enem
 
 static func start_retreat(repo: DataRepository, state: GameState, code: String, battle: Battle) -> bool:
 	var entry := Units.record(state, code)
-	if TownMilitia.town_of(state, code) != "":
+	if Regiment.militia_town_of(state, code) != "":
 		# a militia never marches: beaten, it breaks up into its town
 		TownMilitia.disperse(repo, state, code)
 		var broken_up := Regiment.edit_of(state, code)
@@ -146,13 +133,13 @@ static func exits(repo: DataRepository, state: GameState, b: Battle, odds := {})
 			var why := exit_why(repo, state, code, int(odds.get(code, 1000)))
 			var broken: bool = b.flight.broken.has(code)
 			var ordered_off: bool = broken or BattleRounds.unit_action(repo, state, b, code).kind == "retreat"
-			if TownMilitia.town_of(state, code) != "" and (why != "" or ordered_off):
+			if Regiment.militia_town_of(state, code) != "" and (why != "" or ordered_off):
 				# a militia leaves no other way: it breaks up where it stands
 				TownMilitia.disperse(repo, state, code)
 				why = "broken"
 			elif why in ["ordered", "evade", "retreat"] or (why == "" and ordered_off):
 				if not Units.record(state, code).tie.withdrawal_cause != "":
-					Regiment.edit_of(state, code).tie.withdrawal_cause = "rout" if broken else ("withdrawn" if homeward(state, code) else (why if why != "" else "retreat"))
+					Regiment.edit_of(state, code).tie.withdrawal_cause = "rout" if broken else ("withdrawn" if HostMind.homeward(state, code) else (why if why != "" else "retreat"))
 				if at_refuge(repo, state, code):
 					ArmyGround.settle(repo, state, code, Units.at_m(repo, state, code))
 				elif (start_retreat(repo, state, code, b) or not broken) and not separated(repo, state, code, b.side(other).units):
@@ -253,7 +240,7 @@ static func march_out(repo: DataRepository, state: GameState, code: String, plac
 ## the town it was fought for fell under it); its regiments stay where they
 ## stand, halted.
 static func call_off(state: GameState, id: int, repo: DataRepository = null, victorious_side := "") -> Dictionary:
-	var battle := BattleSystem.edit_by_id(state, id)
+	var battle := Battle.edit_of(state, id)
 	if battle == null: return {}
 	var events: Array = []
 	BattleSystem.close(repo, state, battle, "town_fallen" if victorious_side != "" else "called_off", events, [], victorious_side)
@@ -275,5 +262,5 @@ static func march_host_home(repo: DataRepository, state: GameState, host: String
 	var to := HostMind.home_m(repo, state, host)
 	for c: String in ArmySystem.live_regiments(repo, state, host):
 		var e: Regiment = state.foes[c]
-		if BattleSystem.battle_of(state, c) == null and e.at() != to and not ArmyRoute.stands_halted(repo, state, c, e, to):
+		if Battle.of(state, c) == null and e.at() != to and not ArmyRoute.stands_halted(repo, state, c, e, to):
 			CampSystem.aim_with_camp_gate(repo, state, c, to)

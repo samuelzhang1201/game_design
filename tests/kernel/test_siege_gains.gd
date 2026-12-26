@@ -62,8 +62,8 @@ func _take(f: Dictionary, allow := false) -> Array:
 	var s: GameState = f.s
 	Play.place(repo, s, String(f.unit), Play.town_m(repo, String(f.town)), ArmySystem.ORDER_GARRISON)
 	if allow:
-		assert_true(LawSystem.impose(repo, s, "plunder", "allow").is_ok())
-		assert_eq(LawSystem.value(repo, s, "plunder", String(f.unit)), "allow", "the unit reads it")
+		assert_true(LawDecrees.impose(repo, s, "plunder", "allow").is_ok())
+		assert_eq(CampLaws.value(repo, s, "plunder", String(f.unit)), "allow", "the unit reads it")
 	SiegeOpening.open_units(repo, s, String(f.town), repo.resolve_realm("player_realm"), [String(f.unit)], "task_test")
 	var ev := HostSieges.settle_day(repo, s, [])
 	assert_eq(_of(ev, "siege_ours_taken").size(), 1, "the town falls")

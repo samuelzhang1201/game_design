@@ -193,7 +193,7 @@ func test_send_ride_arrive_file() -> void:
 	assert_lt(float(s.metrics["treasury"]), before)
 	var got: Array = []
 	for day in int(repo.bal("courier_max_days")):
-		got.append_array(CourierSystem.ride_day(repo, s))
+		got.append_array(CourierArrivals.ride_day(repo, s))
 		if s.couriers.is_empty():
 			break
 	var reports := got.filter(func(e: Dictionary) -> bool: return String(e["type"]) == "spy_report")
@@ -201,7 +201,7 @@ func test_send_ride_arrive_file() -> void:
 	var m := MissiveLog.find(s, int(reports[0]["missive"]))
 	assert_eq(m.kind, "spy")
 	assert_true(m.column in ["credible", "rumour"])
-	assert_string_contains(Words.text(repo, s, CourierSystem.headline(repo, reports[0])), "spy")
+	assert_string_contains(Words.text(repo, s, CourierNews.headline(repo, reports[0])), "spy")
 
 
 func test_a_thin_chest_cannot_send_a_spy() -> void:
@@ -250,15 +250,15 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var f := _foreign_manor(s)
 	var c := CourierSystem.dispatch_spy(repo, s, _at(f))
-	var place := Words.text(repo, s, Intel.place_label(repo, s, _at(f)))
+	var place := Words.text(repo, s, MapManors.place_label(repo, s, _at(f)))
 	c.days = int(repo.bal("courier_max_days"))
-	var fuse: Array = CourierSystem.ride_day(repo, s).filter(
+	var fuse: Array = CourierArrivals.ride_day(repo, s).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "fuse")
 	assert_eq(fuse.size(), 1)
-	var line := Words.text(repo, s, CourierSystem.headline(repo, fuse[0]))
+	var line := Words.text(repo, s, CourierNews.headline(repo, fuse[0]))
 	assert_string_contains(line, place)
 	assert_false(line.contains("to  "), line)
-	var slow := Words.text(repo, s, CourierSystem.headline(repo, {"type": "slow", "courier": 1, "regiment": "",
+	var slow := Words.text(repo, s, CourierNews.headline(repo, {"type": "slow", "courier": 1, "regiment": "",
 		"place": place, "weather": "blizzard"}))
 	assert_string_contains(slow, place)
 	assert_false(slow.contains("to  "), slow)
@@ -267,7 +267,7 @@ func test_a_spys_news_lines_name_his_place() -> void:
 	for key in repo.weather_odds:
 		repo.weather_odds[key] = {"clear": 0, "rain": 0, "mud": 0, "snow": 0, "blizzard": 1}
 	CourierSystem.dispatch_spy(repo, s2, _at(f))
-	var slows: Array = CourierSystem.ride_day(repo, s2).filter(
+	var slows: Array = CourierArrivals.ride_day(repo, s2).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "slow")
 	assert_eq(slows.size(), 1, "a blizzard holds him up")
 	if not slows.is_empty():
@@ -289,7 +289,7 @@ func test_a_spy_is_refused_beyond_the_fuse() -> void:
 
 
 ## The map draws a courier riding his NEXT day
-## through CourierSystem.ride_ahead, which runs the ride on a COPY with the
+## through CourierArrivals.ride_ahead, which runs the ride on a COPY with the
 ## real state. A spy rides for a point, not a regiment, so the preview must
 ## not drop him as "regiment gone" (he would be drawn a day behind)
 ## nor re-aim him, and it must never file
@@ -306,7 +306,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	var before := c.to_dict()
 	var rng_before: Dictionary = s.rng.to_dict()
 	var letters := s.missives.size()
-	var day := CourierSystem.ride_ahead(repo, s, c)
+	var day := CourierArrivals.ride_ahead(repo, s, c)
 	assert_eq(day.points, [aim, aim], "he is drawn riding onto his point")
 	assert_eq(day.share, 1.0, "he rides the whole day and reaches it as the day ends (2026-10-02)")
 	assert_true(day.ends)
@@ -314,7 +314,7 @@ func test_a_spys_next_day_is_previewed_and_the_preview_files_nothing() -> void:
 	assert_eq(s.rng.to_dict(), rng_before, "the preview draws nothing from the engine's stream")
 	assert_eq(s.missives.size(), letters, "the preview files no letter")
 	assert_eq(s.couriers.size(), 1)
-	var reports: Array = CourierSystem.ride_day(repo, s).filter(
+	var reports: Array = CourierArrivals.ride_day(repo, s).filter(
 		func(e: Dictionary) -> bool: return String(e["type"]) == "spy_report")
 	assert_eq(reports.size(), 1, "the real day files the report")
 

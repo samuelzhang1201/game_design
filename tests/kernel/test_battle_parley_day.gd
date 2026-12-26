@@ -46,7 +46,7 @@ func test_the_day_stops_on_the_parley_once_lines_stand() -> void:
 		return
 	var decision: Dictionary = out.decision
 	assert_eq(decision["kind"], "parley")
-	var battle := BattleSystem.battle_by_id(s, int(decision["battle_id"]))
+	var battle := Battle.by_id(s, int(decision["battle_id"]))
 	for code: String in battle.att.units + battle.def.units:
 		assert_true((battle.ground.formed_day as Dictionary).has(code), "%s stands formed" % code)
 	assert_eq(battle.rounds, 0, "no round before the parley")
@@ -123,8 +123,8 @@ func test_merged_battle_keeps_its_duel_and_offers_no_second() -> void:
 		return
 	var ids: Array = s.battles.map(func(b: Battle) -> int: return b.id)
 	ids.sort()
-	var survivor := BattleSystem.battle_by_id(s, int(ids[0]))
-	var gone := BattleSystem.battle_by_id(s, int(ids[1]))
+	var survivor := Battle.by_id(s, int(ids[0]))
+	var gone := Battle.by_id(s, int(ids[1]))
 	var formed := {}
 	for code: String in gone.att.units + gone.def.units:
 		formed[code] = s.absolute_day()

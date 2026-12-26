@@ -89,7 +89,7 @@ func test_mixed_round_uses_unit_power_morale_and_extra_supplies_once_after_json(
 	var events: Array = []
 	var replay_events: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay_events)
+	BattleSystem.fight(f.repo, restored, Battle.by_id(restored, Drawn.ID), replay_events)
 	assert_eq(f.battle.rounds, 1)
 	assert_eq(events.map(func(e: Dictionary) -> String: return e.kind), ["round", "break"])
 	if events.is_empty(): return
@@ -157,7 +157,7 @@ func test_failed_personnel_commit_keeps_task_actions_draw_and_costs_through_json
 	Drawn.mend(f.state, spoilt)
 	Drawn.mend(restored, spoilt)
 	var replay: Array = []
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay)
+	BattleSystem.fight(f.repo, restored, Battle.by_id(restored, Drawn.ID), replay)
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state), "the whole JSON state")
 	assert_eq(f.state.rng.to_dict(), draw)
@@ -332,7 +332,7 @@ func test_pursuit_round_uses_existing_attack_cost_and_json_replay() -> void:
 	var events: Array = []
 	var replay: Array = []
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay)
+	BattleSystem.fight(f.repo, restored, Battle.by_id(restored, Drawn.ID), replay)
 	events = events.filter(func(event: Dictionary) -> bool: return event.kind == "round")
 	assert_eq(events.size(), 1)
 	if events.is_empty(): return
@@ -371,7 +371,7 @@ func test_targeted_pursuit_freezes_its_loss_rate_and_costs_after_failed_commit()
 	Drawn.mend(f.state, spoilt)
 	Drawn.mend(restored, spoilt)
 	var replay: Array = []
-	BattleSystem.fight(f.repo, restored, BattleSystem.battle_by_id(restored, Drawn.ID), replay)
+	BattleSystem.fight(f.repo, restored, Battle.by_id(restored, Drawn.ID), replay)
 	BattleSystem.fight(f.repo, f.state, f.battle, events)
 	assert_eq(SaveLoad.state_hash(restored), SaveLoad.state_hash(f.state))
 	assert_eq(f.state.rng.to_dict(), draw)

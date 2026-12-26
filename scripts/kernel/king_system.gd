@@ -166,7 +166,7 @@ static func _advance(repo: DataRepository, state: GameState, step: int) -> void:
 
 ## Whether the king is at the battle `battle_id`; false for one that is over.
 static func present(repo: DataRepository, state: GameState, battle_id: int) -> bool:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	return battle != null and attends(repo, state, battle)
 
 
@@ -189,7 +189,7 @@ static func attends_event(repo: DataRepository, state: GameState, event: Diction
 static func attends_battle_of(repo: DataRepository, state: GameState, code: String) -> bool:
 	if not state.regiments.has(code):
 		return false
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	return battle != null and attends(repo, state, battle)
 
 
@@ -205,7 +205,7 @@ static func morale_support(repo: DataRepository, state: GameState, code: String)
 	var reg := Units.row(repo, code, state)
 	if reg == null or Units.is_foe(state, code):
 		return 0
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	if battle == null or not __within(repo, state, battle.att.units + battle.def.units, battle.at(), false, int(repo.bal("king_command_radius_m"))):
 		return 0
 	return int(repo.bal("king_battle_morale_support"))
@@ -246,3 +246,45 @@ static func ensure(repo: DataRepository, state: GameState) -> void:
 	var home := initial_state(repo)
 	if home.is_placed():
 		King.edit_of(state).stand(home.at())
+
+
+## Where couriers ride from, in pack px: the realm's capital while the realm
+## holds its province; else the most populous town of the first province the
+## realm holds, in order: the crown's home province, its controlled provinces,
+## then any province by code.
+static func origin(repo: DataRepository, state: GameState) -> Vector2:
+	if state.king_state.is_placed():
+		return MapCoords.metres_to_pack(repo, position(state))
+	var realm := repo.resolve_realm("player_realm")
+	var capital := repo.capital_of(realm)
+	if capital != null and __holds(repo, state, capital.province_code, realm):
+		return capital.at
+	var order: Array = []
+	var home := MapManors.home_province(repo, state)
+	if home != "":
+		order.append(home)
+	for p: String in MapManors.controlled_provinces(repo, state):
+		if not p in order:
+			order.append(p)
+	var rest := repo.provinces.keys()
+	rest.sort()
+	for p: String in rest:
+		if not p in order:
+			order.append(p)
+	var codes := repo.burgs.keys()
+	codes.sort()
+	for p: String in order:
+		if not __holds(repo, state, p, realm):
+			continue
+		var best: Burg = null
+		for b: String in codes:
+			var burg := repo.burgs[b]
+			if burg.province_code == p and (best == null or burg.population > best.population):
+				best = burg
+		if best != null:
+			return best.at
+	return capital.at if capital != null else Vector2.ZERO
+
+
+static func __holds(repo: DataRepository, state: GameState, province: String, realm: String) -> bool:
+	return MapOwnership.owner_of(repo, state, province) == realm

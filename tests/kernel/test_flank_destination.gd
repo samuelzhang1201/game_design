@@ -215,18 +215,18 @@ func test_actual_day_delivery_json_and_retry_strike_the_same_flank() -> void:
 		"task": "flank", "target_unit": f.def[0]}).is_ok())
 	var courier := Courier.new(0, "", flanker)
 	var order := CourierOrder.UnitWarrant.new("flank")
-	assert_eq(CourierSystem.deliver_one(f.repo, f.state, courier, order).type, "delivered")
+	assert_eq(CourierArrivals.deliver_one(f.repo, f.state, courier, order).type, "delivered")
 	var received: Dictionary = StateRecord.save_table(f.state.unit_tasks)
-	CourierSystem.deliver_one(f.repo, f.state, courier, order)
+	CourierArrivals.deliver_one(f.repo, f.state, courier, order)
 	assert_eq(StateRecord.save_table(f.state.unit_tasks), received)
 	f.state.day += 1
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		assert_eq(Play.day(TickEngine.new(f.repo), state, true).status, "complete")
-		assert_eq(BattleSystem.battle_by_id(state, Drawn.ID).rounds, 1)
+		assert_eq(Battle.by_id(state, Drawn.ID).rounds, 1)
 		assert_eq(BattleTaskSystem.current(state, flanker).flank.phase, "contact")
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
-	var battle := BattleSystem.battle_by_id(f.state, Drawn.ID)
+	var battle := Battle.by_id(f.state, Drawn.ID)
 	BattleDeployment.deploy_day(f.repo, f.state, battle)
 	# DayResolution publishes a candidate; always use its current battle object.
 	var after: Dictionary = f.state.to_dict()
@@ -253,7 +253,7 @@ func test_failed_round_keeps_its_flank_through_a_change_of_line_and_json_retry()
 	var restored := Drawn.roundtrip(f.state)
 	for state: GameState in [f.state, restored]:
 		Drawn.mend(state, spoilt)
-		assert_false(BattleSystem.fight(f.repo, state, BattleSystem.battle_by_id(state, Drawn.ID), []).has("error"))
+		assert_false(BattleSystem.fight(f.repo, state, Battle.by_id(state, Drawn.ID), []).has("error"))
 		assert_eq(BattleTaskSystem.current(state, flanker).flank.phase, "contact")
 	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(restored))
 	assert_eq(f.state.rng.to_dict(), draw)
@@ -299,7 +299,7 @@ func test_contact_in_an_old_battle_does_not_pass_to_a_new_one() -> void:
 func test_field_side_route_uses_saved_substep_budget_and_json_continuity() -> void:
 	var f := _fixture()
 	Regiment.edit_of(f.state, f.enemy).x_m = BASE.x + 8000
-	assert_eq(CourierSystem.deliver_one(f.repo, f.state, Courier.new(0, "", f.a),
+	assert_eq(CourierArrivals.deliver_one(f.repo, f.state, Courier.new(0, "", f.a),
 		CourierOrder.UnitWarrant.new("flank")).type, "delivered")
 	f.state.battles.clear()
 	Regiment.edit_of(f.state, f.a).unset("camp_state")

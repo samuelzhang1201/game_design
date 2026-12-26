@@ -123,7 +123,7 @@ func _ride() -> void:
 	for i in 200:
 		if s.couriers.is_empty():
 			return
-		CourierSystem.ride_day(data, s)
+		CourierArrivals.ride_day(data, s)
 
 func test_the_summons_rides_and_is_answered_on_arrival() -> void:
 	_regard(25)
@@ -358,11 +358,11 @@ func test_a_short_answers_letter_offers_one_counter_an_offer() -> void:
 	assert_true(MapManors.is_crowns(data, s, cell), "a manor of the crown's")
 	assert_eq(MapManors.burg_of(data, cell), "", "never a town's")
 	assert_gte(HouseSummons.counter_worth(data, s, "Harrow", actions[1].request.params), gap)
-	var shown := MissiveLog.orders_of(data, s, letter)
+	var shown := MissiveBoard.orders_of(data, s, letter)
 	assert_eq(shown.map(func(offer: OrderOffer) -> String: return Msg.key_of(offer.error)),
 		["", "", "order.refused.nothing_owed"], "nothing owed, nothing to forgive")
 	ActionSystem.new(data).execute(_counter(actions[0].request.params), s)
-	for offer in MissiveLog.orders_of(data, s, letter):
+	for offer in MissiveBoard.orders_of(data, s, letter):
 		assert_eq(Msg.key_of(offer.error), "order.refused.counter_not_open", "the answer stands")
 	assert_true(_summons_letters().back().orders.is_empty(), "the counter's own letter offers nothing")
 
@@ -375,7 +375,7 @@ func test_every_answer_reads_as_a_sentence() -> void:
 		reply.asked = asked
 		reply.sent.resize(sent)
 		reply.shield_gold = gold
-		return Words.text(data, s, MissiveWriter.summons_said(s, "Harrow", reply))
+		return Words.text(data, s, RegimentLetters.summons_said(s, "Harrow", reply))
 	assert_eq(said.call("all", 1, 1, 0), "It sends its 1 regiment now")
 	assert_eq(said.call("half", 4, 2, 30), "It sends 2 regiments and 30 gold for the rest")
 	assert_eq(said.call("half", 1, 1, 0), "It sends 1 regiment and no gold")
@@ -407,13 +407,13 @@ func test_the_raid_rumour_offers_the_summons_of_the_threatened_march() -> void:
 	for row: RaidHost in data.raid_hosts:
 		if row.role == RaidHost.ROLE_RAIDER:
 			host = row.host_code
-	var letter := MissiveWriter.raid_rumour(data, s, HostMind.home_m(data, s, host))
+	var letter := SightLetters.raid_rumour(data, s, HostMind.home_m(data, s, host))
 	var actions: Array = letter.orders
 	assert_eq(actions.size(), 1)
 	assert_eq(actions[0].request.action_code, "HOUSE_SUMMON")
 	assert_eq(actions[0].request.params, {"house": "Harrow"})
 	assert_eq(actions[0].label, Msg.make("letter.order.summon", {"house": "Harrow"}))
-	assert_eq(Msg.key_of(MissiveLog.orders_of(data, s, letter)[0].error), "")
+	assert_eq(Msg.key_of(MissiveBoard.orders_of(data, s, letter)[0].error), "")
 
 func test_a_number_among_the_regiments_is_refused_not_a_crash() -> void:
 	var sys := ActionSystem.new(data)
@@ -445,7 +445,7 @@ func test_while_the_summons_rides_the_refusal_names_the_day_it_reopens() -> void
 	assert_eq(Msg.key_of(said), "order.refused.summons_too_soon")
 	for i in 200:
 		said = sys.validate(req, s)  # weather on the way moves the day; the last ride's is certain
-		CourierSystem.ride_day(data, s)
+		CourierArrivals.ride_day(data, s)
 		if s.houses["Harrow"].summons.answer != "":
 			break
 		s.day += 1

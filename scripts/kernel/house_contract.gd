@@ -316,7 +316,7 @@ static func purse_of(state: GameState, family: String) -> int:
 static func __provinces(repo: DataRepository, state: GameState) -> Array:
 	var out: Array = []
 	for code: String in repo.provinces:
-		if MapObjects.province_is_players(repo, state, code):
+		if MapOwnership.province_is_players(repo, state, code):
 			out.append(code)
 	return out
 
@@ -324,11 +324,11 @@ static func __provinces(repo: DataRepository, state: GameState) -> Array:
 ## men and not captured. A town's own militia is not the king's.
 static func __guarded_provinces(repo: DataRepository, state: GameState) -> Dictionary:
 	var out: Dictionary = {}
-	var at := LedgerLinks.regiment_provinces(repo, state)
+	var at := Units.provinces_now(repo, state)
 	for code: String in at:
-		if ArmySystem.living_count(repo, state, code) > 0 and TownMilitia.town_of(state, code) == "" \
+		if ArmySystem.living_count(repo, state, code) > 0 and Regiment.militia_town_of(state, code) == "" \
 				and not (state.regiments.has(code) and (state.regiments[code] as Regiment).tie.captured):
-			out[String(at[code]["province"])] = true
+			out[at[code]] = true
 	return out
 
 ## The house an undefended province of the realm is charged to: the one that
@@ -349,7 +349,7 @@ static func foe_provinces(repo: DataRepository, state: GameState) -> Array:
 	for code: String in state.foes:
 		if ArmySystem.living_count(repo, state, code) <= 0:
 			continue
-		var province := LedgerLinks.province_of_unit(repo, state, code)
-		if province != "" and not province in out and MapObjects.province_is_players(repo, state, province):
+		var province := Units.province_of_code(repo, state, code)
+		if province != "" and not province in out and MapOwnership.province_is_players(repo, state, province):
 			out.append(province)
 	return out

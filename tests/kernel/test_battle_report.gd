@@ -249,10 +249,10 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 	var couriers: Array = s.couriers.filter(func(c: Courier) -> bool: return c.kind == CourierKind.KING_REPORT)
 	assert_eq(couriers.size(), 2, "one physical report courier per battlefield")
 	for courier: Courier in couriers:
-		var fought := BattleSystem.battle_by_id(s, courier.first().battle_id)
-		var place := Words.text(repo, s, BattleSystem.place_label(repo, s, fought.town, fought.at()))
+		var fought := Battle.by_id(s, courier.first().battle_id)
+		var place := Words.text(repo, s, MapManors.field_label(repo, s, fought.town, fought.at()))
 		assert_ne(place, "")
-		assert_eq(Words.text(repo, s, CourierSystem.headline(repo, CourierSystem.event_of("delivered", courier))),
+		assert_eq(Words.text(repo, s, CourierNews.headline(repo, CourierSystem.event_of("delivered", courier))),
 			"The battle report from %s has come." % place, "the news names the battle's place")
 	var expected: Array = []
 	for courier: Courier in couriers:
@@ -266,7 +266,7 @@ func test_two_remote_battles_send_separate_letters_on_actual_arrival() -> void:
 			s.day = 1
 		else:
 			s.day += 1
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "the actual report rides arrived")
 	var letters := Play.letters(s, "king_report")
 	assert_eq(letters.size(), 2, "two separate delivered battlefield reports")
@@ -372,7 +372,7 @@ func test_a_regiment_that_leaves_is_named_with_why() -> void:
 	for l: Dictionary in round_ev["left"]:
 		assert_string_contains(text, Units.label_of(repo, String(l["code"]), s))
 		assert_eq(String(l["why"]), "broken")
-		assert_string_contains(text, Words.text(repo, null, MissiveWriter.letter_words("battle_left_broken",
+		assert_string_contains(text, Words.text(repo, null, MissiveLog.letter_words("battle_left_broken",
 			{"unit": Units.label_of(repo, String(l["code"]), s)})))
 	assert_false(text.contains("[missing template"), text)
 
@@ -487,13 +487,13 @@ func _ending_text(rout: String) -> Array:
 func test_the_ending_is_told_from_the_players_side() -> void:
 	# the attacker (the foe) routs: we hold the field
 	var won := _ending_text("attacker")
-	var want_won := Words.text(repo, null, MissiveWriter.letter_words("battle_end_won", {"place": won[1], "rounds": won[2]}))
+	var want_won := Words.text(repo, null, MissiveLog.letter_words("battle_end_won", {"place": won[1], "rounds": won[2]}))
 	assert_string_contains(String(won[0]), want_won)
-	assert_false(String(won[0]).contains(Words.text(repo, null, MissiveWriter.letter_words("battle_end_lost",
+	assert_false(String(won[0]).contains(Words.text(repo, null, MissiveLog.letter_words("battle_end_lost",
 		{"place": won[1], "rounds": won[2]}))))
 	# the defender (us) routs: the foe holds the field
 	var lost := _ending_text("defender")
-	var want_lost := Words.text(repo, null, MissiveWriter.letter_words("battle_end_lost", {"place": lost[1], "rounds": lost[2]}))
+	var want_lost := Words.text(repo, null, MissiveLog.letter_words("battle_end_lost", {"place": lost[1], "rounds": lost[2]}))
 	assert_string_contains(String(lost[0]), want_lost)
 	assert_ne(want_won, want_lost, "told differently")
 	assert_false(want_won.contains("{") or want_lost.contains("{"))
@@ -564,7 +564,7 @@ func test_delivered_battle_reports_share_battle_cap_and_preserve_general_letters
 		var payload := {"battle_id": 700 + i, "day": s.absolute_day(), "event_tokens": [],
 			"title": "Remote battle %d" % i, "facts": [Missive.Said.new("report", "Report", "The commander's battlefield report.").to_dict()]}
 		CourierSystem.dispatch_king_report(repo, s, 700 + i, KingReport.from_dict(payload), {"place_x_m": at.x, "place_y_m": at.y})
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 	assert_true(s.couriers.is_empty(), "Reports were physically delivered beside the king")
 	assert_not_null(MissiveLog.find(s, spy), "Remote battle reports cannot evict spy intelligence")
 	assert_not_null(MissiveLog.find(s, general), "Remote battle reports cannot evict general correspondence")

@@ -12,11 +12,6 @@ const TONE_DELTAS := {
 	"threatening": -3, "dismissive": -3,
 }
 
-## The realm's merchants speak through their guildmaster (TRADE_ROUTE_SET):
-## no roles.csv column names the guild — his row has no seat and the
-## `celebrity` category — so the id is named here, and a campaign without
-## him simply has no one to anger.
-const GUILDMASTER := "char_guildmaster_tessa"
 
 ## Rows of the action tables that no system carries out: not built yet, or
 ## retired (validate_formation says why). `executes` is what everything asks
@@ -86,7 +81,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 	var needs := rule.gold_cost(data) + OrderCost.gold_of(data, req.action_code)
 	if req.action_code == "BATTLE_ORDER" and req.params.get("kind", "") == "surrender":
 		needs = 0
-	if needs > 0 and BattleOrders.available_gold(state) < needs:
+	if needs > 0 and Purses.available_gold(state) < needs:
 		return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(needs)})
 	# A pool the cost row draws on cannot be spent below empty (the levy's
 	# baggage train): EventEffects adds the row straight into metrics, so
@@ -111,7 +106,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			if req.target != "":
 				return Msg.make("order.refused.recruit_has_no_target")
 			var offer := RecruitmentSystem.quote(data, state, RecruitmentProject.Request.of(req.params))
-			if BattleOrders.available_gold(state) < offer.gold:
+			if Purses.available_gold(state) < offer.gold:
 				return Msg.make("order.refused.recruit_reserved_rewards")
 			return offer.error
 		"BUILD_ECONOMIC":
@@ -209,7 +204,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			if not Msg.is_ok(soon):
 				return soon
 			var fee := needs + float(CourierSystem.fee_gold(data, CourierKind.ORDINARY))
-			if BattleOrders.available_gold(state) < fee:
+			if Purses.available_gold(state) < fee:
 				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(fee)})
 		"HOUSE_COUNTER":
 			var family := HouseContract.find(data, state, str(req.params.get("house", "")))
@@ -223,7 +218,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					var gold: Variant = req.params.get("gold", 0)
 					if not (gold is int or gold is float) or int(gold) <= 0:
 						return Msg.make("order.refused.counter_bad_offer", {"house": family})
-					if BattleOrders.available_gold(state) < needs + int(gold):
+					if Purses.available_gold(state) < needs + int(gold):
 						return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(needs) + int(gold)})
 				"manor":
 					var cell := int(req.params.get("manor", -1)) if (req.params.get("manor") is int or req.params.get("manor") is float) else -1
@@ -246,14 +241,14 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return not_his_to_buy
 			var price := needs + FactionOrders.price_of(data, state,
 				FactionOrders.find(data, state, str(req.params["faction"])), str(req.params["character"]))
-			if BattleOrders.available_gold(state) < price:
+			if Purses.available_gold(state) < price:
 				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(price)})
 		CouncilSeats.RECRUIT:
 			var not_to_be_had := CouncilSeats.refusal(data, state, req.params)
 			if not Msg.is_ok(not_to_be_had):
 				return not_to_be_had
 			var asked := needs + CouncilSeats.price_of(data, req.params)
-			if BattleOrders.available_gold(state) < asked:
+			if Purses.available_gold(state) < asked:
 				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": int(asked)})
 		"REALM_GIFT":
 			return ForeignCourts.gift_refusal(data, state, str(req.params.get("kingdom", "")), req.params.get("gold"))
@@ -296,7 +291,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.no_realm_market", {"market_id": MarketSystem.market_key(req.params["market"])})
 			if req.action_code == "GOODS_BUY":
 				var price := ActionValidators.goods_trade_gold(data, req, state)
-				if BattleOrders.available_gold(state) < price + needs:
+				if Purses.available_gold(state) < price + needs:
 					# A market's price is its own basket, not the factor's flat
 					# rate: the refusal must not name a cut the market never
 					# takes.
@@ -316,7 +311,7 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return Msg.make("order.refused.off_map")
 			if data.bal("spy_refuse_controlled") > 0.0 and SpySystem.is_controlled(data, state, to):
 				return Msg.make("order.refused.spy_own_lands")
-			if BattleOrders.available_gold(state) < needs + float(CourierSystem.fee_gold(data, CourierKind.SPY)):
+			if Purses.available_gold(state) < needs + float(CourierSystem.fee_gold(data, CourierKind.SPY)):
 				return Msg.make("order.refused.spy_no_fee")
 			# A spy out past the fuse is lost with his fee:
 			# refuse the ride he could never finish.
@@ -383,7 +378,7 @@ func _prisoner_action(req: ActionRequest, state: GameState, commit: bool) -> Ord
 			return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_request_reused"))
 		return paid_before.outcome.clone()
 	var fee := int(OrderCost.gold_of(data, req.action_code))
-	if BattleOrders.available_gold(state) < fee:
+	if Purses.available_gold(state) < fee:
 		return OrderOutcome.refused(req.action_code, Msg.make("order.refused.prisoner_no_fee"))
 	var tx := StateTx.begin(state)
 	var candidate := tx.work
@@ -696,7 +691,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var order := CourierOrder.Stance.new(stance, int(req.params.get("facing", -1)), bool(req.params.get("on_arrival", false)))
 			var what := Msg.make("outcome.carry.stance", {"stance_label": BattleSystem.stance_label(data, stance)})
 			if req.params.has("facing"):   # a front's post
-				var facing := WarFront.compass_words(order.facing)
+				var facing := MapCoords.compass_words(order.facing)
 				what = Msg.make("outcome.carry.hold_on_arrival", {"facing": facing}) if order.on_arrival \
 					else Msg.make("outcome.carry.hold", {"facing": facing})
 			_send_courier(state, effects, code, order, what)
@@ -748,7 +743,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			effects.append_array(CouncilSeats.fill(data, state, req.params))
 		"SPY_SEND":
 			var to := Vector2(float(req.params["x"]), float(req.params["y"]))
-			var place: Variant = Intel.place_label(data, state, to)
+			var place: Variant = MapManors.place_label(data, state, to)
 			var c := CourierSystem.dispatch_spy(data, state, to)
 			_apply(state, effects, "treasury", -float(CourierSystem.fee_gold(data, CourierKind.SPY)),
 				Msg.make("outcome.spy.fee", {"place": place}))
@@ -800,8 +795,8 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				# (ECONOMY_SYSTEM.md §7).
 				var closed := Msg.make("realm.reason.route_closed", {"kingdom": k})
 				effects.append(Change.OfMetric.new("standing", float(ForeignCourts.move(data, state, k, int(data.bal("standing_trade_closed")), closed)), closed))
-				if state.characters.has(GUILDMASTER):
-					(state.characters[GUILDMASTER] as Character).change_opinion(
+				if state.characters.has(CrownLoans.GUILDMASTER):
+					(state.characters[CrownLoans.GUILDMASTER] as Character).change_opinion(
 						int(data.bal("trade_close_opinion")), Msg.make("opinion.reason.trade_closed", {"kingdom": k}), state.tick)
 		"DUES_PRESS":
 			var family := HouseContract.find(data, state, str(req.params["house"]))
@@ -984,13 +979,13 @@ static func _apply(state: GameState, effects: Array[Effect], metric: String, del
 ## An order for a regiment whose courier has not yet set out rides WITH him
 ## (CourierSystem.joinable): no second fee, and the army
 ## line says he carries it too.
-func _send_courier(state: GameState, effects: Array[Effect], code: String, order: CourierOrder, what: Variant) -> CourierSystem.Sent:
+func _send_courier(state: GameState, effects: Array[Effect], code: String, order: CourierOrder, what: Variant) -> CourierArrivals.Sent:
 	if KingSystem.can_command(data, state, code):
-		var delivered := CourierSystem.deliver_local(data, state, code, order)
+		var delivered := CourierArrivals.deliver_local(data, state, code, order)
 		effects.append(Effect.Note.new("army", Msg.make("outcome.courier.king_direct", {"regiment": code, "what": what})))
 		return delivered
 	var before := state.next_courier_id
-	var sent := CourierSystem.Sent.new()
+	var sent := CourierArrivals.Sent.new()
 	sent.rider = CourierSystem.dispatch(data, state, CourierKind.ORDINARY, code, order)
 	sent.order_id = sent.rider.id
 	var days := CourierSystem.days_left(data, state, sent.rider)
@@ -1008,11 +1003,11 @@ func _send_courier(state: GameState, effects: Array[Effect], code: String, order
 ## regiment, and the wagons leave the town when he arrives); else to the
 ## supply TOWN as the order's own courier.
 func _send_supply(state: GameState, effects: Array[Effect], code: String, order: CourierOrder.Supply, town: String,
-		with_column: bool, to_column: Variant, to_town: Variant) -> CourierSystem.Sent:
+		with_column: bool, to_column: Variant, to_town: Variant) -> CourierArrivals.Sent:
 	if with_column or CourierSystem.joinable(state, CourierKind.ORDINARY, code, order) != null:
 		return _send_courier(state, effects, code, order, to_column)
 	order.to_town = town
-	var sent := CourierSystem.Sent.new()
+	var sent := CourierArrivals.Sent.new()
 	sent.rider = CourierSystem.dispatch_to(data, state, CourierKind.ORDINARY, code, order,
 		data.burgs[town].at)
 	sent.order_id = sent.rider.id
@@ -1026,7 +1021,7 @@ func _send_supply(state: GameState, effects: Array[Effect], code: String, order:
 func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Dictionary:
 	var law := str(req.params["law"])
 	var value := LawSystem.canonical(data, law, req.params["value"])
-	var again := LawSystem.is_resend(data, state, law, value)
+	var again := LawDecrees.is_resend(data, state, law, value)
 	var sent := send_decree(data, state, effects, law, value)
 	effects.append(Effect.Note.new("law", sent.reason))
 	if again:
@@ -1037,7 +1032,7 @@ func _decree(state: GameState, effects: Array[Effect], req: ActionRequest) -> Di
 	return out
 
 ## Decree `law` to `value` (one of its values) and pay for it: the law's own gold
-## and cost ops, the decree and its couriers (LawSystem.decree), and one ordinary
+## and cost ops, the decree and its couriers (LawDecrees.decree), and one ordinary
 ## fee a courier as one ledger line. The one way a decree is sent, for LAW_SET and
 ## for an event's `decree` op; the order's own row (order_costs.csv) is its
 ## caller's to charge. Where the value already stands the law does not change, so
@@ -1047,13 +1042,13 @@ static func send_decree(repo: DataRepository, state: GameState, effects: Array[E
 		value: String) -> EventEffects.LawSet:
 	var d := LawSystem.def(repo, law)
 	var was := LawSystem.decreed(repo, state, law)
-	var again := LawSystem.is_resend(repo, state, law, value)
+	var again := LawDecrees.is_resend(repo, state, law, value)
 	if d.gold_cost > 0 and was != value:
 		_apply(state, effects, "treasury", -float(d.gold_cost), Msg.make("outcome.decree.cost", {"law": law}))
 	if d.cost_ops != "" and was != value:
 		effects.append_array(EventEffects.apply(d.cost_ops, state, repo,
 			Msg.make("outcome.decree.cost", {"law": law}), d.line_of("cost_ops")))
-	var sent := LawSystem.decree(repo, state, law, value)
+	var sent := LawDecrees.decree(repo, state, law, value)
 	var n := sent.size()
 	_apply(state, effects, "treasury", -float(n * CourierSystem.fee_gold(repo, CourierKind.ORDINARY)),
 		Msg.make("outcome.decree.couriers", {"n": n, "law": law}))

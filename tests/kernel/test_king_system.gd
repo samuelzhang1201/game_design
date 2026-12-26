@@ -95,19 +95,19 @@ func test_king_report_courier_tracks_king_and_survives_save_restore() -> void:
 	assert_eq(report.at(), battle_place)
 	assert_eq(report.kind, CourierKind.KING_REPORT)
 	var first_route: Array = report.path.duplicate(true)
-	CourierSystem.ride_day(repo, state)
+	CourierArrivals.ride_day(repo, state)
 	assert_gt(state.couriers.size(), 0)
 	var courier: Courier = state.couriers[0]
 	var current := courier.at()
 	assert_ne(current, battle_place, "the report rides from the battle point")
 	state.king_state.x_m = 480000
 	state.king_state.y_m = 310000
-	var expected := CourierSystem.path_between(repo,
+	var expected := RoadGraph.ride_between(repo,
 		MapCoords.metres_to_pack(repo, current),
 		MapCoords.metres_to_pack(repo, Vector2i(480000, 310000)))
 	courier.aim_x_m = -1
 	courier.aim_y_m = -1
-	CourierSystem.ride_day(repo, state)
+	CourierArrivals.ride_day(repo, state)
 	if not state.couriers.is_empty():
 		courier = state.couriers[0]
 		assert_eq(courier.aim_x_m, 480000)
@@ -145,7 +145,7 @@ func test_king_report_carries_authored_facts_without_dispatch_fee() -> void:
 		{"battle_id": 82, "place_x_m": 100000, "place_y_m": 100000})
 	assert_eq(StateRecord.save_list((courier.first() as CourierOrder.Report).report.facts), facts)
 	var treasury := float(state.metrics["treasury"])
-	CourierSystem.deliver(repo, state, courier)
+	CourierArrivals.deliver(repo, state, courier)
 	assert_eq(float(state.metrics["treasury"]), treasury, "report delivery has no automatic fee")
 	var letters := MissiveLog.column(state, "credible")
 	var received: Missive = letters.filter(func(m: Missive) -> bool:

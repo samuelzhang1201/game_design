@@ -20,20 +20,6 @@ class Formed:
 		return formed
 
 
-## What a card shows of a group.
-class Summary:
-	extends RefCounted
-
-	var id := ""
-	var name := ""
-	var codes: Array[String] = []
-	## The regiments' names, in the order of `codes`.
-	var labels: Array[String] = []
-	var men := 0
-	## What the slowest of them covers in a day.
-	var slowest_km := 0.0
-
-
 ## Whether `code` may stand in a group: a live land regiment of the player's
 ## realm that takes the king's orders (HouseLevies.is_kings).
 static func eligible(repo: DataRepository, state: GameState, code: String) -> bool:
@@ -120,10 +106,10 @@ static func reconcile(repo: DataRepository, state: GameState) -> void:
 
 
 ## What a card shows of group `id`; null for none.
-static func summary(repo: DataRepository, state: GameState, id: String) -> Summary:
+static func summary(repo: DataRepository, state: GameState, id: String) -> FactCard.Group:
 	if not state.army_groups.has(id):
 		return null
-	var out := Summary.new()
+	var out := FactCard.Group.new()
 	out.id = id
 	out.name = state.army_groups[id].name
 	out.codes.assign(state.army_groups[id].members)

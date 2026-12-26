@@ -111,9 +111,9 @@ func test_the_salt_road_follows_a_raised_tariff_and_not_a_cut() -> void:
 	var trigger := data.events_by_id["ev_07"].trigger
 	var now := int(LawSystem.decreed(data, s, "tariff_rate"))
 	assert_false(TriggerDsl.evaluate(trigger, s, data), "nothing decreed")
-	LawSystem.decree(data, s, "tariff_rate", str(now - 1))
+	LawDecrees.decree(data, s, "tariff_rate", str(now - 1))
 	assert_false(TriggerDsl.evaluate(trigger, s, data), "a cut")
-	LawSystem.decree(data, s, "tariff_rate", str(now))
+	LawDecrees.decree(data, s, "tariff_rate", str(now))
 	assert_true(TriggerDsl.evaluate(trigger, s, data), "raised")
 	s.tick += 13
 	assert_false(TriggerDsl.evaluate(trigger, s, data), "over a year ago")
@@ -137,11 +137,11 @@ func test_the_loan_called_in_is_the_largest_not_in_default() -> void:
 func test_paying_in_full_pays_the_loan_the_crown_has() -> void:
 	var loan := _loan(1000)
 	s.metrics["treasury"] = 5000.0
-	var opinion := (s.characters[ActionSystem.GUILDMASTER] as Character).opinion
+	var opinion := (s.characters[CrownLoans.GUILDMASTER] as Character).opinion
 	var out := _answer("ev_18", "pay")
 	assert_eq(int(s.metrics["treasury"]), 5000 - loan.repay)
 	assert_eq(s.loans, [])
-	assert_gt((s.characters[ActionSystem.GUILDMASTER] as Character).opinion, opinion, "a loan repaid is remembered")
+	assert_gt((s.characters[CrownLoans.GUILDMASTER] as Character).opinion, opinion, "a loan repaid is remembered")
 	assert_true(out.under("treasury").any(func(e: Change.OfMetric) -> bool: return int(e.delta) == -loan.repay))
 
 
@@ -173,7 +173,7 @@ func test_new_terms_are_a_new_year_and_the_lenders_gift_once_more() -> void:
 func test_a_lender_who_would_not_lend_gives_no_new_terms() -> void:
 	_loan(1000)
 	s.metrics["treasury"] = 0.0
-	(s.characters[ActionSystem.GUILDMASTER] as Character).opinion = int(data.bal("loan_min_regard")) - 1
+	(s.characters[CrownLoans.GUILDMASTER] as Character).opinion = int(data.bal("loan_min_regard")) - 1
 	assert_eq(_offered("ev_18"), ["default"])
 
 

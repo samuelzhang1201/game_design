@@ -118,12 +118,12 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 				open_slot = CampSlots.free_slot(repo, point, arm, held_now, bound, true, near_m, 0, reach)
 			if open_slot != CampSlots.NONE:
 				Regiment.edit_of(state, code).camp_town = bound
-				LawSystem.on_settle(repo, state, code)
+				CampLaws.on_settle(repo, state, code)
 				put(Regiment.edit_of(state, code), open_slot)
 				return
 	Regiment.edit_of(state, code).camp_town = town
 	# it takes the newer of its own laws and the camp's
-	LawSystem.on_settle(repo, state, code)
+	CampLaws.on_settle(repo, state, code)
 	var centre := MapManors.town_point_m(repo, town) if town != "" else here
 	var taken := held_taken(repo, state, code)
 	# the seat is the town's point: taken only while no other unit stands within clearance of it
@@ -146,7 +146,7 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 static func leave(repo: DataRepository, state: GameState, code: String) -> void:
 	# what it followed in camp marches on as its own: read while its
 	# camp_town still names the camp
-	LawSystem.on_leave(repo, state, code)
+	CampLaws.on_leave(repo, state, code)
 	if state.regiments.has(code):
 		Regiment.edit_of(state, code).camp_town = ""
 	var towns := state.town_seat.keys()
@@ -204,7 +204,7 @@ static func take_seat(repo: DataRepository, state: GameState, code: String) -> b
 		var other := Regiment.edit_of(state, held)
 		put(other, mine)
 		other.camp_town = town
-	LawSystem.on_settle(repo, state, code)
+	CampLaws.on_settle(repo, state, code)
 	return true
 
 

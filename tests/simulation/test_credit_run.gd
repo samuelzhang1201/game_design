@@ -47,7 +47,7 @@ func test_a_king_who_does_nothing_borrows_nothing_and_sees_no_plot_before_the_fo
 	var k := _kernel(SuiteData.campaign(repo, 44))
 	var seeds := {}
 	for kingdom: String in k.state.realms:
-		seeds[kingdom] = Intel.stance_of(repo, null, kingdom)
+		seeds[kingdom] = ForeignCourts.stance_of(repo, null, kingdom)
 	var crossed_on := -1
 	while k.state.tick < IDLE_MONTHS:
 		_day(k)
@@ -134,7 +134,7 @@ func test_a_loan_repaid_on_time_and_a_loan_defaulted() -> void:
 
 	while k.state.tick < REPAY_IN:
 		_day(k)
-	var guildmaster: Character = k.state.characters[ActionSystem.GUILDMASTER]
+	var guildmaster: Character = k.state.characters[CrownLoans.GUILDMASTER]
 	var opinion := guildmaster.opinion
 	var out: OrderOutcome = _run(k, &"try_execute", [ActionRequest.make("LOAN_REPAY", {"loan": guild_loan})])
 	assert_eq(out.error, Msg.ok())

@@ -326,7 +326,7 @@ var occupations: Dictionary[String, Occupation] = {}
 ## The battles being fought (BattleSystem).
 var battles: Array[Battle] = []
 ## A merged-away battle's id (as a string) -> the id it merged into (BattleMerge);
-## BattleSystem.battle_by_id and canonical follow it, chains included.
+## Battle.by_id and canonical follow it, chains included.
 var battle_aliases: Dictionary = {}
 ## The warrants of battle by their request's id, kept with what came of them after their battle is over (BattleOrders).
 var battle_orders: Dictionary[String, BattleOrder] = {}

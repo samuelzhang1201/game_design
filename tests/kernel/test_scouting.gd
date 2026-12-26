@@ -153,7 +153,7 @@ func test_a_letter_names_a_unit_as_the_campaign_does() -> void:
 	Unit.edit_of(s, horse).label = "The Queen's Riders"
 	s.army_roster["raised_in_play"] = s.army_roster[foe].clone()
 	Unit.edit_of(s, "raised_in_play").label = "The New Levy"
-	var fact := MissiveWriter.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}]).facts[0]
+	var fact := SightLetters.scout_report(repo, s, [{"foe": "raised_in_play", "unit": horse}]).facts[0]
 	var text := Words.text(repo, s, fact.told())
 	assert_string_contains(text, "The Queen's Riders")
 	assert_string_contains(text, "The New Levy")

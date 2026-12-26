@@ -661,7 +661,7 @@ func test_a_town_ahead_is_greyed_and_the_nearest_rear_town_is_pressed() -> void:
 	var towns: Array = now.keys()
 	towns.sort()
 	var ahead := ""   # a town the column can be sent to, farther from the capital than the column
-	var rear := CourierSystem.origin(session.kernel.data, session.kernel.state)
+	var rear := KingSystem.origin(session.kernel.data, session.kernel.state)
 	var tol := session.kernel.data.bal("supply_ahead_km") * 1000.0 / float(MapCoords.metres_per_pack_px(session.kernel.data))
 	for t: String in towns:
 		var burg := session.kernel.data.burgs[t]

@@ -27,7 +27,7 @@ static func _road_index(repo: DataRepository) -> Dictionary:
 	var steps := int(repo.bal("map_route_smoothing_steps"))
 	for code: String in repo.routes:
 		var r: Dictionary = repo.routes[code]
-		if not RoadGraph.GROUPS.has(String(r.get("group", ""))):
+		if not MapTerrain.ROAD_GROUPS.has(String(r.get("group", ""))):
 			continue
 		var line := MapGeometry.smooth_open(r["polyline"], steps)
 		for i in range(1, line.size()):

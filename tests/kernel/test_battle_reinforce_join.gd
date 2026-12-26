@@ -112,14 +112,14 @@ func test_a_crowded_or_narrow_place_still_starts_a_battle() -> void:
 		_stand(crowded, code, Vector2i(2000, 0))
 	assert_eq(_of_kind(BattleContacts.prepare_day(crowded.repo, crowded.state), "start").size(), 1)
 	assert_eq(crowded.state.battles.size(), 1)
-	assert_false(BattleSystem.battle_of(crowded.state, crowded.enemy) == null)
+	assert_false(Battle.of(crowded.state, crowded.enemy) == null)
 	# A dyke one cell wide through water: only the middle file is open.
 	var narrow := _meeting()
 	_stand(narrow, narrow.a, Vector2i(11500, 1500))
 	_stand(narrow, narrow.enemy, Vector2i(7500, 1500))
 	_ground(narrow, func(_column: int, row: int) -> bool: return row != 1)
 	assert_eq(_of_kind(BattleContacts.prepare_day(narrow.repo, narrow.state), "start").size(), 1)
-	narrow["battle"] = BattleSystem.battle_of(narrow.state, narrow.a)
+	narrow["battle"] = Battle.of(narrow.state, narrow.a)
 	assert_eq(narrow.battle.ground.cells, {narrow.a: {"line": 0, "file": 0}, narrow.enemy: {"line": 0, "file": 0}})
 	narrow.battle.att.order = Battle.Order.new("attack")
 	narrow.battle.def.order = Battle.Order.new("hold")
@@ -245,7 +245,7 @@ func test_a_beaten_side_takes_no_joiner() -> void:
 	BattleRetreat.mark_rout(f.repo, f.state, f.battle, "att")
 	assert_false(BattleContacts.join(f.repo, f.state, f.battle.id, f.b, "att"))
 	BattleContacts.detect_contacts(f.repo, f.state)
-	assert_null(BattleSystem.battle_of(f.state, f.b))
+	assert_null(Battle.of(f.state, f.b))
 	var friend := String(f.foes[1])
 	assert_true(BattleContacts.join(f.repo, f.state, f.battle.id, friend, "def"), "the winners may be joined")
 
@@ -365,7 +365,7 @@ func test_a_besieging_host_column_is_not_drawn_off_its_siege() -> void:
 	var post := _at(f, f.enemy) + Vector2i(0, _reach(f))   # beside its friend, out of the crown's contact
 	var besieger := _besieger(f, _town_at(f, true, post), post)
 	BattleContacts.detect_contacts(f.repo, f.state)
-	assert_true(BattleSystem.battle_of(f.state, besieger) == null, "it keeps the siege")
+	assert_true(Battle.of(f.state, besieger) == null, "it keeps the siege")
 	for host: String in f.state.ai_hosts: f.state.ai_hosts[host].mode = "ADVANCE"
 	BattleContacts.detect_contacts(f.repo, f.state)
 	assert_true(besieger in f.battle.def.units, "with no siege to keep, the same column joins")
@@ -395,11 +395,11 @@ func test_a_besieged_garrison_leaves_only_by_order() -> void:
 	var besieger := _besieger(f, town, camp + Vector2i(0, 4500))
 	assert_eq(ArmyGround.garrison_town(f.repo, f.state, f.b), town, "camped by the town, not on its seat")
 	BattleContacts.detect_contacts(f.repo, f.state)
-	assert_true(BattleSystem.battle_of(f.state, f.b) == null, "the camp stays with its town")
+	assert_true(Battle.of(f.state, f.b) == null, "the camp stays with its town")
 	# the king's order to march out is a sortie: it meets the besiegers on the field
 	Regiment.edit_of(f.state, f.b).order = ArmySystem.ORDER_MARCH
 	BattleContacts.detect_contacts(f.repo, f.state)
-	var fight := BattleSystem.battle_of(f.state, f.b)
+	var fight := Battle.of(f.state, f.b)
 	assert_false(fight == null, "marching out, it fights")
 	assert_true(besieger in (fight.att.units as Array) + (fight.def.units as Array), "against the besieger")
 
@@ -452,7 +452,7 @@ func test_a_march_out_of_a_battle_keeps_its_road() -> void:
 	var entry := Regiment.edit_of(f.state, f.a)
 	entry.hold_after = Regiment.HoldAfter.new("hold", 90, 1)
 	BattleSystem.step_battle(f.repo, f.state, f.battle.id)
-	assert_true(BattleSystem.battle_of(f.state, f.a) == null, "it left on its order")
+	assert_true(Battle.of(f.state, f.a) == null, "it left on its order")
 	assert_true(entry.march.holds("waypoints_m"), "by the way it was ordered")
 	assert_true(entry.hold_after != null, "to the front it was ordered to")
 
@@ -462,10 +462,10 @@ func test_a_worn_unit_touching_the_foe_stays_out_of_a_battle_under_way() -> void
 	_stand(f, f.b, _at(f, f.enemy) + Vector2i(0, 1000))
 	Regiment.edit_of(f.state, f.b).morale = int(f.repo.bal("battle_break_morale"))
 	BattleContacts.detect(f.repo, f.state, [])
-	assert_true(BattleSystem.battle_of(f.state, f.b) == null)
+	assert_true(Battle.of(f.state, f.b) == null)
 	Regiment.edit_of(f.state, f.b).morale = int(f.repo.bal("battle_break_morale")) + 1
 	BattleContacts.detect(f.repo, f.state, [])
-	assert_eq(BattleSystem.battle_of(f.state, f.b).id, f.battle.id)
+	assert_eq(Battle.of(f.state, f.b).id, f.battle.id)
 
 
 func test_a_worn_unit_that_meets_the_foe_does_not_lose_it_for_the_friend_beside_it() -> void:

@@ -147,7 +147,7 @@ static func unit(repo: DataRepository, state: GameState, code: String,
 ## The town `code` storms: the battle's town when it stands on the attacking side, "" else
 ## (a defender attacking out of its town storms nothing).
 static func _storming_town(state: GameState, code: String) -> String:
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	return battle.town if battle != null and code in battle.att.units else ""
 
 
@@ -156,7 +156,7 @@ static func _storming_town(state: GameState, code: String) -> String:
 ## side of a battle at a walled town with a siege record and the record's town lists it among
 ## its defenders (SiegeSystem.defenders_of); {} else (an open town keeps its `town` row).
 static func _besieged_works(repo: DataRepository, state: GameState, code: String) -> Dictionary:
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	var town := battle.town if battle != null else ""
 	if town == "" or not code in battle.def.units:
 		return {}

@@ -430,7 +430,7 @@ static func _take(repo: DataRepository, state: GameState, town: String, attacker
 	var out := 0
 	for p: String in garrison:
 		# a militia marches nowhere: it stands down once the record is gone
-		if ArmySystem.fit_count(repo, state, p) > 0 and TownMilitia.town_of(state, p) == "":
+		if ArmySystem.fit_count(repo, state, p) > 0 and Regiment.militia_town_of(state, p) == "":
 			if state.regiments.has(p):
 				BattleRetreat.march_out(repo, state, p, at)
 			out += 1
@@ -505,7 +505,7 @@ static func _council_gain(repo: DataRepository, state: GameState, town: String, 
 static func _sack(repo: DataRepository, state: GameState, town: String, units: Array, month: int) -> int:
 	var lead := units.duplicate()
 	lead.sort()
-	if lead.is_empty() or LawSystem.value(repo, state, "plunder", String(lead[0])) != "allow":
+	if lead.is_empty() or CampLaws.value(repo, state, "plunder", String(lead[0])) != "allow":
 		return 0
 	@warning_ignore("integer_division")  # whole gold, rounded down
 	var gold := maxi(month, 0) * int(repo.bal("siege_sack_permille")) / 1000
@@ -892,7 +892,7 @@ static func kingdom_of(repo: DataRepository, state: GameState, host_code: String
 
 
 ## A kingdom's ruling house: the house of the province its capital stands in
-## (MapObjects.house_name_of); "" with none.
+## (MapManors.house_name_of); "" with none.
 static func _house_of(repo: DataRepository, kingdom: String) -> String:
 	var capital := repo.capital_of(kingdom)
-	return MapObjects.house_name_of(repo, capital.province_code) if capital != null else ""
+	return MapManors.house_name_of(repo, capital.province_code) if capital != null else ""

@@ -255,12 +255,6 @@ static func person_died(repo: DataRepository, state: GameState, person: String, 
 				return result
 	return Answer.new()
 
-## Whether `person` is dead: of age or illness (Character.is_dead), or on the
-## field, where only the place on the roster records it.
-static func is_dead(state: GameState, person: String) -> bool:
-	var c: Character = state.characters.get(person)
-	return c != null and (c.is_dead() or MilitaryIndex.cohorts_of(state, person).any(
-		func(id: String) -> bool: return state.military_cohorts[id].dead > 0))
 
 static func assign_commander(repo: DataRepository, state: GameState, code: String, character_id: String, reason: Variant) -> Answer:
 	return Commanders.assign(repo, state, code, character_id, reason)

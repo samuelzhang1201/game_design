@@ -31,7 +31,7 @@ static func sample(ctx: Map3DContext, game: Map3DGameView, code: String) -> Samp
 	var state := game.state()
 	if state == null or code.begins_with(Sighting.GHOST_CODE):
 		return null
-	var battle := BattleSystem.battle_of(state, code)
+	var battle := Battle.of(state, code)
 	if battle == null or _left(ctx, game, battle, code) or not game.regiments().any(
 			func(reg: Unit) -> bool: return reg.regiment_code == code):
 		return null

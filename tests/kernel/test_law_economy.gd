@@ -86,7 +86,7 @@ func test_the_first_month_after_a_change_mixes_rates() -> void:
 	var old := int(LawSystem.decreed(data, s, "tax_rate"))
 	var new_rate := 8 if old != 8 else 2
 	RealmEconomy.realm(data, s)
-	var sent := LawSystem.decree(data, s, "tax_rate", str(new_rate))
+	var sent := LawDecrees.decree(data, s, "tax_rate", str(new_rate))
 	assert_eq(sent.size(), MapOwnership.provinces_of(data, s, realm).size(), "a courier to each province")
 	# Only two couriers ride home before the month closes: the crown's own
 	# province's and one other.
@@ -100,7 +100,7 @@ func test_the_first_month_after_a_change_mixes_rates() -> void:
 	for courier: Courier in s.couriers.duplicate():
 		var key := (courier.first() as CourierOrder.Decree).scope_key
 		if key.trim_prefix(LawsHeld.PROVINCE_PREFIX) in reached:
-			LawSystem.deliver(data, s, courier)
+			LawDecrees.deliver(data, s, courier)
 	s.couriers = s.couriers.filter(func(cc: Courier) -> bool:
 		return cc.first().action_code != CourierOrder.Decree.ACTION)
 	assert_eq(float(s.metrics["tax_rate"]), float(new_rate), "the mirror moved at the decree")

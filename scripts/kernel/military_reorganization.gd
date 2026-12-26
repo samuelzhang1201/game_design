@@ -68,7 +68,7 @@ static func reconcile(repo: DataRepository, state: GameState) -> Progress:
 	var result := Progress.new() if living_complete else __divide_all(repo, candidate)
 	if not result.is_ok():
 		return result
-	for battle: Battle in BattleSystem.edit_all(candidate):
+	for battle: Battle in Battle.edit_all(candidate):
 		if bool(battle.ended) or bool(battle.finished): continue
 		if not BattleCellsMigration.lay_out_old(repo, candidate, battle):
 			result.status = Progress.RUNNING
@@ -350,7 +350,7 @@ static func __split(repo: DataRepository, state: GameState, code: String, divisi
 		var prizes := MilitaryRoster.apportion(division.men, int(state.unit_prize_gold[code]))
 		for i: int in children.size(): state.unit_prize_gold[children[i]] = int(prizes[i])
 	LawSystem.inherit_unit_scopes(state, code, children)
-	for current: Battle in BattleSystem.edit_all(state):
+	for current: Battle in Battle.edit_all(state):
 		if bool(current.ended) or bool(current.finished): continue
 		if not code in current.att.units and not code in current.def.units: continue
 		_battle(state, current, code, children)

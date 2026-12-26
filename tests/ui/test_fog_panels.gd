@@ -162,5 +162,5 @@ func test_a_spy_sighting_is_listed_beneath_its_kingdom_not_as_its_strength() -> 
 	assert_false(rows[at_row].contains("1,200"), "a local count is not the kingdom's strength")
 	assert_true(at_row + 1 < rows.size(), "a sighting line follows")
 	var want := "≈ 1,200–1,600 foreign troops seen near %s (spy · %s)" % [
-		Words.text(repo, state, Intel.place_label(repo, state, at)), Words.text(repo, state, Calendar.date_of_day(40))]
+		Words.text(repo, state, MapManors.place_label(repo, state, at)), Words.text(repo, state, Calendar.date_of_day(40))]
 	assert_eq(rows[at_row + 1], want)

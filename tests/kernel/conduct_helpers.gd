@@ -87,7 +87,7 @@ static func foreign_province(repo: DataRepository, state: GameState) -> String:
 
 
 ## Write the crown's stance toward `kingdom`: the pack's diplomacy row and,
-## on a plain campaign state, the band its record shows (Intel.stance_of).
+## on a plain campaign state, the band its record shows (ForeignCourts.stance_of).
 static func set_stance(repo: DataRepository, state: GameState, kingdom: String, stance: String) -> void:
 	var key := "%s>%s" % [repo.resolve_realm("player_realm"), kingdom]
 	repo.pack_stances[key] = stance

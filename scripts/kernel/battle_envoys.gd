@@ -41,7 +41,7 @@ static func bound_hosts(repo: DataRepository, state: GameState, battle: Battle) 
 	for code: String in battle.side(foe).units:
 		var row: Regiment = state.foes.get(code)
 		var host := row.host if row != null else ""
-		if HostMind.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or BattleRetreat.homeward(state, code):
+		if HostMind.role_of(repo, state, host) == "" or not state.ai_hosts.has(host) or HostMind.homeward(state, code):
 			return []
 		if not host in out:
 			out.append(host)
@@ -317,7 +317,7 @@ static func __carry_out(repo: DataRepository, state: GameState, battle: Battle, 
 static func __keep_terms(repo: DataRepository, state: GameState, host_code: String, foes: Array, home: bool) -> void:
 	HostMind.set_mode(state, host_code, HostMind.MODE_WITHDRAW if home else HostMind.MODE_TRUCE, "the terms its commander gave", [])
 	for c: String in HostMind.regiments_of(state, host_code):
-		if BattleSystem.battle_of(state, c) != null:
+		if Battle.of(state, c) != null:
 			continue
 		BattleBreak.let_go(repo, state, c, foes, int(repo.bal("parley_truce_days")))
 		if not home:

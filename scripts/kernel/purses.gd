@@ -35,3 +35,11 @@ static func __count(state: GameState, metric: String, delta: float, reason: Vari
 	if not state.purse_month.has(metric):
 		state.purse_month[metric] = PurseMonth.new()
 	(StateRecord.edit(state.purse_month, metric) as PurseMonth).count(metric, delta, reason, by_king)
+
+
+## The crown's gold less what its battle orders have set aside.
+static func available_gold(state: GameState) -> int:
+	var gold := int(state.metrics.get("treasury", 0))
+	for order: BattleOrder in state.battle_orders.values():
+		gold -= order.reserved_gold
+	return gold

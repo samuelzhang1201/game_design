@@ -51,7 +51,7 @@ func test_the_order_rides_and_the_regiment_waits() -> void:
 	assert_true(fee, "the fee is a ledger line with its reason")
 	assert_lt(float(s.metrics["treasury"]), before)
 	for day in int(repo.bal("courier_max_days")):
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		if s.couriers.is_empty():
 			break
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH, "delivered: now it marches")
@@ -90,7 +90,7 @@ func test_king_in_command_range_delivers_army_order_without_a_courier_or_fee() -
 	assert_gt(int(s.regiments[code].order_id), old_id, "a local order supersedes the waiting remote order")
 	assert_true(CourierSystem.pending_for(s, code) == null, "superseded courier does not delay the local order")
 	for _day in int(repo.bal("courier_max_days")):
-		CourierSystem.ride_day(repo, s)
+		CourierArrivals.ride_day(repo, s)
 		if s.couriers.is_empty():
 			break
 	assert_eq(ArmyRoute.order_of(repo, s, code), ArmySystem.ORDER_MARCH,

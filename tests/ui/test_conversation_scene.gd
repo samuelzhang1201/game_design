@@ -796,13 +796,13 @@ func test_the_face_changes_before_the_outcome_line() -> void:
 		UiPalette.art_cache.erase(path)
 
 ## A decree's option quotes what the decree really costs: the order, the
-## law's own gold and one fee a courier (LawSystem.preview), not the order
+## law's own gold and one fee a courier (LawDecrees.preview), not the order
 ## row's single gold piece.
 func test_a_law_option_quotes_the_whole_decree() -> void:
 	session.run(&"start_campaign", [42])
 	var now := int(LawSystem.decreed(session.kernel.data, session.kernel.state, "justice_severity"))
 	var req := ActionRequest.make("LAW_SET", {"law": "justice_severity", "value": str(now + 1)})
-	var pv := LawSystem.preview(session.kernel.data, session.kernel.state, "justice_severity", str(now + 1))
+	var pv := LawDecrees.preview(session.kernel.data, session.kernel.state, "justice_severity", str(now + 1))
 	assert_gt(int(pv["fee"]), 0, "couriers ride with a decree")
 	var sug := {"seat": "chancellor", "request": req,
 		"pitch_key": "harsh_justice", "tradeoff": "Order through fear."}

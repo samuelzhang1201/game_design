@@ -217,7 +217,7 @@ static func _format_error(order: Dictionary) -> Dictionary:
 
 static func _refusal(repo: DataRepository, state: GameState, request: UnitTask.Request, target_observed := true) -> Dictionary:
 	var unit := request.unit
-	var battle := BattleSystem.battle_by_id(state, request.battle_id)
+	var battle := Battle.by_id(state, request.battle_id)
 	var side := BattleRules.side_of(battle, unit)
 	if request.id == "":
 		return Msg.make("order.refused.unit_task_no_request_id")
@@ -503,7 +503,7 @@ static func track_day(repo: DataRepository, state: GameState) -> void:
 	for unit: String in codes:
 		if not _tracks(repo, current(state, unit)) or not state.regiments.has(unit) or Units.is_foe(state, unit) \
 				or ArmySystem.realm_of(repo, unit, state) != repo.resolve_realm("player_realm") \
-				or BattleSystem.battle_of(state, unit) != null:
+				or Battle.of(state, unit) != null:
 			continue
 		note_interception(repo, state, null, unit)
 		var entry := Units.record(state, unit)
@@ -568,7 +568,7 @@ static func snapshot_flank(repo: DataRepository, state: GameState, unit: String,
 	var sight := Sight.sight_m(repo)
 	if here.distance_squared_to(there) > sight * sight:
 		return
-	var battle := BattleSystem.battle_of(state, target)
+	var battle := Battle.of(state, target)
 	if task.flank == null:
 		task.flank = UnitTask.Flank.new()
 	var previous := task.flank.known

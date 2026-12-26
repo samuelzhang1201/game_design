@@ -203,7 +203,7 @@ func test_a_town_farther_from_the_capital_than_the_column_is_greyed_with_why() -
 	var here := Units.position_of(repo, s, Units.row(repo, code))
 	repo.balance["supply_point_max_days"] = 1000
 	_tol5()
-	var rear := CourierSystem.origin(repo, s)
+	var rear := KingSystem.origin(repo, s)
 	var now := SupplyLines.eligibility(repo, s, code)
 	var tol := 5.0
 	var checked := 0
@@ -361,7 +361,7 @@ func test_a_house_regiment_in_another_houses_town_draws_as_today() -> void:
 			other = t
 			break
 	assert_ne(other, "")
-	var at := MapCoords.pack_to_metres(repo, SupplyLines.burg_px(repo, other))
+	var at := MapCoords.pack_to_metres(repo, MapManors.burg_px(repo, other))
 	ArmyRoute.set_march_m(repo, s, code, at)
 	Regiment.edit_of(s, code).x_m = at.x
 	Regiment.edit_of(s, code).y_m = at.y

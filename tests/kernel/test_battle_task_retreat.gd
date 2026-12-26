@@ -310,14 +310,14 @@ func test_a_fled_unit_enters_no_battle_until_its_day() -> void:
 		BattleContacts.detect_contacts(f.repo, state)
 		BattleContacts.prepare_day(f.repo, state)
 		if state.absolute_day() <= until:
-			assert_true(BattleSystem.battle_of(state, f.unit) == null, "day %d after it fled" % i)
+			assert_true(Battle.of(state, f.unit) == null, "day %d after it fled" % i)
 			quiet += 1
 		else:
 			break
 		state.day += 1
 	assert_eq(quiet, 3)
 	assert_eq(state.absolute_day(), until + 1)
-	assert_false(BattleSystem.battle_of(state, f.unit) == null, "then it is fair game again")
+	assert_false(Battle.of(state, f.unit) == null, "then it is fair game again")
 
 
 ## BattleRetreat.fall_back's choice in its plain form: EVERY town the kingdom holds beyond the

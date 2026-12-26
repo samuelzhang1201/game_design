@@ -97,7 +97,7 @@ func __battle(mix: String, crown: String, seed_value: int) -> Dictionary:
 				out["rounds"] = event["rounds"]
 				out["winner"] = "" if event["why"] in ["rounds", "withdrawn"] or (event.get(held, []) as Array).is_empty() else held
 				return out
-		var battle := BattleSystem.battle_by_id(state, main)
+		var battle := Battle.by_id(state, main)
 		if battle != null and battle.rounds == 1 and (out["units"] as Array).is_empty():
 			for side: String in BattleSystem.SIDES:
 				for code: String in battle.side(side).units:

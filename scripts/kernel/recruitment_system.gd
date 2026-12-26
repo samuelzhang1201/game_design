@@ -209,7 +209,7 @@ static func __quote_anew(repo: DataRepository, state: GameState, request: Reques
 	var refusals: Array = []
 	if available < total:
 		refusals.append(Msg.make("order.refused.recruit_short_civilians", {"available": available}))
-	if BattleOrders.available_gold(state) < gold:
+	if Purses.available_gold(state) < gold:
 		refusals.append(Msg.make("order.refused.recruit_short_gold", {"gold": gold}))
 	if refusals.size() == 1:
 		offer.error = refusals[0]
@@ -395,7 +395,7 @@ static func __end(repo: DataRepository, state: GameState, id: String, why: Dicti
 		WorldLedger.apply(repo, state, "metrics.strategic", gear, Msg.make("world.reason.levy_gear", {"town": town}), "recruit:ended:" + id)
 	var ended := RecruitmentProject.edit_of(state, id)
 	ended.end(state.absolute_day(), why)
-	MissiveLog.add(repo, state, MissiveWriter.levy_ended(repo, state, ended, home, gear, kept))
+	MissiveLog.add(repo, state, RegimentLetters.levy_ended(repo, state, ended, home, gear, kept))
 	return true
 
 ## The levy's last day: its people take up their equipment and stand in their regiments. `state` is
@@ -458,7 +458,7 @@ static func __complete(repo: DataRepository, state: GameState, id: String) -> An
 				return Answer.refused(Msg.make("army.assembly.no_camp_space"))
 			ArmyGround.put(Regiment.edit_of(state, target), point)
 			Regiment.edit_of(state, target).camp_town = town
-			LawSystem.on_settle(repo, state, target)
+			CampLaws.on_settle(repo, state, target)
 	# The paid composition stays fixed. Subsequent casualties may change the
 	# survivors' ratio; record the actual result rather than the old quote.
 	var there: Dictionary[String, People] = {}

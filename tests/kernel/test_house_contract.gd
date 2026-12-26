@@ -114,7 +114,7 @@ func test_land_an_enemy_holds_pays_nobody() -> void:
 	var cell := int(MapManors.manors_of_house(data, s, "Harrow", data.resolve_realm("player_realm"))[0])
 	var tax := int(RealmEconomy.line_of(data, s, cell)["tax"])
 	var before := RealmEconomy.tax_of_house(data, s, "Harrow")
-	var enemy := MapObjects.house_name_of(data, String(data.provinces.keys().filter(func(c: String) -> bool:
+	var enemy := MapManors.house_name_of(data, String(data.provinces.keys().filter(func(c: String) -> bool:
 		return MapOwnership.owner_of(data, s, c) == data.resolve_realm("raider_realm"))[0]))
 	MapManors.set_owner(data, s, cell, enemy, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
 	var p := RealmEconomy.purses(data, s)
@@ -224,7 +224,7 @@ func _harrow_province() -> String:
 	for entry: Dictionary in LedgerLinks.regiment_provinces(data, s).values():
 		held[String(entry["province"])] = true
 	for code: String in data.provinces.keys():
-		if not held.has(code) and MapObjects.province_is_players(data, s, code) and MapManors.controller_of(data, s, code) == "Harrow":
+		if not held.has(code) and MapOwnership.province_is_players(data, s, code) and MapManors.controller_of(data, s, code) == "Harrow":
 			return code
 	return ""
 
@@ -310,7 +310,7 @@ func _raider_takes(province: String) -> String:
 	var house := ""
 	for code: String in data.provinces:
 		if house == "" and MapOwnership.owner_of(data, s, code) == raider:
-			house = MapObjects.house_name_of(data, code)
+			house = MapManors.house_name_of(data, code)
 	for id: int in MapManors.manors_of_province(data, province, s):
 		MapManors.set_owner(data, s, id, house, Msg.make("manor.reason.taken_in_siege", {"by": "x", "town": "y"}))
 	return house
@@ -333,7 +333,7 @@ func test_a_province_the_enemy_takes_still_counts_for_its_own_house() -> void:
 func test_the_crowns_own_province_taken_counts_for_no_house() -> void:
 	var province := ""
 	for code: String in data.provinces:
-		if province == "" and MapObjects.province_is_players(data, s, code) \
+		if province == "" and MapOwnership.province_is_players(data, s, code) \
 				and MapManors.province_house(data, s, code) == MapManors.crown(s):
 			province = code
 	assert_ne(province, "")
@@ -449,7 +449,7 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 	for family: String in HouseContract.houses(data, s):
 		var home := ""
 		for code: String in data.provinces.keys():
-			if MapObjects.house_name_of(data, code) == family and MapObjects.province_is_players(data, s, code):
+			if MapManors.house_name_of(data, code) == family and MapOwnership.province_is_players(data, s, code):
 				home = code
 		var held := HouseContract.provinces_of(data, s, family)
 		if home == "" or not home in held or held.size() < 2:
@@ -460,7 +460,7 @@ func test_the_dues_letter_stands_on_land_the_house_controls() -> void:
 		held = HouseContract.provinces_of(data, s, family)
 		if held.is_empty() or home in held:
 			continue
-		var by_name := data.provinces.keys().filter(func(c: String) -> bool: return MapObjects.house_name_of(data, c) == family)
+		var by_name := data.provinces.keys().filter(func(c: String) -> bool: return MapManors.house_name_of(data, c) == family)
 		if String(by_name[0]) == String(held[0]):
 			continue   # the name alone would find the same province
 		HouseContract.log_line(data, s, family, HouseBook.DUES, 3, Msg.make("house.reason.withheld", {"gold": 3, "regard_signed": -5}))
@@ -495,7 +495,7 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 		held[String(entry["province"])] = true
 	var outside := ""
 	for code: String in data.provinces.keys():
-		if not held.has(code) and not MapObjects.province_is_players(data, s, code) \
+		if not held.has(code) and not MapOwnership.province_is_players(data, s, code) \
 				and not MapManors.manors_of_province(data, code, s).is_empty():
 			outside = code
 			break
@@ -507,7 +507,7 @@ func test_a_foe_outside_the_realm_does_not_count() -> void:
 	for code: String in s.foes:
 		Regiment.edit_of(s, code).x_m = m.x
 		Regiment.edit_of(s, code).y_m = m.y
-		assert_eq(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})), outside)
+		assert_eq(Units.province_now(data, s, Unit.from_row({"regiment_code": code})), outside)
 	HouseContract.step_day(data, s)
 	for family: String in s.houses:
 		assert_eq(s.houses[family].enemy_days, 0, family)

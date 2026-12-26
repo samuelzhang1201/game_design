@@ -100,7 +100,7 @@ func _check_settlement(s: GameState, month: int, crown: String) -> void:
 ## Whether `family` is the house of a province outside the player's realm.
 func _outside(s: GameState, family: String) -> bool:
 	for code: String in repo.provinces:
-		if MapManors.province_house(repo, s, code) == family and not MapObjects.province_is_players(repo, s, code):
+		if MapManors.province_house(repo, s, code) == family and not MapOwnership.province_is_players(repo, s, code):
 			return true
 	return false
 
@@ -109,7 +109,7 @@ func _outside(s: GameState, family: String) -> bool:
 func _note_foes(s: GameState, disturbed: Dictionary) -> void:
 	for code: String in s.foes:
 		if ArmySystem.living_count(repo, s, code) > 0:
-			var province := LedgerLinks.province_now(repo, s, Unit.from_row({"regiment_code": code}))
+			var province := Units.province_now(repo, s, Unit.from_row({"regiment_code": code}))
 			if province != "":
 				disturbed[MapManors.controller_of(repo, s, province)] = true
 

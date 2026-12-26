@@ -64,7 +64,7 @@ static func negotiate_refusal(repo: DataRepository, state: GameState, params: Di
 		return Msg.make("order.refused.faction_asks_nothing", {"faction": __label(repo, faction)})
 	if terms == PART and asked.half == "":
 		return Msg.make("order.refused.faction_no_half", {"faction": __label(repo, faction)})
-	return LawSystem.refusal(repo, state, asked.law, __conceded(asked, terms))
+	return LawDecrees.refusal(repo, state, asked.law, __conceded(asked, terms))
 
 
 ## The decree that `params` of a valid FACTION_NEGOTIATE sends: {law, value}, LAW_SET's params.

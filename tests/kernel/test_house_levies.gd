@@ -20,7 +20,7 @@ func _raised_in(province: String) -> String:
 		var r := Units.row(data, code, s)
 		if r.province_code == province and not r.is_royal \
 				and not r.is_naval and r.parent_code != "" \
-				and TownMilitia.town_of(s, code) == "":
+				and Regiment.militia_town_of(s, code) == "":
 			return code
 	return ""
 
@@ -153,7 +153,7 @@ func test_an_enemy_controlling_the_province_leaves_the_regiment_harrows() -> voi
 	var foreign := ""
 	for p: String in data.provinces:
 		var family := MapManors.province_house(data, s, p)
-		if not MapObjects.province_is_players(data, s, p) and family != "" \
+		if not MapOwnership.province_is_players(data, s, p) and family != "" \
 				and not family in HouseContract.houses(data, s) and family != MapManors.crown(s):
 			foreign = family
 			break
@@ -337,7 +337,7 @@ func _serving(since: int, free: int) -> Array:
 
 ## Stands `code` in its home town, not marching.
 func _at_home(code: String) -> void:
-	var m := MapCoords.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
+	var m := MapCoords.pack_to_metres(data, MapManors.burg_px(data, HouseLevies.home_town(data, s, code)))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON
@@ -446,7 +446,7 @@ func test_an_order_riding_to_a_regiment_gone_home_is_set_aside() -> void:
 	var code := String(_serving(s.absolute_day(), 40)[0])
 	var sys := ActionSystem.new(data)
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
-	var to := SupplyLines.burg_px(data, capital)
+	var to := MapManors.burg_px(data, capital)
 	var req := ActionRequest.make("ARMY_MARCH", {"regiment": code, "x": to.x, "y": to.y})
 	assert_eq(sys.validate(req, s), Msg.ok())
 	sys.execute(req, s)
@@ -456,7 +456,7 @@ func test_an_order_riding_to_a_regiment_gone_home_is_set_aside() -> void:
 	for i in 60:
 		if s.couriers.is_empty():
 			break
-		CourierSystem.ride_day(data, s)
+		CourierArrivals.ride_day(data, s)
 	assert_eq(Vector2i(int(s.regiments[code].dest_x_m), int(s.regiments[code].dest_y_m)), dest, "still marching home")
 
 func test_a_regiment_in_a_battle_is_refused_and_not_sent() -> void:
@@ -489,7 +489,7 @@ func test_a_month_owed_pay_costs_eight_once() -> void:
 func _away(code: String) -> void:
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	assert_ne(capital, HouseLevies.home_town(data, s, code))
-	var m := MapCoords.pack_to_metres(data, SupplyLines.burg_px(data, capital))
+	var m := MapCoords.pack_to_metres(data, MapManors.burg_px(data, capital))
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 
@@ -635,7 +635,7 @@ func _dest(code: String) -> Vector2i:
 	return Vector2i(int(e.dest_x_m), int(e.dest_y_m))
 
 func _home_m(code: String) -> Vector2i:
-	return MapCoords.pack_to_metres(data, SupplyLines.burg_px(data, HouseLevies.home_town(data, s, code)))
+	return MapCoords.pack_to_metres(data, MapManors.burg_px(data, HouseLevies.home_town(data, s, code)))
 
 func test_with_no_foe_the_houses_men_stay_where_they_are() -> void:
 	HouseLevies.ensure(data, s)
@@ -691,7 +691,7 @@ func test_a_foe_in_the_crowns_province_does_not_draw_them() -> void:
 	var free := _harrow_free()
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	var foes := _foes_at(Play.town_m(data, capital) + Vector2i(3000, 0), true)
-	var province := LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]}))
+	var province := Units.province_now(data, s, Unit.from_row({"regiment_code": foes[0]}))
 	assert_true(province in MapManors.controlled_provinces(data, s), province)
 	assert_true(foes[0] in Sight.seen_foes(data, s), "seen")
 	HouseLevies.defend_day(data, s)
@@ -713,7 +713,7 @@ func test_an_unseen_foe_in_harrows_land_does_not_draw_them() -> void:
 				far = m
 				far_d = d
 	var foes := _foes_at(far, true)
-	assert_true(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": foes[0]})) in HouseContract.provinces_of(data, s, "Harrow"))
+	assert_true(Units.province_now(data, s, Unit.from_row({"regiment_code": foes[0]})) in HouseContract.provinces_of(data, s, "Harrow"))
 	assert_false(foes[0] in Sight.seen_foes(data, s), "unseen")
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
@@ -740,7 +740,7 @@ func test_a_house_regiment_outside_its_land_marches_home_not_on_the_foe() -> voi
 	var code := String(free[0])
 	var capital := data.kingdoms[data.resolve_realm("player_realm")].capital_burg
 	Play.place(data, s, code, Play.town_m(data, capital), ArmySystem.ORDER_STANDBY)
-	assert_false(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})) in HouseContract.provinces_of(data, s, "Harrow"))
+	assert_false(Units.province_now(data, s, Unit.from_row({"regiment_code": code})) in HouseContract.provinces_of(data, s, "Harrow"))
 	var foes := _foes_at(_near_penkley(), true)
 	HouseLevies.defend_day(data, s)
 	assert_eq(String(s.regiments[code].order), ArmySystem.ORDER_MARCH)
@@ -754,7 +754,7 @@ func test_a_foe_turning_for_home_is_let_go() -> void:
 	var foes := _foes_at(_near_penkley(), true)
 	var host := String(s.foes[foes[0]].host)
 	s.ai_hosts[host].mode = HostMind.MODE_RETREAT
-	assert_true(BattleRetreat.homeward(s, foes[0]))
+	assert_true(HostMind.homeward(s, foes[0]))
 	HouseLevies.defend_day(data, s)
 	for c: String in free:
 		assert_ne(String(s.regiments[c].order), ArmySystem.ORDER_MARCH, c)
@@ -814,7 +814,7 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 	var provinces: Array = data.provinces.keys()
 	provinces.sort()
 	for p: String in provinces:
-		if MapObjects.province_is_players(data, s, p) and not p in HouseContract.provinces_of(data, s, "Harrow"):
+		if MapOwnership.province_is_players(data, s, p) and not p in HouseContract.provinces_of(data, s, "Harrow"):
 			elsewhere = p
 			break
 	assert_ne(elsewhere, "")
@@ -823,7 +823,7 @@ func test_a_crown_regiment_standing_outside_its_new_houses_land_serves_too() -> 
 	Regiment.edit_of(s, code).x_m = m.x
 	Regiment.edit_of(s, code).y_m = m.y
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON
-	assert_eq(LedgerLinks.province_now(data, s, Unit.from_row({"regiment_code": code})), elsewhere)
+	assert_eq(Units.province_now(data, s, Unit.from_row({"regiment_code": code})), elsewhere)
 	HouseLevies.settle_owners(data, s)
 	assert_eq(HouseLevies.house_of(data, s, code), "Harrow")
 	assert_true(HouseLevies.is_kings(data, s, code))
@@ -903,7 +903,7 @@ func test_summoned_men_defend_their_land_until_an_order_reaches_them() -> void:
 	var got := _summoned_and_raided()
 	var free: Array = got[0]
 	var ordered := String(free[0])
-	CourierSystem.deliver_local(data, s, ordered, CourierOrder.new("ARMY_GARRISON"))
+	CourierArrivals.deliver_local(data, s, ordered, CourierOrder.new("ARMY_GARRISON"))
 	HouseLevies.defend_day(data, s)
 	assert_eq(String(s.regiments[ordered].order), ArmySystem.ORDER_GARRISON, "the king told it to stand")
 	assert_gt(free.size(), 1)
@@ -916,14 +916,14 @@ func test_an_area_task_is_an_order_and_a_load_of_food_is_not() -> void:
 	for code: String in free.slice(0, 2):
 		s.army_tasks["AT90"].units[code].received_day = s.absolute_day()
 	var fed := String(free[2])
-	CourierSystem.deliver_local(data, s, fed, CourierOrder.Carry.new(5))
+	CourierArrivals.deliver_local(data, s, fed, CourierOrder.Carry.new(5))
 	assert_false(HouseLevies.on_its_own(s, String(free[0])), "on the king's task")
 	assert_true(HouseLevies.on_its_own(s, fed), "its bread is no place to stand")
 
 func test_men_summoned_a_second_time_defend_again_until_the_next_order() -> void:
 	var free: Array = _summoned_and_raided()[0]
 	var code := String(free[0])
-	CourierSystem.deliver_local(data, s, code, CourierOrder.new("ARMY_GARRISON"))
+	CourierArrivals.deliver_local(data, s, code, CourierOrder.new("ARMY_GARRISON"))
 	HouseLevies.send_home(data, s, "Harrow", free, false)
 	Regiment.edit_of(s, code).order = ArmySystem.ORDER_GARRISON   # it is home
 	HouseLevies.step_day(data, s)

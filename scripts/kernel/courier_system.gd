@@ -17,39 +17,6 @@ extends RefCounted
 ## the clock is started on being the first.
 
 
-## What came of an order that reached its unit: what a receipt says of it, and the wagons it set rolling.
-class Delivery:
-	extends RefCounted
-	const DELIVERED := "delivered"
-	## A newer order had come first.
-	const STALE := "stale"
-	## It could no longer be obeyed.
-	const LAPSED := "lapsed"
-	var type := ""
-	var said: Variant = ""  ## a message; "" or Msg.ok() for nothing
-	var set_out: Dictionary = {}  ## the day's supply news (SupplyLines.set_out_news); {} for none
-
-	func _init(p_type := DELIVERED, p_said: Variant = "") -> void:
-		type = p_type
-		said = p_said
-
-
-## An order on its way to a unit, or obeyed at once because the king gave it himself.
-class Sent:
-	extends RefCounted
-	var order_id := 0  ## his courier's id, or the number the king's own order took
-	var rider: Courier  ## null for an order the king gave himself
-	var obeyed: Delivery  ## null while it rides
-
-
-## Where a courier's next day on the road takes him.
-class Ahead:
-	extends RefCounted
-	var points: Array = []  ## the points he passes, whole metres, the last where the day leaves him; empty when he will not ride
-	var share := 1.0  ## of the day that his ride takes
-	var ends := false  ## it delivers, as the day ends
-
-
 ## Whether a regiment's orders ride by courier: every land regiment; a fleet
 ## takes its orders directly.
 static func carries_orders(reg: Unit) -> bool:
@@ -69,73 +36,6 @@ static func fee_gold(repo: DataRepository, kind: String) -> int:
 ## Clear-road metres a courier of this kind rides in a day.
 static func day_budget(repo: DataRepository, kind: String) -> int:
 	return int(repo.bal("courier_base_km_per_day")) * kind_of(repo, kind).speed_permille
-
-
-## Where couriers ride from, in pack px: the realm's capital while the realm
-## holds its province; else the most populous town of the first province the
-## realm holds, in order: the crown's home province, its controlled provinces,
-## then any province by code.
-static func origin(repo: DataRepository, state: GameState) -> Vector2:
-	if state.king_state.is_placed():
-		return MapCoords.metres_to_pack(repo, KingSystem.position(state))
-	var realm := repo.resolve_realm("player_realm")
-	var capital := repo.capital_of(realm)
-	if capital != null and _holds(repo, state, capital.province_code, realm):
-		return capital.at
-	var order: Array = []
-	var home := MapManors.home_province(repo, state)
-	if home != "":
-		order.append(home)
-	for p: String in MapManors.controlled_provinces(repo, state):
-		if not p in order:
-			order.append(p)
-	var rest := repo.provinces.keys()
-	rest.sort()
-	for p: String in rest:
-		if not p in order:
-			order.append(p)
-	var codes := repo.burgs.keys()
-	codes.sort()
-	for p: String in order:
-		if not _holds(repo, state, p, realm):
-			continue
-		var best: Burg = null
-		for b: String in codes:
-			var burg := repo.burgs[b]
-			if burg.province_code == p and (best == null or burg.population > best.population):
-				best = burg
-		if best != null:
-			return best.at
-	return capital.at if capital != null else Vector2.ZERO
-
-
-static func _holds(repo: DataRepository, state: GameState, province: String, realm: String) -> bool:
-	return MapOwnership.owner_of(repo, state, province) == realm
-
-
-## The waypoints from one point to another, [x_m, y_m, kind] each (the kind
-## of the stretch INTO it): across country to the nearest road node, the
-## courier network's fastest route (roads, trails and rivers, gone round
-## ground too steep) to the reached node nearest the target, across country
-## (water open, at sea pace) to the target; the off-network legs go round
-## scarps by MarchPath's water-open grid. Farther than
-## courier_offroad_max_km from any node: one such leg.
-static func path_between(repo: DataRepository, from_px: Vector2, to_px: Vector2) -> Array:
-	var a := MapCoords.pack_to_metres(repo, from_px)
-	var b := MapCoords.pack_to_metres(repo, to_px)
-	var g := RoadGraph.courier_of_pack(repo)
-	var grid := MarchPath.of_pack(repo, true)
-	var reach := float(repo.bal("courier_offroad_max_km")) * 1000.0
-	var start := g.nearest(a)
-	if start < 0 or Vector2(a).distance_to(Vector2(g.nodes[start])) > reach:
-		return RoadGraph.across(repo, grid, a, b)
-	var tree := g.shortest(start)
-	var goal := g.nearest(b, tree["dist"])
-	# a start ON the network (the capital is a road node) takes no leg to itself
-	var way: Array = [] if g.nodes[start] == a else RoadGraph.across(repo, grid, a, g.nodes[start])
-	way.append_array(g.route(tree, goal))
-	way.append_array(RoadGraph.across(repo, grid, g.nodes[goal], b))
-	return way
 
 
 ## A stretch's pace as a product of per-milles out of 10^9: its kind x the
@@ -188,25 +88,25 @@ static func dispatch_to(repo: DataRepository, state: GameState, kind: String, co
 		waiting = Courier.edit_of(state, waiting.id)
 		waiting.orders.append(order)
 		return waiting
-	return __set_out(repo, state, kind, code, order, origin(repo, state), to_px)
+	return __set_out(repo, state, kind, code, order, KingSystem.origin(repo, state), to_px)
 
 
 ## A spy bound for a point: a courier whose target is
 ## the point itself; his road is set once and never re-aimed.
 static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2) -> Courier:
-	return __set_out(repo, state, CourierKind.SPY, "", CourierOrder.new("SPY_SEND"), origin(repo, state), to_px)
+	return __set_out(repo, state, CourierKind.SPY, "", CourierOrder.new("SPY_SEND"), KingSystem.origin(repo, state), to_px)
 
 
 ## A battle report rides from the battle to the king's current position. Its
 ## route is refreshed at each day-end from the courier's actual current point.
 static func dispatch_king_report(repo: DataRepository, state: GameState, battle_id: int,
 		report: KingReport, battle_event: Dictionary = {}) -> Courier:
-	var battle := BattleSystem.battle_by_id(state, battle_id)
+	var battle := Battle.by_id(state, battle_id)
 	var told := battle_event.has("place_x_m")
 	if not told and battle == null:
 		return null
 	var from := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
-	var place: Variant = BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
+	var place: Variant = MapManors.field_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
 	return __set_out(repo, state, CourierKind.KING_REPORT, "",
 		CourierOrder.Report.new(battle_id, report.clone() as KingReport, place),
 		MapCoords.metres_to_pack(repo, from), MapCoords.metres_to_pack(repo, KingSystem.position(state)))
@@ -218,29 +118,10 @@ static func __set_out(repo: DataRepository, state: GameState, kind: String, targ
 	state.next_courier_id += 1
 	var c := Courier.new(state.next_courier_id, kind, target, MapCoords.pack_to_metres(repo, from),
 		MapCoords.pack_to_metres(repo, to), state.absolute_day())
-	c.path = path_between(repo, from, to)
+	c.path = RoadGraph.ride_between(repo, from, to)
 	c.orders = [order]
 	state.couriers.append(c)
 	return c
-
-
-## An order the king gives himself, obeyed at once.
-static func deliver_local(repo: DataRepository, state: GameState, code: String, order: CourierOrder) -> Sent:
-	var entry: Regiment = state.regiments.get(code)
-	state.next_courier_id += 1
-	var stance := order as CourierOrder.Stance
-	if stance != null and stance.on_arrival:
-		stance.march_order_id = entry.order_given() if entry != null else 0
-	var by_hand := Courier.new(state.next_courier_id, "", code)
-	var supply := order as CourierOrder.Supply
-	if supply != null and supply.action_code == "SUPPLY_POINT_SET":
-		SupplyLines.order_set(state, code, supply.town, supply.rate, by_hand.id)
-	var sent := Sent.new()
-	sent.order_id = by_hand.id
-	sent.obeyed = deliver_one(repo, state, by_hand, order, true)
-	if not Msg.is_ok(sent.obeyed.said):
-		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, code, [sent.obeyed.said]))
-	return sent
 
 
 ## The courier an order for `code` rides with instead of a courier of its own
@@ -275,25 +156,19 @@ static func __newest_order(state: GameState, code: String) -> int:
 	return newest
 
 
-## The absolute day a courier rides next: the day now running, ridden as it
-## ends (TickEngine). The ETAs read it so they agree with the ride.
-static func _ride_day_of(state: GameState) -> int:
-	return state.absolute_day()
-
-
 ## Days a courier still has to ride — the day now running the first, his last
 ## ending as he delivers — the weather of his next day held.
 static func days_left(repo: DataRepository, state: GameState, c: Courier) -> int:
-	return days_for(repo, c.kind, need_along(repo, state, c.at(), c.path, _ride_day_of(state)))
+	return days_for(repo, c.kind, need_along(repo, state, c.at(), c.path, state.absolute_day()))
 
 
 ## Days a spy sent now would ride to reach `to_px`, the route and today's
 ## weather held (SPY_SEND's refusal past the fuse).
 static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2) -> int:
-	var from := origin(repo, state)
-	var path := path_between(repo, from, to_px)
+	var from := KingSystem.origin(repo, state)
+	var path := RoadGraph.ride_between(repo, from, to_px)
 	return days_for(repo, CourierKind.SPY, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
-		path, _ride_day_of(state)))
+		path, state.absolute_day()))
 
 
 ## The aim ruler's estimate: days for a courier sent now to reach the
@@ -303,19 +178,19 @@ static func eta_days(repo: DataRepository, state: GameState, kind: String, code:
 	var reg := Units.row(repo, code, state)
 	if reg == null:
 		return 0
-	var from := origin(repo, state)
-	var path := path_between(repo, from, Units.position_of(repo, state, reg))
+	var from := KingSystem.origin(repo, state)
+	var path := RoadGraph.ride_between(repo, from, Units.position_of(repo, state, reg))
 	return days_for(repo, kind, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
-		path, _ride_day_of(state)))
+		path, state.absolute_day()))
 
 
 ## Days for a courier sent now to reach `to_px` (a supply town: the supply
 ## orders ride to the town, not the column) — eta_days to a place.
 static func eta_days_to(repo: DataRepository, state: GameState, kind: String, to_px: Vector2) -> int:
-	var from := origin(repo, state)
-	var path := path_between(repo, from, to_px)
+	var from := KingSystem.origin(repo, state)
+	var path := RoadGraph.ride_between(repo, from, to_px)
 	return days_for(repo, kind, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
-		path, _ride_day_of(state)))
+		path, state.absolute_day()))
 
 
 ## Days until `code` stands at `dest_px` if a march there were ordered now —
@@ -354,71 +229,25 @@ static func days_to_arrival(repo: DataRepository, state: GameState, code: String
 		march.waypoints_px(repo))
 
 
-## One DAY on the road for every courier, in id order (TickEngine, after
-## the day's marches are set up: an order delivered today is marched
-## on from tomorrow). Returns the day's events for the news bar; his setting
-## out is said when the day he rides begins (setting_out), not here.
-static func ride_day(repo: DataRepository, state: GameState) -> Array:
-	var events: Array = []
-	var today := state.absolute_day()
-	for i in state.couriers.size():
-		StateRecord.edit_at(state.couriers, i).touch()
-	var keep: Array[Courier] = []
-	for c in __by_id(state):
-		if ride_one(repo, state, c, today, events):
-			keep.append(c)
-	state.couriers = keep
-	# a decree whose last courier is home files its reach letter
-	LawSystem.close_rides(repo, state, events)
-	return events
-
-
-static func __by_id(state: GameState) -> Array[Courier]:
+static func in_order(state: GameState) -> Array[Courier]:
 	var list := state.couriers.duplicate()
 	list.sort_custom(func(a: Courier, b: Courier) -> bool: return a.id < b.id)
 	return list
 
 
-## One day of courier `c`, who is the caller's to write; false when he is done (delivered, lost, or
-## out of time).
-static func ride_one(repo: DataRepository, state: GameState, c: Courier, today: int, events: Array) -> bool:
-	if c.is_letter():
-		return PrisonerCommunications.ride(repo, state, c, today, events)
-	if not state.regiments.has(c.target) and c.orders.any(func(o: CourierOrder) -> bool: return o is CourierOrder.Warrant):
-		__lapse_warrants(repo, state, c, Msg.make("army.warrant.target_not_ours"))
-		events.append(event_of("lost", c))
-		return false
-	if __lost_his_unit(repo, state, c):
-		__lapse_warrants(repo, state, c, Msg.make("army.warrant.target_lost"))
-		events.append(event_of("lost", c))
-		return false
-	c.days += 1
-	if c.days > int(repo.bal("courier_max_days")):
-		__lapse_warrants(repo, state, c, Msg.make("army.warrant.deadline_passed"))
-		events.append(_spy_placed(repo, state, c, event_of("fuse", c)))
-		return false
-	__aim_anew(repo, state, c)
-	@warning_ignore("return_value_discarded")  # the budget left matters only to the preview
-	advance(repo, state, c, today, events)
-	if not c.path.is_empty():
-		return true
-	events.append(SpySystem.observe(repo, state, c) if c.is_spy() else deliver(repo, state, c))
-	return false
-
-
 ## Whether the unit he rides for is gone.
-static func __lost_his_unit(repo: DataRepository, state: GameState, c: Courier) -> bool:
+static func lost_his_unit(repo: DataRepository, state: GameState, c: Courier) -> bool:
 	return c.chases() and (Units.row(repo, c.target, state) == null or Units.is_foe(state, c.target)
 		or Units.record_or_start(repo, state, c.target) == null)
 
 
 ## Turns his road after whomever he rides to: the king, or a column that has moved.
-static func __aim_anew(repo: DataRepository, state: GameState, c: Courier) -> void:
+static func aim_anew(repo: DataRepository, state: GameState, c: Courier) -> void:
 	if c.is_king_report():
 		var king := KingSystem.position(state)
 		if king != c.aim():
 			c.aim_at(king)
-			c.path = path_between(repo, MapCoords.metres_to_pack(repo, c.at()), MapCoords.metres_to_pack(repo, king))
+			c.path = RoadGraph.ride_between(repo, MapCoords.metres_to_pack(repo, c.at()), MapCoords.metres_to_pack(repo, king))
 	elif not c.fixed_point():
 		reaim(repo, state, c)
 
@@ -429,47 +258,13 @@ static func __aim_anew(repo: DataRepository, state: GameState, c: Courier) -> vo
 ## delivery are never the same moment. Nothing is written.
 static func setting_out(repo: DataRepository, state: GameState, after: int) -> Array:
 	var out: Array = []
-	for c in __by_id(state):
+	for c in in_order(state):
 		if c.id <= after or c.days > 0:
 			continue
-		var e := _spy_placed(repo, state, c, event_of("set_out", c))
+		var e := spy_placed(repo, state, c, event_of("set_out", c))
 		e["capital"] = 1 if _at_capital(repo, c) else 0
 		out.append(e)
 	return out
-
-
-## Where a courier's NEXT day on the road takes him: the kernel's own ride run
-## on a copy, so the map draws him riding it as the day passes instead of a
-## day behind. He rides evenly to the day's end, so his ride takes the whole of it, and when it
-## ends his errand the map fades him out then. Nothing of `state` or `c` is written.
-static func ride_ahead(repo: DataRepository, state: GameState, c: Courier) -> Ahead:
-	var ahead := Ahead.new()
-	if __lost_his_unit(repo, state, c):
-		return ahead
-	var copy := c.clone()
-	if not c.is_letter():
-		__aim_anew(repo, state, copy)
-	elif not Msg.is_blank(PrisonerCommunications.prepare(repo, state, copy)):
-		return ahead
-	var before := copy.path.duplicate()
-	var day := _ride_day_of(state)
-	var pace := day_pace(repo, state, copy, day)
-	var left := advance(repo, state, copy, day, [])
-	ahead.points = passed_points(before, copy.path.size(), copy.at())
-	ahead.share = 1.0 - float(left) / float(pace) if pace > 0 else 1.0
-	ahead.ends = copy.path.is_empty()
-	return ahead
-
-
-## The day now running's march of a regiment, whole metres: the corners of its route it
-## passes today (a detour's too), then where the day leaves it (ArmyMarch.march_ahead on a
-## copy of its row; `ground` as there). A courier delivering today changes nothing: his
-## order takes effect as the day ENDS, after the march. Nothing is written.
-static func day_path_of(repo: DataRepository, state: GameState, code: String, ground: MarchGround) -> Array:
-	var record: Regiment = state.regiments.get(code)
-	var entry: Regiment = record.clone() as Regiment if record != null else null
-	var walked := ArmyMarch.march_ahead(repo, state, code, entry, ground)
-	return walked.passed + [walked.at]
 
 
 ## The points (whole metres) a courier passed on a day: the waypoints his road
@@ -559,174 +354,15 @@ static func _note_slow(repo: DataRepository, state: GameState, c: Courier, weath
 	if c.slow_spell == spell:
 		return
 	c.slow_spell = spell
-	events.append(_spy_placed(repo, state, c, event_of("slow", c, weather)))
+	events.append(spy_placed(repo, state, c, event_of("slow", c, weather)))
 
 
 ## A spy rides for no regiment: his event names the place he was sent to,
 ## so the news bar can say where.
-static func _spy_placed(repo: DataRepository, state: GameState, c: Courier, e: Dictionary) -> Dictionary:
+static func spy_placed(repo: DataRepository, state: GameState, c: Courier, e: Dictionary) -> Dictionary:
 	if c.is_spy():
-		e["place"] = Intel.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))
+		e["place"] = MapManors.place_label(repo, state, MapCoords.metres_to_pack(repo, c.aim()))
 	return e
-
-
-## His orders take effect in the sequence they were given — each unless the
-## column already obeys a NEWER one of its sort (a higher courier id), in
-## which case that one is set aside. A courier who reached the column files
-## ONE receipt naming them all; a supply order riding to its town files none
-## (the supply dispatch tells of it). His event is "delivered" when any order
-## was; a supply point that set its wagons rolling adds `supply` (SupplyLines'
-## set_out events, the day's dispatch).
-static func deliver(repo: DataRepository, state: GameState, c: Courier) -> Dictionary:
-	if c.is_king_report():
-		__hand_over_report(repo, state, (c.first() as CourierOrder.Report).report)
-		return event_of("delivered", c)
-	# a decree writes its place's law and touches no order of the column
-	if c.first() is CourierOrder.Decree:
-		return LawSystem.deliver(repo, state, c)
-	# a summons is answered by its house the day it arrives
-	if c.house_bound():
-		HouseSummons.arrive(repo, state, (c.first() as CourierOrder.Summons).house)
-		return event_of("delivered", c)
-	var said: Array = []
-	var type := Delivery.STALE
-	var delivered := false
-	var rolling: Array = []
-	for order in c.orders:
-		var done := deliver_one(repo, state, c, order)
-		type = done.type
-		delivered = delivered or type == Delivery.DELIVERED
-		said.append(done.said)
-		if not done.set_out.is_empty():
-			rolling.append(done.set_out)
-	var ev := event_of(Delivery.DELIVERED if delivered else type, c)
-	if not rolling.is_empty():
-		ev["supply"] = rolling
-	if c.to_town() == "" and said.any(func(t: Variant) -> bool: return not Msg.is_ok(t)):
-		MissiveLog.add(repo, state, MissiveWriter.receipt(repo, state, c.target, said))
-	return ev
-
-
-static func __hand_over_report(repo: DataRepository, state: GameState, report: KingReport) -> void:
-	BattleEvents.receive_report(state, report)
-	var facts: Array[Missive.Fact] = []
-	for fact in report.facts:
-		facts.append(fact.clone() as Missive.Fact)
-	if facts.is_empty():
-		facts.append(Missive.Said.new("battle_report", Msg.make("letter.label.report"), Msg.make("letter.battle_report_reached")))
-	var letter := Missive.new("king_report", "credible", state.absolute_day(),
-		MapTarget.king().placed(MapCoords.metres_to_pack(repo, KingSystem.position(state))),
-		report.title if report.holds("title") else Msg.make("letter.title.king_report"), facts)
-	letter.battle = Missive.Fought.of_report(report)
-	MissiveLog.add(repo, state, letter)
-
-
-## What a courier whose orders newer ones overtook says (a receipt's line), a message.
-static func stale_said() -> Dictionary:
-	return Msg.make("courier.said.stale")
-
-
-## Lapses the warrants a courier carries, for `reason`.
-static func __lapse_warrants(repo: DataRepository, state: GameState, c: Courier, reason: Variant) -> void:
-	for order in c.orders:
-		if order is CourierOrder.UnitWarrant:
-			BattleTaskSystem.invalidate_task(state, order.unit_task_id, reason)
-		elif order is CourierOrder.AreaWarrant:
-			ArmyTasks.lapse(state, order.army_task_id, order.task_revision, c.target, reason)
-		elif order is CourierOrder.BattleWarrant:
-			BattleOrders.invalidate(repo, state, order.battle_order_id, reason)
-
-
-static func __stale() -> Delivery:
-	return Delivery.new(Delivery.STALE, stale_said())
-
-
-## Delivers one of a courier's orders to the unit he rides to; `local`: the king gives it himself.
-static func deliver_one(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder, local := false) -> Delivery:
-	if order is CourierOrder.Warrant:
-		return __deliver_warrant(repo, state, c.target, order)
-	if order is CourierOrder.Supply or order is CourierOrder.Carry:
-		var supplied := SupplyLines.deliver(repo, state, c, order)
-		supplied.said = stale_said() if supplied.type == Delivery.STALE else MissiveWriter.order_said(repo, state, order)
-		return supplied
-	if order.action_code == "BATTLE_FORMATION":
-		# A formation courier from an old save arrives to retired formations.
-		return Delivery.new(Delivery.LAPSED, Msg.make(BattleFormation.RETIRED))
-	var code := c.target
-	var entry: Regiment = state.regiments.get(code)
-	if order is CourierOrder.Stance:
-		return _deliver_stance(repo, state, c, order, entry)
-	if entry != null and entry.order_id > c.id:
-		return __stale()
-	match order.action_code:
-		"ARMY_MARCH":
-			if state.military_rosters.has(code):
-				var commander := UnitRoster.commander_of(state, code)
-				if commander == "" or not MilitaryCommanders.eligible_for_unit(repo, state, code, commander):
-					return Delivery.new(Delivery.LAPSED, Msg.make("courier.said.no_commander"))
-			var march := order as CourierOrder.March
-			ArmyRoute.set_march_m(repo, state, code, march.dest(), march.waypoints(), not local)
-			if march.foe != "" and state.regiments.has(code):
-				Regiment.edit_of(state, code).follow_foe = march.foe
-		"ARMY_GARRISON":
-			ArmyRoute.set_garrison(repo, state, code)
-		"ARMY_SEAT":
-			if entry != null:
-				Regiment.edit_of(state, code).unset("follow_foe")
-			if not ArmyGround.take_seat(repo, state, code):
-				if state.regiments.has(code):
-					Regiment.edit_of(state, code).order_id = c.id
-				return Delivery.new(Delivery.LAPSED)
-	if state.regiments.has(code):
-		Regiment.edit_of(state, code).order_id = c.id
-	return Delivery.new(Delivery.DELIVERED, MissiveWriter.order_said(repo, state, order))
-
-
-static func __deliver_warrant(repo: DataRepository, state: GameState, code: String, order: CourierOrder.Warrant) -> Delivery:
-	if order is CourierOrder.AreaWarrant:
-		var got := ArmyTasks.receive(repo, state, order.army_task_id, order.task_revision, code)
-		match got.status:
-			ArmyTasks.Receipt.SUPERSEDED:
-				return __stale()
-			ArmyTasks.Receipt.RECEIVED, ArmyTasks.Receipt.CANCELLED:
-				return Delivery.new(Delivery.DELIVERED, got.said)
-		return Delivery.new(Delivery.LAPSED, got.said)
-	if order is CourierOrder.BattleWarrant:
-		if not state.battle_orders.has(order.battle_order_id):
-			return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.warrant_unknown"))
-		var fought := BattleOrders.deliver(repo, state, order.battle_order_id)
-		return Delivery.new(Delivery.DELIVERED if fought.status == BattleOrder.DELIVERED else Delivery.LAPSED, fought.reason)
-	var id: String = (order as CourierOrder.UnitWarrant).unit_task_id
-	var task := BattleTaskSystem.task_by_id(state, id)
-	if task == null:
-		return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.unit_task_unknown_warrant"))
-	if task.request.unit != code:
-		return Delivery.new(Delivery.LAPSED, Msg.make("order.refused.unit_task_other_recipient"))
-	task = BattleTaskSystem.deliver_task(repo, state, id)
-	return Delivery.new(Delivery.DELIVERED if task.status == UnitTask.RECEIVED else Delivery.LAPSED, task.reason)
-
-
-## A standing battle order (ARMY_STANCE) has its own newest-wins count
-## (`stance_order_id`), apart from the march's: it waits in `stance_next` and
-## BattleSystem.settle_stances makes it the stance at the end of the day's
-## battles, so it fights from the next day. A front's `on_arrival` stance is
-## parked as `hold_after` {stance, facing, id} while its march (the same
-## courier's, delivered just before) runs, and ArmyMarch.march_day gives it
-## on the day the column arrives; a stale march (a newer order_id) makes it
-## stale too, and a column not marching takes it at once.
-static func _deliver_stance(repo: DataRepository, state: GameState, c: Courier, order: CourierOrder.Stance, entry: Regiment) -> Delivery:
-	if entry == null or entry.stance_order_id > c.id:
-		return __stale()
-	var stance := order.stance if order.stance != "" else ArmySystem.STANCE_DEFAULT
-	var done := Delivery.new(Delivery.DELIVERED, MissiveWriter.order_said(repo, state, order))
-	if order.on_arrival:
-		if entry.order_given() != (order.march_order_id if order.march_order_id >= 0 else c.id):
-			return __stale()
-		if entry.order == ArmySystem.ORDER_MARCH:
-			Regiment.edit_of(state, c.target).hold_after = Regiment.HoldAfter.new(stance, maxi(order.facing, 0), c.id)
-			return done
-	ArmyRoute.apply_hold(Regiment.edit_of(state, c.target), stance, order.facing, c.id)
-	return done
 
 
 ## Whether he stands on the capital's own spot — where dispatch puts him when
@@ -771,186 +407,3 @@ static func pending_for(state: GameState, code: String) -> Courier:
 static func riding_march(state: GameState, code: String) -> CourierOrder.March:
 	var c := pending_for(state, code)
 	return c.march_order() as CourierOrder.March if c != null else null
-
-
-## Whom a courier's `target` names, for a line's {regiment}: the king ("" for a
-## battle report, "king" for a prisoner letter's answer) and a foreign court
-## ("realm:<kingdom>") as messages, else the regiment's code.
-static func recipient(target: String) -> Variant:
-	if target in ["", PrisonerCommunications.TO_KING]:
-		return Msg.make("courier.to_king")
-	if target.begins_with(PrisonerCommunications.TO_REALM):
-		return Msg.make("courier.to_court", {"kingdom": target.trim_prefix(PrisonerCommunications.TO_REALM)})
-	return target
-
-
-static func _town_label(repo: DataRepository, town: String) -> String:
-	return repo.burg_label(town)
-
-
-## The news bar's line for a ride_day event, a message ("" for none).
-static func headline(repo: DataRepository, e: Dictionary) -> Variant:
-	if e.has("law"):
-		return _law_headline(repo, e)
-	if e.has("house"):
-		match String(e.get("type", "")):
-			"set_out":
-				return Msg.make("news.courier.summons_rides", {"house": String(e["house"])})
-			"delivered":
-				return Msg.make("news.courier.summons_delivered", {"house": String(e["house"])})
-			"fuse":
-				return Msg.make("news.courier.summons_fuse", {"house": String(e["house"])})
-		return ""
-	if e.has("battle_place"):
-		return __report_headline(repo, e)
-	var regiment: Variant = recipient(String(e.get("regiment", "")))
-	match String(e.get("type", "")):
-		"set_out":
-			if not Msg.is_blank(e.get("place", "")):
-				if int(e.get("capital", 0)) == 1:
-					return Msg.make("news.courier.spy_leaves_capital", {"place": e["place"]})
-				return Msg.make("news.courier.spy_rides", {"place": e["place"]})
-			if String(e.get("town", "")) != "":
-				if int(e.get("capital", 0)) == 1:
-					return Msg.make("news.courier.supply_leaves_capital", {"town": String(e["town"]), "regiment": regiment})
-				return Msg.make("news.courier.supply_rides", {"town": String(e["town"]), "regiment": regiment})
-			if int(e.get("capital", 0)) == 1:
-				return Msg.make("news.courier.leaves_capital", {"regiment": regiment})
-			return Msg.make("news.courier.rides", {"regiment": regiment})
-		"spy_report":
-			return Msg.make("news.courier.spy_reports", {"place": e.get("place", "")})
-		"delivered":
-			if String(e.get("town", "")) != "":
-				return Msg.make("news.courier.supply_delivered", {"regiment": regiment, "town": String(e["town"])})
-			if Msg.is_message(regiment):
-				return Msg.make("news.courier.letter_delivered", {"recipient": regiment})
-			return Msg.make("news.courier.delivered", {"regiment": regiment})
-		"stale":
-			return Msg.make("news.courier.stale", {"regiment": regiment})
-		"lapsed":
-			return Msg.make("news.courier.seat_lapsed", {"regiment": regiment})
-		"lost":
-			return Msg.make("news.courier.lost", {"regiment": regiment})
-		"fuse":
-			if not Msg.is_blank(e.get("place", "")):
-				return Msg.make("news.courier.spy_fuse", {"place": e["place"]})
-			if Msg.is_message(regiment):
-				return Msg.make("news.courier.letter_fuse", {"recipient": regiment})
-			return Msg.make("news.courier.fuse", {"regiment": regiment})
-		"slow":
-			var wx: Variant = Weather.label_of(repo, String(e.get("weather", "")))
-			if not Msg.is_blank(e.get("place", "")):
-				return Msg.make("news.courier.spy_slow", {"place": e["place"], "weather_lower": wx})
-			return Msg.make("news.courier.slow", {"regiment": regiment, "weather_lower": wx})
-	return ""
-
-
-## The line for a battle report's courier: it names the battle's place.
-static func __report_headline(repo: DataRepository, e: Dictionary) -> Variant:
-	var words := {"place": e["battle_place"]}
-	match String(e["type"]):
-		"set_out":
-			return Msg.make("news.courier.report_rides", words)
-		"delivered":
-			return Msg.make("news.courier.report_delivered", words)
-		"fuse":
-			return Msg.make("news.courier.report_fuse", words)
-		"slow":
-			words["weather_lower"] = Weather.label_of(repo, String(e["weather"]))
-			return Msg.make("news.courier.report_slow", words)
-	return ""
-
-
-## The news bar's lines for a batch of courier events (setting_out's, or a
-## day's ride_day), in order. A decree's couriers are said as the DECREE, not
-## one by one: their setting out is ONE line per decree ("The decree on <law>
-## is sent: N couriers."), their deliveries and weather nothing, and the
-## event that closes the decree (`reach`, LawSystem.close_rides) ONE line —
-## "is in force everywhere" when it reached every place, else how many it
-## reached. A decree's couriers set aside, lost or out of time in the batch
-## are ONE counted line ("N couriers of the decree on <law> were set aside"),
-## a lone one its `headline`, and one that a house lays aside is said by its place — so an event that overrides a riding decree is
-## no flood. Every other courier is said by `headline`. The lines are
-## messages.
-static func news(repo: DataRepository, events: Array) -> Array:
-	var counts := {}
-	var missed := {}  # law#decree_id -> [set aside, lost or out of time]
-	for e: Dictionary in events:
-		if not e.has("law"):
-			continue
-		var k := "%s#%d" % [String(e["law"]), int(e.get("decree_id", 0))]
-		var type := String(e.get("type", ""))
-		if type == "set_out":
-			counts[k] = int(counts.get(k, 0)) + 1
-		elif type in ["stale", "lost", "fuse"]:
-			var m: Array = missed.get(k, [0, 0])
-			m[0 if type == "stale" else 1] += 1
-			missed[k] = m
-	var out: Array = []
-	var said := {}
-	for e: Dictionary in events:
-		if not e.has("law"):
-			var line: Variant = headline(repo, e)
-			if not Msg.is_blank(line):
-				out.append(line)
-			continue
-		var law := String(e["law"])
-		var k := "%s#%d" % [String(e["law"]), int(e.get("decree_id", 0))]
-		match String(e.get("type", "")):
-			"set_out":
-				if not said.has(k):
-					said[k] = true
-					var n := int(counts[k])
-					out.append(Msg.make("news.decree.sent", {"law_label": law, "n": n}))
-			"laid_aside":
-				out.append(headline(repo, e))
-			"stale", "lost", "fuse":
-				var m: Array = missed[k]
-				if int(m[0]) + int(m[1]) == 1:
-					out.append(headline(repo, e))
-				elif not said.has("missed " + k):
-					said["missed " + k] = true
-					var p := {"count": int(m[0]) + int(m[1]), "law_label": law}
-					out.append(Msg.make("news.decree.set_aside", p) if int(m[1]) == 0
-						else (Msg.make("news.decree.lost", p) if int(m[0]) == 0
-						else Msg.make("news.decree.set_aside_or_lost", p)))
-		if e.has("reach"):
-			var r: Dictionary = e["reach"]
-			var p := {"law_label": law, "reached": int(r["reached"]), "total": int(r["total"]), "n": int(r["days"])}
-			if int(r["reached"]) >= int(r["total"]):
-				out.append(Msg.make("news.decree.in_force_everywhere", p))
-			else:
-				out.append(Msg.make("news.decree.reached", p))
-	return out.filter(func(l: Variant) -> bool: return not Msg.is_blank(l))
-
-
-## A decree's courier in the news (headline): the law by its label, the
-## place by its name.
-static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
-	var law := String(e["law"])
-	var target := String(e.get("regiment", ""))
-	var place := LawSystem.place_label(repo, null, target)
-	var to_place := target.begins_with(LawsHeld.PROVINCE_PREFIX) or target.begins_with(LawsHeld.TOWN_PREFIX)
-	match String(e.get("type", "")):
-		"set_out":
-			if int(e.get("capital", 0)) == 1:
-				return Msg.make("news.decree.courier_leaves_capital", {"place": place, "law_label": law})
-			return Msg.make("news.decree.courier_rides", {"place": place, "law_label": law})
-		"delivered":
-			return Msg.make("news.decree.in_force_at", {"law_label": law, "place": place})
-		"stale":
-			return Msg.make("news.decree.stale", {"law_label": law, "place": place})
-		"laid_aside":
-			return Msg.make("news.decree.laid_aside", {"law_label": law, "place": place})
-		"lost":
-			if not to_place:
-				return Msg.make("news.decree.unit_gone", {"law_label": law, "place": place})
-			if target.begins_with(LawsHeld.PROVINCE_PREFIX):
-				return Msg.make("news.decree.province_lost", {"law_label": law, "place": place})
-			return Msg.make("news.decree.no_host", {"law_label": law, "place": place})
-		"fuse":
-			return Msg.make("news.decree.fuse", {"law_label": law, "place": place})
-		"slow":
-			var wx: Variant = Weather.label_of(repo, String(e.get("weather", "")))
-			return Msg.make("news.decree.slow", {"law_label": law, "place": place, "weather_lower": wx})
-	return ""

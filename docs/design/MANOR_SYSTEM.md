@@ -33,14 +33,14 @@ once, at the manor (invariant 11).
 ## 2. Ownership — houses
 
 - **A house is a family name** (`Character.family_name`,
-  `house_bindings.csv`, `MapObjects.house_name_of`). What a house of the
+  `house_bindings.csv`, `MapManors.house_name_of`). What a house of the
   player's realm has besides its land — a purse, unpaid dues, a memory — is
   its record in `GameState.houses` (`HouseContract`, `ECONOMY_SYSTEM.md`
   §4). A manor's owner is a family-name string, and
   "the crown" is the player's family (`MapManors.crown`: the `you`
   character's family name, else `GameState.player_setup.family_name`).
 - **Default owner** of an unmoved manor = the house of its province
-  (`MapObjects.house_name_of`: the `house_bindings.csv` family, else a house
+  (`MapManors.house_name_of`: the `house_bindings.csv` family, else a house
   named after the seat). When that house is the royal house under the name it
   had before character creation renamed it (`player_setup.house_was`), the
   manor is the crown's. So the pack needs no ownership column: every manor

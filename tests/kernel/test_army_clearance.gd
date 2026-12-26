@@ -499,7 +499,7 @@ func test_the_days_path_carries_the_corners_a_detour_splices_in() -> void:
 	_stand(s, ids[0], o + Vector2i(10000, 0))
 	_stand(s, ids[1], o)
 	_march(s, ids[1], o + Vector2i(20000, 0))
-	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
+	var path := ArmyMarch.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(d))), "the piece walks the unit's far corner, not through it")
 	assert_eq(path[path.size() - 1], ArmyMarch.march_ahead(repo, s, ids[1],
 		s.regiments[ids[1]].clone(), MarchGround.of(repo, s)).at)
@@ -641,7 +641,7 @@ func test_the_invasion_keeps_every_pair_clear_each_day_across_a_save() -> void:
 				if "%s|%s" % [units[i].code, units[j].code] in escaped:
 					continue
 				# a unit in a battle stands by its lines, not by the march's clearance
-				if BattleSystem.battle_of(s, units[i].code) != null or BattleSystem.battle_of(s, units[j].code) != null:
+				if Battle.of(s, units[i].code) != null or Battle.of(s, units[j].code) != null:
 					continue
 				if units[i].marching != units[j].marching and not b.enemies(units[i].code, units[j].code):
 					continue
@@ -699,7 +699,7 @@ func test_each_seed_establishes_a_siege_with_only_physically_deployed_columns() 
 							assert_eq(e.order, ArmySystem.ORDER_GARRISON)
 							assert_eq(Vector2i(e.dest_x_m, e.dest_y_m), Vector2i(e.x_m, e.y_m))
 							assert_true((e.march.route_m as Array).is_empty())
-						elif BattleSystem.battle_of(s, c) == null:
+						elif Battle.of(s, c) == null:
 							saw_remote_column = true
 							assert_eq(e.order, ArmySystem.ORDER_MARCH, "free remote columns continue their independent march")
 			assert_eq(SiegeSystem.attack_power(repo2, s, town), expected_attack, "only actual stationed strength contributes")
@@ -821,7 +821,7 @@ func test_a_detour_then_an_enemy_halt_keeps_the_drawn_corners() -> void:
 	_stand(s, ids[1], o)
 	_foe(s, f, o + Vector2i(24000, 0))
 	_march(s, ids[1], o + Vector2i(35000, 0))
-	var path := CourierSystem.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
+	var path := ArmyMarch.day_path_of(repo, s, ids[1], MarchGround.of(repo, s))
 	assert_true(path.has(o + Vector2i(10000, MarchClearance.r8(_d(ids[0], ids[1])))),
 		"halting after a detour preserves the corner around the standing friendly unit")
 	var copy: Regiment = s.regiments[ids[1]].clone()

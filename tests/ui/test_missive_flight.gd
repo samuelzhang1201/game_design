@@ -253,7 +253,7 @@ func test_the_news_bar_says_that_the_enemy_is_in_the_realm() -> void:
 	var r: GameRoot = await _root()
 	session.clock.set_speed(2)
 	var id: int = session.fixture(func(st: GameState) -> Variant: return MissiveLog.add(session.kernel.data, st,
-		MissiveWriter.border_crossed(session.kernel.data, st, "foray", Vector2i(1000000, 1000000))))
+		SightLetters.border_crossed(session.kernel.data, st, "foray", Vector2i(1000000, 1000000))))
 	watch_signals(session)
 	r.reports.on_new_missives([id])
 	assert_eq(get_signal_parameters(session, "news_published")[0], MissiveLog.find(session.kernel.state, id).title)

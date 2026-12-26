@@ -147,7 +147,7 @@ func __men(state: GameState, foes: bool) -> int:
 		for host: String in HostMind.hosts_in(__repo, state, __roles):
 			codes.append_array(HostMind.regiments_of(state, host))
 	else:
-		codes = state.regiments.keys().filter(func(c: String) -> bool: return TownMilitia.town_of(state, c) == "")
+		codes = state.regiments.keys().filter(func(c: String) -> bool: return Regiment.militia_town_of(state, c) == "")
 	return codes.reduce(func(sum: int, c: String) -> int: return sum + MilitaryRoster.living(state, c), 0)
 
 
@@ -173,7 +173,7 @@ func __raise(state: GameState) -> Array:
 ## attack order sends it; the others come back to the muster town.
 func __strike(state: GameState, army: Array) -> void:
 	var free: Array = army.filter(func(c: String) -> bool:
-		if not state.regiments.has(c) or not Units.can_fight(__repo, state, c) or BattleSystem.battle_of(state, c) != null:
+		if not state.regiments.has(c) or not Units.can_fight(__repo, state, c) or Battle.of(state, c) != null:
 			return false
 		var unit: Regiment = state.regiments[c]
 		return unit.tie.disengaging == 0 and unit.tie.let_go_until < 0 and unit.morale >= 40 and not unit.tie.captured)
@@ -185,7 +185,7 @@ func __strike(state: GameState, army: Array) -> void:
 		if near.size() > body.size():
 			body = near
 	var foes: Array = Sight.seen_foes(__repo, state).filter(func(f: String) -> bool:
-		return Units.can_fight(__repo, state, f) and not BattleRetreat.homeward(state, f)).map(func(f: String) -> Array:
+		return Units.can_fight(__repo, state, f) and not HostMind.homeward(state, f)).map(func(f: String) -> Array:
 			return [MapCoords.dist2(Units.at_m(__repo, state, f), Units.at_m(__repo, state, body[0])), f])
 	foes.sort()
 	if body.size() >= BODY and not foes.is_empty() and foes[0][0] <= REACH_M * REACH_M:

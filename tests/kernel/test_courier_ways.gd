@@ -52,7 +52,7 @@ func test_a_courier_rides_the_river() -> void:
 	repo.routes = {"r1": {"group": "roads", "polyline": PackedVector2Array([Vector2(0, 0), Vector2(10, 0)])}}
 	repo.rivers = {"rv": {"polyline": PackedVector2Array([Vector2(10, 0), Vector2(10, 10), Vector2(20, 10)])}}
 	repo.derived_cache.drop(&"road_graph")
-	var path := CourierSystem.path_between(repo, Vector2(0, 0), Vector2(20, 10))
+	var path := RoadGraph.ride_between(repo, Vector2(0, 0), Vector2(20, 10))
 	assert_eq(path, [[10000, 0, "road"], [10000, 10000, "river"], [20000, 10000, "river"], [20000, 10000, "offroad"]])
 
 

@@ -37,7 +37,7 @@ func test_a_unit_stands_in_four_files_by_three_ranks_and_thins_from_the_back() -
 	var foe := String(state.foes.keys()[0])
 	Personnel.replace(repo, state, foe, 950)
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty(), "real contact starts the battle")
-	var battle := BattleSystem.battle_of(state, foe)
+	var battle := Battle.of(state, foe)
 	assert_true((battle.ground.cells as Dictionary).has(foe), "the unit holds a cell")
 	assert_false(battle.to_dict().has("groups"), "the kernel keeps no figure")
 	var ctx := Map3DContext.new(repo, {"pack_origin": [0, 0], "m_per_px": 50.0})
@@ -287,7 +287,7 @@ func test_a_unit_moved_or_turned_on_the_same_day_is_drawn_anew() -> void:
 	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code).key(), drawn, "and its figures are placed anew")
 	key = Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game)
 	drawn = Map3DBattleGroups.sample(ctx, ctx.game, code).key()
-	BattleSystem.edit_by_id(state, battle.id).ground.deployment_axis_deg = 37
+	Battle.edit_of(state, battle.id).ground.deployment_axis_deg = 37
 	assert_ne(Map3DUnitBuild.roster_key(layer.ctx, layer.ctx.game), key, "the way the lines face is seen too")
 	assert_ne(Map3DBattleGroups.sample(ctx, ctx.game, code).key(), drawn)
 	assert_eq(Map3DBattleGroups.sample(ctx, ctx.game, code).facing_deg, 37)
@@ -663,7 +663,7 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 	var foe := String(state.foes.keys()[0])
 	Personnel.replace(repo, state, foe, 1000)
 	assert_false(BattleContacts.discover_contacts(repo, state).is_empty())
-	var battle := BattleSystem.battle_of(state, foe)
+	var battle := Battle.of(state, foe)
 	battle.ground = Battle.Ground.new()
 	battle.pending_round = PendingRound.from_dict({"roll": 7})
 	battle.extra.merge({"groups": {foe: [{"slot": 0, "count": 1000, "role": "front", "x_m": 0, "y_m": 0}]},
@@ -676,7 +676,7 @@ func test_an_older_saves_battle_is_drawn_from_its_units_points() -> void:
 		if laid_out:
 			battle.pending_round = null
 			assert_eq(MilitaryReorganization.reconcile(repo, state).status, Progress.COMPLETE)
-			battle = BattleSystem.battle_of(state, foe)
+			battle = Battle.of(state, foe)
 			assert_gt(battle.ground.cells_version, 0)
 			assert_false(battle.to_dict().has("groups"))
 		var sampled := Map3DBattleGroups.sample(ctx, ctx.game, foe)

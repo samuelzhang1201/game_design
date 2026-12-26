@@ -48,7 +48,7 @@ func _init() -> void:
 	if row != null:
 		print("  %s, %s, population %s, area %s" % [row.full_name,
 			row.kingdom_code, row.population, row.area])
-	print("  house           %s" % MapObjects.house_name_of(repo, province))
+	print("  house           %s" % MapManors.house_name_of(repo, province))
 	print("  controller      %s" % MapManors.controller_of(repo, state, province))
 	print("  month           %s" % [RealmEconomy.province(repo, state, province)])
 	var nb: Dictionary = MapManors.province_neighbours(repo)

@@ -163,7 +163,7 @@ static func kingdom_lines(repo: DataRepository, kingdom: Kingdom,
 		Msg.make("card.kingdom.neighbors", {"items": neighbors}) if not neighbors.is_empty() else Msg.make("card.kingdom.no_neighbors"),
 	]
 	if foreign:
-		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_word(Intel.stance_of(repo, state, code))}))
+		lines.append(Msg.make("card.kingdom.stance", {"what": Intel.stance_word(ForeignCourts.stance_of(repo, state, code))}))
 		if state != null:
 			lines.append(Msg.make("card.kingdom.wealth", {"what": Intel.wealth_word(repo, Intel.kingdom_wealth_tier(repo, state, code))}))
 	# the grievance the crown's foraging has stored there
@@ -174,20 +174,4 @@ static func kingdom_lines(repo: DataRepository, kingdom: Kingdom,
 	return lines
 
 static func house_of(repo: DataRepository, province_code: String) -> Dictionary:
-	return Msg.make("card.house", {"house": house_name_of(repo, province_code)})
-
-## The same house as a bare family name — what Character.family_name and
-## GameState.manor_owner carry (MapManors).
-static func house_name_of(repo: DataRepository, province_code: String) -> String:
-	var bound := String(repo.house_bindings.get(province_code, ""))
-	if bound != "":
-		return bound
-	var province: Province = repo.provinces.get(province_code)
-	if province == null:
-		return province_code
-	return repo.burgs[province.capital_burg].label if repo.burgs.has(province.capital_burg) else province.label
-
-## Whether the player's realm holds the province NOW.
-static func province_is_players(repo: DataRepository, state: GameState,
-		province_code: String) -> bool:
-	return MapOwnership.owner_of(repo, state, province_code) == repo.resolve_realm("player_realm")
+	return Msg.make("card.house", {"house": MapManors.house_name_of(repo, province_code)})

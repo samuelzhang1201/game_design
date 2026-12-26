@@ -114,7 +114,7 @@ func test_reward_respects_reservations_and_reports_actual_clamp() -> void:
 	f.state.metrics.treasury = 10.0
 	f.state.battle_orders.test = BattleOrder.new()
 	f.state.battle_orders.test.reserved_gold = 4
-	assert_eq(BattleOrders.available_gold(f.state), 6)
+	assert_eq(Purses.available_gold(f.state), 6)
 	assert_eq(BattleEvents.choose(f.repo, f.state, event.token, "rally").status, "invalid")
 	f.state.battle_orders.clear()
 	Regiment.edit_of(f.state, f.code).morale = 96
@@ -375,7 +375,7 @@ func test_reports_route_each_battle_and_only_arrival_publishes_frozen_receipts()
 	assert_false(str(frozen.to_dict()).contains("CHANGED AFTER DISPATCH"))
 	var courier: Courier = state.couriers[0]
 	state.day = 12
-	CourierSystem.deliver(f.repo, state, courier)
+	CourierArrivals.deliver(f.repo, state, courier)
 	assert_eq(state.king_state.battle_reports.size(), 1)
 	assert_eq(state.battle_events["test-report-430"].received_day, 12)
 	assert_eq(state.battle_events["test-report-431"].received_day, -1)
@@ -409,7 +409,7 @@ func test_a_day_whose_events_carry_no_place_is_reported_from_the_battle() -> voi
 		assert_eq(state.missives.size(), 1)
 		if state.missives.is_empty():
 			continue
-		var place := Words.text(f.repo, state, BattleSystem.place_label(f.repo, state, f.battle.town, f.battle.at()))
+		var place := Words.text(f.repo, state, MapManors.field_label(f.repo, state, f.battle.town, f.battle.at()))
 		assert_ne(place, "")
 		var letter: Missive = state.missives[0]
 		assert_eq(Words.text(f.repo, state, letter.title), "Field report: " + place)
@@ -435,13 +435,13 @@ func test_report_rides_two_real_days_and_json_resume_does_not_publish_early() ->
 	courier.path = [[0, 0, "sea"]]
 	assert_eq(CourierSystem.days_left(f.repo, state, courier), 2)
 	state.day = 11
-	CourierSystem.ride_day(f.repo, state)
+	CourierArrivals.ride_day(f.repo, state)
 	assert_eq(state.missives.size(), 0)
 	assert_eq(state.battle_events[token].received_day, -1)
 	state = GameState.from_dict(JSON.parse_string(JSON.stringify(state.to_dict())))
 	state.battles.clear()
 	state.day = 12
-	CourierSystem.ride_day(f.repo, state)
+	CourierArrivals.ride_day(f.repo, state)
 	assert_eq(state.couriers.size(), 0)
 	assert_eq(state.missives.size(), 1)
 	assert_eq(state.battle_events[token].received_day, 12)

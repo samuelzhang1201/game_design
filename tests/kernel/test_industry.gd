@@ -328,7 +328,7 @@ func _other_house() -> String:
 	var codes: Array = data.provinces.keys()
 	codes.sort()
 	for code: String in codes:
-		var house := MapObjects.house_name_of(data, code)
+		var house := MapManors.house_name_of(data, code)
 		if code != home and house != "" and house != MapManors.crown(s):
 			return house
 	return ""

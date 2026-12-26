@@ -106,6 +106,48 @@ func read(d: Dictionary) -> void:
 	super(by_side(d))
 
 
+## The battle `code` fights in, null when none.
+static func of(state: GameState, code: String) -> Battle:
+	for b: Battle in state.battles:
+		if code in b.att.units or code in b.def.units:
+			return b
+	return null
+
+
+## The battle with this id (an alias resolves to its survivor), null when none.
+static func by_id(state: GameState, id: int) -> Battle:
+	var i := __index_of(state, id)
+	return state.battles[i] if i >= 0 else null
+
+
+## The battle a caller is about to write, null when none. A writer takes it here or from edit_all;
+## a reader takes of or by_id. Its change key has moved already.
+static func edit_of(state: GameState, id: int) -> Battle:
+	var i := __index_of(state, id)
+	return __edit_at(state, i) if i >= 0 else null
+
+
+## Every battle, in their order, for a caller that writes them.
+static func edit_all(state: GameState) -> Array[Battle]:
+	for i: int in state.battles.size():
+		__edit_at(state, i)
+	return state.battles
+
+
+static func __index_of(state: GameState, id: int) -> int:
+	id = canonical(state, id)
+	for i: int in state.battles.size():
+		if state.battles[i].id == id:
+			return i
+	return -1
+
+
+static func __edit_at(state: GameState, i: int) -> Battle:
+	var battle := edit_at(state.battles, i) as Battle
+	battle.touch()
+	return battle
+
+
 ## The id a (possibly merged-away) battle id stands for (BattleMerge aliases, chains too).
 static func canonical(state: GameState, id: int) -> int:
 	var hops := 0
