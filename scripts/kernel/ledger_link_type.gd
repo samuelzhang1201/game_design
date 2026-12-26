@@ -1,11 +1,12 @@
 class_name LedgerLinkType
-extends RefCounted
+extends WordedRow
 ## A kind of thread between two types of the LEDGER: a row of data/ledger/ledger_link_types.csv.
 
 var link_id := ""
 var from_type := ""
 var to_type := ""
-var verb := ""
+var verb := ""                   ## what the one does, said without the other: "feeds"
+var verb_other := ""             ## the same with the other in its place: "feeds {other}"
 var lenses: Array[String] = []   ## the lenses that show it
 var status := ""                 ## one of Ledger.STATUSES
 var resolver := ""               ## the reader of LedgerResolvers that finds its threads
@@ -22,6 +23,7 @@ static func of(line: CsvLine) -> LedgerLinkType:
 	out.from_type = line.text("from_type")
 	out.to_type = line.text("to_type")
 	out.verb = line.text("verb")
+	out.verb_other = line.text("verb_other")
 	out.lenses = line.parts("lenses")
 	out.status = line.text("status")
 	out.resolver = line.text("resolver")
@@ -36,3 +38,19 @@ static func of(line: CsvLine) -> LedgerLinkType:
 ## Whether its threads are drawn; one that is not live is planned.
 func live() -> bool:
 	return status == "live"
+
+
+## What it does, after the name of the one that does it: "feeds".
+func does() -> Variant:
+	return said("verb", verb)
+
+
+## What it does to `other`, a name: "feeds Walborough's peasants". Where the name
+## stands is each language's own.
+func does_to(other: Variant) -> Variant:
+	return said("verb_other", verb_other, {"other": other})
+
+
+## What a planned one waits for.
+func waits_for() -> Variant:
+	return said("planned_note", planned_note)
