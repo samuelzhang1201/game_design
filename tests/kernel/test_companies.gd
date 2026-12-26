@@ -3,6 +3,7 @@ extends GutTest
 ## warning, and the ways their service ends.
 
 const SuiteData := preload("res://tests/suite_data.gd")
+const Play := preload("res://tests/invasion_play.gd")
 const FOOT := "ravens"
 const HORSE := "white_lances"
 
@@ -178,6 +179,37 @@ func test_sent_away_it_is_paid_to_the_day_and_may_come_again() -> void:
 	s.day += 1
 	assert_true(__hire().ok)
 	assert_ne(Companies.unit_of(s, FOOT), code, "a regiment of its own")
+
+
+func test_it_marches_under_its_own_captain() -> void:
+	var code := __come()
+	assert_eq(UnitRoster.commander_of(s, code), "", "no noble of the realm leads it")
+	var from := Units.at_m(data, s, code)
+	var to := MapCoords.metres_to_pack(data, from + Vector2i(-30000, 40000))
+	var march := {"regiment": code, "x": to.x, "y": to.y}
+	assert_eq(__why("ARMY_MARCH", march), "", "it takes the order")
+	if __why("ARMY_MARCH", march) != "":
+		return
+	orders.execute(ActionRequest.make("ARMY_MARCH", march), s)
+	for i in 8:
+		assert_eq(engine.resolve_day(s).status, "complete")
+	assert_gt(Vector2(from).distance_to(Vector2(Units.at_m(data, s, code))), 10000.0, "and goes")
+
+
+func test_it_fights_with_no_noble_beside_it() -> void:
+	var code := __come()
+	var foe: String = s.foes.keys().filter(func(c: String) -> bool: return Units.can_fight(data, s, c)).front()
+	var before := ArmySystem.fit_count(data, s, foe)
+	var there := Regiment.edit_of(s, foe)
+	ArmyGround.put(there, Units.at_m(data, s, code) + Vector2i(-6000, 8000))
+	there.order = ArmySystem.ORDER_STANDBY
+	there.unset("camp_town")
+	assert_eq(__why("ARMY_MARCH", {"regiment": code, "foe": foe}), "", "it is sent against him")
+	orders.execute(ActionRequest.make("ARMY_MARCH", {"regiment": code, "foe": foe}), s)
+	for i in 8:
+		assert_eq(Play.day(engine, s, true).status, "complete")
+	assert_lt(ArmySystem.fit_count(data, s, code), data.companies[FOOT].men, "it has men down")
+	assert_lt(ArmySystem.fit_count(data, s, foe), before, "the foe too")
 
 
 func test_a_company_wiped_out_frees_the_place() -> void:

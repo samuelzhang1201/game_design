@@ -79,10 +79,8 @@ static func validate_army(data: DataRepository, req: ActionRequest, state: GameS
 		return Msg.ok()
 	if req.action_code == "ARMY_GARRISON":
 		return Msg.ok()
-	if state.military_rosters.has(code):
-		var commander := UnitRoster.commander_of(state, code)
-		if commander == "" or not MilitaryCommanders.eligible_for_unit(data, state, code, commander):
-			return Msg.make("order.refused.needs_commander", {"regiment": code})
+	if state.military_rosters.has(code) and not MilitaryCommanders.is_led(data, state, code):
+		return Msg.make("order.refused.needs_commander", {"regiment": code})
 	if ArmyRoute.base_pace_km(data, reg) <= 0:
 		return Msg.make("order.refused.no_troops", {"regiment": code})
 	var dest := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))

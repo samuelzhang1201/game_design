@@ -194,7 +194,7 @@ Their service ends in one of three ways:
 - **Unpaid.** At the first month's end that leaves pay owing their captain writes, and names the month. If any is still owed when it ends (`company_unpaid_leave_months`), they go, and do not come again in this reign.
 - **Lost**: wiped out, or taken whole.
 
-A company takes no recruits, and has no named commander.
+A company takes no recruits. Its own captain leads it: he has no name and no place at court, so it marches and fights without a noble of the realm, and its side has a commander of the battle only when another unit there brings one.
 
 ## 6. Credit and custom
 
