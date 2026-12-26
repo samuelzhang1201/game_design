@@ -42,8 +42,21 @@ func _enter_tree() -> void:
 ## The council opened with `text` in its order box, not sent (a card's ASK, the LEDGER's too).
 @abstract func ask_about(text: String) -> void
 
+## The box the player writes his orders in.
+@abstract func text_box() -> LineEdit
+
 ## The handle on the right edge that opens the council.
 @abstract func council_handle() -> Button
+
+## When the player was last told what came of his words or his answer, ms; -1 for never on this screen.
+var _told_ms := -1
+
+## Whether the player is writing, waits for the answer, or has only just been given one
+## (`ui_answer_read_s`): the main story's event leaves him the screen until then.
+func is_occupied() -> bool:
+	var box := text_box()
+	return not box.editable or (box.has_focus() and box.text != "") \
+		or (_told_ms >= 0 and Time.get_ticks_msec() - _told_ms < session.kernel.data.bal("ui_answer_read_s") * 1000.0)
 
 
 ## What stands over or beside the map, in global rects: the top bar, the council's

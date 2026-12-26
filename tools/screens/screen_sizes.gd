@@ -158,6 +158,7 @@ func __age() -> void:
 				break
 			var decision := out.decision
 			__session.run(&"resolve_battle_decision", [String(decision["token"]), orders.of(decision["choices"])])
+	__answer(orders)   # an event of the main story would open the talk over the court
 
 
 func __answer(orders: RandomOrders) -> void:

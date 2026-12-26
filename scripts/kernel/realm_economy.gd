@@ -136,6 +136,8 @@ static func province_key(repo: DataRepository, state: GameState, code: String) -
 	parts.append(str(rates.y))
 	parts.append(str(WorldFigures.whole(repo, state, "economy.provinces.%s.rural_population" % code)))
 	parts.append(str(WorldFigures.whole(repo, state, "economy.provinces.%s.urban_population" % code)))
+	if state.province_road.has(code):   # its crown manors pay more (ProvinceRoads)
+		parts.append("road")
 	for id: int in MapManors.manors_of_province(repo, code, state):
 		var k := str(id)
 		if state.manor_owner.has(k):
@@ -247,8 +249,8 @@ static func tax_table(repo: DataRepository, state: GameState, cells: Array) -> D
 ## the laws in force too, so a courier's arrival turns it (the rate metrics
 ## stay for a state with no law state, which reads them).
 static func realm_signature(state: GameState) -> String:
-	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.hazards_rev, state.manor_owner.hash(),
-		state.manor_buildings.hash(), state.manor_focus.hash(), state.idle_buildings.hash(),
+	return "%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d|%d" % [state.tick, state.hazards_rev, state.manor_owner.hash(),
+		state.manor_buildings.hash(), state.province_road.hash(), state.manor_focus.hash(), state.idle_buildings.hash(),
 		state.world.hash(),
 		state.province_owner.hash(), state.manor_province.hash(), StateRecord.revision_of_list(state.law_in_force.values()),
 		int(state.metrics.get("tax_rate", 0)), int(state.metrics.get("tariff_rate", 0))]

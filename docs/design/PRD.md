@@ -37,7 +37,7 @@ The core architectural bet is unchanged: **the deterministic kernel decides ever
 
 - **Player:** strategy players who enjoy CK3-style character drama and King of Dragon Pass-style advisory councils, comfortable reading; solo dev playtest circle first.
 - **Platform:** desktop (macOS/Windows/Linux) via **Godot 4.x**, Steam-native path later.
-- **Session shape:** single-player campaign, save anytime. A tick is a **month of 30 days** (12 ticks a year, `Calendar.DAYS_PER_TICK`). Time runs **day by day** on the top bar's clock (`||` pause, `>` play, `2x`, `4x`); there is **no End Turn** — play is the only switch, the thirtieth day's end is the tick, and an event waits with the councillor who brings it while the clock runs on. The prologue runs at most 36 months (`docs/design/PROLOGUE_ACTS.md` §2).
+- **Session shape:** single-player campaign, save anytime. A tick is a **month of 30 days** (12 ticks a year, `Calendar.DAYS_PER_TICK`). Time runs **day by day** on the top bar's clock (`||` pause, `>` play, `2x`, `4x`); there is **no End Turn** — play is the only switch, the thirtieth day's end is the tick, an event of the main story opens by itself and holds the clock, and an ambient one waits with the councillor who brings it while the clock runs on. The prologue runs at most 36 months (`docs/design/PROLOGUE_ACTS.md` §2).
 
 ## 4. Core loop
 
@@ -50,7 +50,8 @@ the thirtieth day ends the month = the tick
   → [KERNEL] concern scan: which metrics crossed a threshold in whose domain
   → [KERNEL] chapter-arc tracker: how each arc ends   (the chapter's close: not yet built)
   → [KERNEL] event roll: seeded RNG may fire one event (chapter-chain events take priority);
-             an event waits with the councillor who brings it; the clock runs on
+             one of the main story opens by itself and the clock stands until it is answered;
+             an ambient one waits with the councillor who brings it, and the clock runs on
   → [KERNEL] advisor heuristics generate concrete suggested actions (real action_codes, always legal & affordable)
   → [LLM, batched] ministers voice concerns and pitch suggestions (templates when low-stakes or offline)
   → PLAYER responds — click a suggestion or a manor order on a map card (zero LLM cost), or type freely
@@ -84,7 +85,7 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 
 | Workstream | PRD | Weight | Done | Evidence |
 |---|---|---:|---:|---|
-| Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
+| Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; of CS-1.5's phases Guided and Assisted, which is all the prologue has |
 | Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. The debates are built, with their scene, and an empty seat is filled by an order; no blood feuds, no other faction (#1247) |
 | Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the chapter's close (C0-40), the faction's stages 1–4 and the arcs' outcomes are built; C0-34, C0-35, stages 5–6, the cards' pictures are not (Steps 6, 7 and 9 name their issues) |
 | Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and of the area tasks only the search is built |
@@ -160,7 +161,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **EV-3** Fairness rule: no single event may cripple a campaign; severe outcomes only arrive at the end of a visible, chosen-into chain. Trait-gated options are shown/hidden deterministically — never hidden dice.
 - **EV-4** Event scene prose is **authored, never model-written** (`StorySource` reads `game_story/RANDOM_EVENTS.md` verbatim); events therefore cost no API calls to present.
 
-*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `data/battle/battle_events.csv`, their scenes in `game_story/RANDOM_EVENTS.md`. EV-36 waits for the mining of a siege, which is not built (Step 8). An event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them.*
+*Status: EV-1–EV-4 built (`EventSystem`, `TriggerDsl`, `EventEffects`), with 30 ambient events in `data/story/events.csv` and six battle events (EV-31–EV-36) in `data/battle/battle_events.csv`, their scenes in `game_story/RANDOM_EVENTS.md`. EV-36 waits for the mining of a siege, which is not built (Step 8). An ambient event waits with the councillor who brings it, the clock running on, and is shown on the talk sheet once the player clicks them; an event of the chapter opens there by itself (`GAME_RULES.md`, "Time").*
 
 ### Step 6 — Chapter framework
 

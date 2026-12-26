@@ -254,6 +254,9 @@ msgstr "Appointed to the unit split off by the living-personnel cap"
 msgid "army.personnel.surrender_captured"
 msgstr "The enemy commander accepts their surrender; every man left, fit or wounded, is taken."
 
+msgid "army.personnel.war_over"
+msgstr "the war between them is over"
+
 msgid "army.personnel.would_not_rebel"
 msgstr "The officer would not follow the regiment into revolt"
 
@@ -1532,6 +1535,9 @@ msgstr "Regard"
 msgid "card.field.regiments"
 msgstr "Regiments"
 
+msgid "card.field.road"
+msgstr "Road"
+
 msgid "card.field.seat"
 msgstr "Seat"
 
@@ -1833,6 +1839,12 @@ msgstr "SEND A GIFT OF {gold} GOLD"
 msgid "card.order.relief"
 msgstr "Grant the people a relief: {gold} gold, contentment {points_signed}, once in {months} months"
 
+msgid "card.order.road"
+msgstr "ROAD — {price} gold"
+
+msgid "card.order.road_full"
+msgstr "BUILD A ROAD — {price} gold from your own purse. The crown's manors in {province} bring you {gain} gold more a month."
+
 msgid "card.order.seat"
 msgstr "Ask {character} · {gold} gold"
 
@@ -1890,6 +1902,12 @@ msgid "card.realm.tribute"
 msgid_plural "card.realm.tribute"
 msgstr[0] "{gold} gold a month, {n} month left"
 msgstr[1] "{gold} gold a month, {n} months left"
+
+msgid "card.road.stands"
+msgstr "{gold} gold a month, since {tick}"
+
+msgid "card.road.would_bring"
+msgstr "None. It would bring {gold} gold a month"
 
 msgid "card.serving"
 msgid_plural "card.serving"
@@ -2046,6 +2064,9 @@ msgstr "Quartered in {province}"
 msgid "card.tip.quartered_on"
 msgstr "Quartered on {ground_lower}"
 
+msgid "card.tip.road"
+msgstr ", {gold} of it thanks to the road"
+
 msgid "card.tip.seat"
 msgstr "Seat — the town of {town} stands in it"
 
@@ -2065,7 +2086,7 @@ msgid "card.tip.tariff"
 msgstr ", {gold} of it the town's tariff"
 
 msgid "card.tip.tax"
-msgstr "Tax — {gold} gold a month{tariff}"
+msgstr "Tax — {gold} gold a month{tariff}{road}"
 
 msgid "card.tip.terrain"
 msgstr "Terrain — {what}"
@@ -2401,6 +2422,9 @@ msgstr "This session it is resolved: {label}."
 
 msgid "council.template.council_summary_open.any.0.text"
 msgstr "Since the council last convened:"
+
+msgid "council.template.council_summary_reminds.any.0.text"
+msgstr "The year of learning is over. From now on the council will say what is wrong and leave the remedy to you."
 
 msgid "council.template.debate_centralism_less_against.any.0.text"
 msgstr "Those rights were sworn to before any of us was born. Take them one by one, and count how many lords still come when you call."
@@ -14202,7 +14226,7 @@ msgid "data.order_cost.battle_task_cancel.cost.0"
 msgstr "the marshal prepares a unit task cancellation"
 
 msgid "data.order_cost.build_economic.cost.0"
-msgstr "the treasury frets over the outlay"
+msgstr "the Steward frets over the outlay"
 
 msgid "data.order_cost.character_confide.cost.0"
 msgstr "a king who confides shows his need"
@@ -16652,9 +16676,6 @@ msgstr "Your gold"
 msgid "data.world_field.metrics_peasant_contentment.label"
 msgstr "Peasant contentment"
 
-msgid "data.world_field.metrics_road_income_bonus.label"
-msgstr "Road income"
-
 msgid "data.world_field.metrics_strategic.label"
 msgstr "Strategic goods"
 
@@ -16780,6 +16801,9 @@ msgstr "lost interest in the cause"
 
 msgid "faction.reason.drawn_in"
 msgstr "drawn in by a grievance against the crown"
+
+msgid "faction.reason.field_lost"
+msgstr "their host was beaten in the field"
 
 msgid "faction.reason.found_out"
 msgstr "found out by {character}"
@@ -18161,6 +18185,9 @@ msgstr "What counts most with {character}"
 msgid "letter.label.joined"
 msgstr "Joined"
 
+msgid "letter.label.kin_let_go"
+msgstr "Why"
+
 msgid "letter.label.last_days"
 msgstr "The last arrives in (days)"
 
@@ -18275,6 +18302,18 @@ msgstr "Report"
 
 msgid "letter.label.result"
 msgstr "Result"
+
+msgid "letter.label.revolt_needs"
+msgstr "What would hold it"
+
+msgid "letter.label.revolt_over"
+msgstr "The war is over"
+
+msgid "letter.label.revolt_until"
+msgstr "It waits until"
+
+msgid "letter.label.revolt_why"
+msgstr "Why"
 
 msgid "letter.label.rite"
 msgstr "The king's rite"
@@ -18680,11 +18719,26 @@ msgstr "is slow to answer a summons"
 msgid "letter.text.inquiry_why"
 msgstr "{reason} ({change_signed})"
 
+msgid "letter.text.kin_let_go"
+msgstr "The party the king held {character} against is no more. There is nobody left to hold them for, and the guards have been sent away."
+
 msgid "letter.text.person"
 msgstr "{character}"
 
 msgid "letter.text.regiment_at"
 msgstr "{regiment} ({place})"
+
+msgid "letter.text.revolt_lost"
+msgstr "The king has lost."
+
+msgid "letter.text.revolt_needs"
+msgstr "A chief town of the rebels taken and held, or a rebel house come home. With neither by that day, the crown is lost."
+
+msgid "letter.text.revolt_terms"
+msgstr "Both sides have agreed on terms. The land that rose is the crown's again, and its regiments come home."
+
+msgid "letter.text.revolt_won"
+msgstr "The king has won. The land that rose is the crown's again, and what is left of its regiments comes home."
 
 msgid "letter.the_field"
 msgstr "the field"
@@ -18741,6 +18795,9 @@ msgstr "{character} and {character_to} have become friends"
 msgid "letter.title.inquiry"
 msgstr "The Spymaster: on {character}"
 
+msgid "letter.title.kin_let_go"
+msgstr "{character} is free"
+
 msgid "letter.title.king_report"
 msgstr "Battle report"
 
@@ -18770,6 +18827,12 @@ msgstr "Plunder: {who}"
 
 msgid "letter.title.receipt"
 msgstr "Receipt — {regiment}"
+
+msgid "letter.title.revolt_drags_on"
+msgstr "The realm grows tired of the war: {faction}"
+
+msgid "letter.title.revolt_over"
+msgstr "The end of the revolt — {faction}"
 
 msgid "letter.title.rivals"
 msgstr "{character} and {character_to} have become rivals"
@@ -20532,6 +20595,18 @@ msgstr "This request id already names another unit task."
 msgid "order.refused.request_id_reused_warrant"
 msgstr "This request id already names another battlefield warrant."
 
+msgid "order.refused.road_no_manors"
+msgstr "The crown has no manors in {province} that a road would help"
+
+msgid "order.refused.road_purse_short"
+msgstr "Your own purse cannot afford a road in {province} ({price} gold)"
+
+msgid "order.refused.road_stands"
+msgstr "{province} has its road already"
+
+msgid "order.refused.road_where"
+msgstr "A road is built in one province of the realm, and that is none"
+
 msgid "order.refused.rush_no_building"
 msgstr "Name the work to hurry at {manor}"
 
@@ -20960,7 +21035,7 @@ msgid "order.tradeoff.build_granary"
 msgstr "Costs gold now; we stop losing harvests to rot."
 
 msgid "order.tradeoff.build_road"
-msgstr "Costs gold; trade moves quicker every tick after."
+msgstr "{price} gold from your own purse for a road in {province}; the crown's manors there bring you {gain} gold more a month."
 
 msgid "order.tradeoff.buy_grain"
 msgstr "{goods} civil goods into the stores, that much nearer to enough."
@@ -21098,7 +21173,7 @@ msgid "outcome.build.granary"
 msgstr "a royal granary stocked"
 
 msgid "outcome.build.road"
-msgstr "road improves trade"
+msgstr "the road in {province}: the crown's manors there bring {gold} gold more a month"
 
 msgid "outcome.carry.area_recall"
 msgstr "with a recall of the area task"
@@ -21523,11 +21598,32 @@ msgstr "Too late: {kingdom}'s reserve host sets out on {date}, before the tribut
 msgid "record.caught_skimming"
 msgstr "Caught skimming {flow}, {season} of year {year} ({gold} gold)"
 
+msgid "revolt.reason.capital_lost"
+msgstr "the rebels have taken the capital"
+
+msgid "revolt.reason.land_taken"
+msgstr "the chief town of every province that rose is in the king's hands"
+
 msgid "revolt.reason.leaderless"
 msgstr "nobody was left to lead the revolt"
 
+msgid "revolt.reason.no_army"
+msgstr "the rebels have no regiment left to fight with"
+
 msgid "revolt.reason.nobody_left"
 msgstr "every house that rose had gone home"
+
+msgid "revolt.reason.out_of_patience"
+msgstr "the realm would wait no longer for a king who could not end it"
+
+msgid "revolt.reason.seat_held"
+msgstr "the town they mustered at has stayed in the king's hands"
+
+msgid "revolt.reason.seat_taken"
+msgstr "their host was beaten in the field and the town they mustered at taken"
+
+msgid "revolt.reason.towns_lost"
+msgstr "the rebels hold too much of the realm"
 
 msgid "siege.history.alloc_cut"
 msgstr "siege of {town} down to {men} men: {tactic} cut from {from} to {to}"
@@ -22281,6 +22377,9 @@ msgstr "{place}, seat of House {house}"
 
 msgid "ui.menu.caption_when"
 msgstr "{Season}, the first year of the reign"
+
+msgid "ui.menu.council_help_next_month"
+msgstr "From next month your ministers propose again."
 
 msgid "ui.menu.no_save"
 msgstr "No saved realm found."
@@ -23588,6 +23687,12 @@ msgstr "Waiting to be heard: {items}"
 
 msgid "ui.settings.auto"
 msgstr "Auto"
+
+msgid "ui.settings.council_help_always"
+msgstr "Council proposes orders: always"
+
+msgid "ui.settings.council_help_first_year"
+msgstr "Council proposes orders: first year"
 
 #. how the 3D map's sky goes, day to night
 msgid "ui.settings.daylight"

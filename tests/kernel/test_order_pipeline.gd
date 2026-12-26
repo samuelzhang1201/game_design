@@ -19,6 +19,7 @@ func _apply(actions: Array[ActionRequest], world: Array[CourtAnswer.Impact] = []
 	var answer := CourtAnswer.new()
 	answer.actions = actions
 	answer.world = world
+	answer.event_id = PendingEvent.id_of(state.pending_event)
 	return OrderPipeline.apply_order(data, state, engine, answer, "order")
 
 func test_actions_and_impacts_apply_and_print() -> void:
