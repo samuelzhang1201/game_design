@@ -863,7 +863,8 @@ func test_town_cells_follow_the_map() -> void:
 	var town := _empty_town(s)
 	var cell := EnemyTargets.target_cell(r, s, "town", town)
 	assert_eq(MapManors.burg_of(r, cell), town)
-	# another map in the same repository: the town now stands on another cell
+	# another map loaded into the same repository (MapPackLoader.load_map forgets what the last one gave):
+	# the town now stands on another cell
 	var other := -1
 	for c: int in r.manors:
 		if MapManors.burg_of(r, c) == "" and c != cell:
@@ -871,7 +872,7 @@ func test_town_cells_follow_the_map() -> void:
 			break
 	r.manors[cell].burg_code = ""
 	r.manors[other].burg_code = town
-	r.map_id = r.map_id + "_other"
+	r.forget_derived()
 	assert_eq(EnemyTargets.target_cell(r, s, "town", town), other, "not the old map's cell")
 
 
