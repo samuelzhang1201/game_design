@@ -85,7 +85,8 @@ static func __lines(repo: DataRepository, state: GameState, battle: Battle) -> A
 				continue
 			ready.append(code)
 			var action := BattleRounds.unit_action(repo, state, battle, code)
-			if action.kind == "attack" and action.pursuit == null:   # a pursuer kept from its chase defends itself
+			var attacks := action.kind == "attack" and action.pursuit == null   # a pursuer kept from its chase defends itself
+			if attacks or BattleTacticUse.closes_in(repo, battle, code, action):
 				attacking.append(code)
 			if battle.ground.reserves.has(code) and action.task_id == "":
 				held.append(code)
