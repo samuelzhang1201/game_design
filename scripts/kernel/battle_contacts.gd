@@ -468,11 +468,13 @@ static func contact_skeleton_candidate(repo: DataRepository, state: GameState, p
 		crown_storms := false) -> Battle:
 	var pe := Units.record(state, p)
 	# the side that marched into a standing enemy attacks: a column that halted
-	# in front of one today (halt_day, ArmyMarch.halt_before) did exactly that
+	# in front of one today (halt_day, ArmyMarch.halt_before) did exactly that. A garrison
+	# at its post (TownMilitia) comes to nobody
 	var marched := pe.order == ArmySystem.ORDER_MARCH \
 		or pe.march.halt_day == state.absolute_day()
-	var player_attacks := crown_storms or (town == "" and marched \
-		and Units.record(state, f).order != ArmySystem.ORDER_MARCH)
+	var fe := Units.record(state, f)
+	var player_attacks := crown_storms or (town == "" and (marched or fe.garrison_of != "") \
+		and fe.order != ArmySystem.ORDER_MARCH)
 	var att: Array = [p] if player_attacks else [f]
 	var def: Array = [f] if player_attacks else [p]
 	var place := Units.at_m(repo, state, String(def[0]))
