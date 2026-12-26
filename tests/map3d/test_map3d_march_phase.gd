@@ -46,11 +46,9 @@ func test_the_rate_over_a_step_crosses_a_knot_exactly() -> void:
 
 func test_a_malformed_map_is_refused_at_the_loading() -> void:
 	assert_true(Fixture.art({}).phase_map.is_empty(), "none is no fault")
-	assert_eq(DataRepository.last_error, "")
+	assert_eq(Fixture.art_error({}), "")
 	for text: String in ["0:0", "0:0;1:0", "0.1:0;1:3", "0:0;0.5:1;0.9:3", "0:0;0.5:2;1:1", "0:0;x:1;1:3"]:
-		Fixture.art({"phase_map": text})
-		assert_string_contains(DataRepository.last_error, "phase_map", text)
-	DataRepository.last_error = ""
+		assert_string_contains(Fixture.art_error({"phase_map": text}), "phase_map", text)
 
 
 ## A phase-mapped piece plays each figure at its own secant, unclamped and without

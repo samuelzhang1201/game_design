@@ -7,17 +7,16 @@ const SuiteData := preload("res://tests/suite_data.gd")
 
 
 func test_duel_columns_parse() -> void:
-	var art := Fixture.art({"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
-		"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.3;HIT:0.1", "chains": "ATTACK:ATTACK;SLASH"})
-	assert_eq(DataRepository.last_error, "")
+	var cells := {"duel": "STRIKE:ATTACK;SLASH|BLOCK:BLOCK|HIT:HIT|DEATH:DEATH",
+		"contact": "ATTACK:0.4;SLASH:0.35;BLOCK:0.3;HIT:0.1", "chains": "ATTACK:ATTACK;SLASH"}
+	var art := Fixture.art(cells)
+	assert_eq(Fixture.art_error(cells), "")
 	assert_eq(art.duel["STRIKE"], ["ATTACK", "SLASH"])
 	assert_eq(art.contact, {"ATTACK": 0.4, "SLASH": 0.35, "BLOCK": 0.3, "HIT": 0.1})
 	assert_eq(art.chains, {"ATTACK": ["ATTACK", "SLASH"]}, "the chains go by the duel's grammar")
 	assert_eq(Fixture.art({}).contact, {})
 	for part: String in ["ATTACK|0.4", "SLASH:x"]:
-		Fixture.art({"contact": part})
-		assert_string_contains(DataRepository.last_error, "contact", part)
-	DataRepository.last_error = ""
+		assert_string_contains(Fixture.art_error({"contact": part}), "contact", part)
 
 
 func test_the_infantry_row_names_the_new_infantrys_clips() -> void:
