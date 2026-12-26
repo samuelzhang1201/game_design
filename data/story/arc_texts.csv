@@ -26,14 +26,14 @@ hungry_crowd,gap_again,stands,1,flag=gap_fed,,"The valley came to the hungry gap
 hungry_crowd,gap_again,stands,2,flag=gap_shared,,"The valley came to the hungry gap a second time, and you let it share out the grain by a list of its own.",
 hungry_crowd,gap_again,stands,3,flag=gap_shut,,"The valley came to the hungry gap a second time and meant to feed itself, and you put a stop to it.",
 hungry_crowd,gap_again,stands,4,always,,The valley has come to the hungry gap a second time.,a save from before the stages were kept
-hungry_crowd,sermons,stands,1,flag=sermons_stopped,,"You stopped the sermons in the market towns. It is quiet at the market crosses, and what was said there is said at home now.",C0-26
-hungry_crowd,sermons,stands,2,flag=church_bread,,Cassian's words have reached the market towns. At the church doors there you had bread handed out beside them.,
-hungry_crowd,sermons,stands,3,flag=prophet_debated,,Cassian's words have reached the market towns. You went to the market cross and answered them yourself.,
-hungry_crowd,sermons,stands,4,always,,"Cassian's words have reached the market towns, and you have let people listen.",
 hungry_crowd,gap_again,help,1,flag=gap_shut,fed,"They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it.",
 hungry_crowd,gap_again,help,2,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",the conditions of chapter_arcs.csv
 hungry_crowd,gap_again,help,3,flag=gap_shared&flag=c0_charter_tithe&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",
 hungry_crowd,gap_again,help,4,always,fed,"They want to stop being afraid of the summer. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would settle it.",
+hungry_crowd,sermons,stands,1,flag=sermons_stopped,,"You stopped the sermons in the market towns. It is quiet at the market crosses, and what was said there is said at home now.",C0-26
+hungry_crowd,sermons,stands,2,flag=church_bread,,Cassian's words have reached the market towns. At the church doors there you had bread handed out beside them.,
+hungry_crowd,sermons,stands,3,flag=prophet_debated,,Cassian's words have reached the market towns. You went to the market cross and answered them yourself.,
+hungry_crowd,sermons,stands,4,always,,"Cassian's words have reached the market towns, and you have let people listen.",
 hungry_crowd,sermons,help,1,flag=sermons_stopped,fed,"They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it.",
 hungry_crowd,sermons,help,2,flag=gap_shut,fed,"They want bread, and now they hold a grudge as well. Grain above {grain} and contentment above {peasant_contentment}, for {months} months together, would still settle it.",
 hungry_crowd,sermons,help,3,flag=gap_shared&flag=c0_charter&!flag=sermons_stopped&!flag=prophet_grievance&!held=char_prophet_cassian,co_opted,"They want to feed their own, and they have your leave. Keep unrest below {unrest} and let Cassian go about his work, and they will manage.",the conditions of chapter_arcs.csv
