@@ -200,7 +200,7 @@ only what differs from the map pack, plus a log for each kind of change.
 | Realm numbers | `metrics` (treasury, strategic, grain, lord pools, tax, legitimacy, unrest, ...; keys from `GameState.default_metrics`), `purse_month` (what moved each purse since the month began) |
 | People | `characters` (id → `Character`), `council`, `relationships`, `knowledge`, `source_trust`, `claims`, `agent_memory`, `player_setup`, `king_state`, `current_location` |
 | Events and promises | `event_state`, `pending_event`, `cooldowns`, `promises`, `recent_outcomes` |
-| The council's advice and quarrels | `advice` (order → the tick it was last proposed), `debate` (the `CouncilDebate` that waits for the king's ruling, or null), `inquiry` (the `Inquiry` the Spymaster is at, or null), `month_report` (the last month closed, a `TickReport`, or null), `heard_ids` and `heard_all` (who has been heard on its matters) |
+| The council's advice and quarrels | `advice` (order → the tick it was last proposed), `council_phase_kept` (the phase of the council's help the king keeps, `""` when it follows the months), `debate` (the `CouncilDebate` that waits for the king's ruling, or null), `inquiry` (the `Inquiry` the Spymaster is at, or null), `month_report` (the last month closed, a `TickReport`, or null), `heard_ids` and `heard_all` (who has been heard on its matters) |
 | Factions | `factions` (id → `Faction`), `revolt` (the `Revolt` of the faction in arms, or how its war ended; null while there has been none) |
 | The chapter's stories | `arcs` (arc id → `ChapterArc`) |
 | Territory | `province_owner` + `territory_log`, `occupations`, `town_losses`, `town_takes` |

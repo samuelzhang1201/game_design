@@ -29,6 +29,7 @@ council,roles
 army,commanders
 council,concerns
 council,candidates
+council,council_phases
 council,faction_escalation
 council,factions
 council,faction_leverage
