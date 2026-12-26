@@ -203,10 +203,10 @@ func test_only_so_many_walls_are_built_at_once() -> void:
 	assert_eq(layer.__jobs.size(), 0, "nothing is read off the ground before the share's turn")
 	# the threads may be done at any time: what they made is not taken here
 	ctx.repo.balance["frame_uploads"] = 0.0
-	for i in Map3DLayerWalls.WORKERS:
+	for i in Map3DLayerWalls.WORKERS + 1:
 		layer._process(0.0)
 		ctx.share.share_out()
-		assert_eq(layer.__jobs.size() + layer.__landings.size(), i + 1, "one a frame")
+		assert_eq(layer.__jobs.size() + layer.__landings.size(), i, "one a frame, from the one after they were asked for")
 	if layer.__jobs.size() == Map3DLayerWalls.WORKERS:
 		layer._process(0.0)
 		assert_false(layer.__starting.pending, "no more at once")

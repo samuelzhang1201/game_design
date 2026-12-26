@@ -49,6 +49,15 @@ static func now(repo: DataRepository, state: GameState) -> RealmBorders:
 	return RealmBorders.new(repo, state.province_owner, state.manor_province)
 
 
+## The kingdoms that have a border: those that hold a province, in the pack's order.
+func realms() -> Array[String]:
+	if __repo.province_borders.is_empty():
+		var out: Array[String] = []
+		out.assign(__repo.borders.keys())
+		return out
+	return MapOwnership.holders_in(__repo, __province_owner)
+
+
 ## A kingdom's border as closed loops in native map coordinates — the merge
 ## of the loops of the provinces it holds. Falls back to the pack's own
 ## borders.csv loops when the pack ships no province outlines, so an older
@@ -91,7 +100,7 @@ func outline_pins(kingdom_code: String) -> Array:
 	if __pins.has(kingdom_code):
 		return __pins[kingdom_code]
 	var owners := {}  # __key(point) -> {kingdom: true}
-	for code: String in __repo.kingdoms:
+	for code in realms():
 		for loop: PackedVector2Array in outline_of(code):
 			for pt in loop:
 				var key := __key(pt)

@@ -69,11 +69,9 @@ static func load_csv(path: String) -> Dictionary[String, Array]:
 static func visible_burgs(houses: Dictionary, burg_pos: Dictionary, camera_xz: Vector2,
 		view_m: float, budget: int) -> Array:
 	var near: Array = []
-	for code: String in houses:
-		if not burg_pos.has(code):
-			continue
-		var d: float = (burg_pos[code] as Vector2).distance_to(camera_xz)
-		if d > view_m:
+	for code: String in burg_pos:
+		var d := (burg_pos[code] as Vector2).distance_to(camera_xz)
+		if d > view_m or not houses.has(code):
 			continue
 		near.append({"code": code, "d": d})
 	near.sort_custom(func(a, b): return a["d"] < b["d"] if a["d"] != b["d"] else a["code"] < b["code"])

@@ -350,3 +350,11 @@ func test_the_nearer_figure_wins() -> void:
 	assert_eq(Map3DPicker.figure_at(figures, Vector2(6, 10)), "B", "the lower bottom edge stands nearer the camera")
 	var tie := {"B": [Rect2(0, 0, 10, 20)], "A": [Rect2(2, 0, 10, 20)]}
 	assert_eq(Map3DPicker.figure_at(tie, Vector2(5, 10)), "A", "a tie goes to the smaller code")
+
+
+func test_a_piece_far_from_the_pointer_is_not_asked_figure_by_figure() -> void:
+	var box := Rect2(100, 100, 40, 20)
+	assert_true(Map3DPicker.may_meet(box, Vector2(120, 110), false), "over its box")
+	assert_true(Map3DPicker.may_meet(box, Vector2(120, 65), false), "over its standard, above the box")
+	assert_false(Map3DPicker.may_meet(box, Vector2(300, 110), false), "far beside it")
+	assert_true(Map3DPicker.may_meet(box, Vector2(300, 110), true), "a battle's figures may stand anywhere")

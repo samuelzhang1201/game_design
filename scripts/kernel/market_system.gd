@@ -142,6 +142,7 @@ static func _route_sums(repo: DataRepository, state: GameState) -> Dictionary:
 	var cache := StateCache.of(state, &"market_system")
 	if cache.get("key", "") == key:
 		return cache["sums"]
+	var rebels := repo.resolve_realm("rebel_realm")   # no toll is taken of a town in revolt
 	var kingdom_of: Dictionary = {}
 	var by: Dictionary = {}
 	for d in repo.deals:
@@ -151,7 +152,7 @@ static func _route_sums(repo: DataRepository, state: GameState) -> Dictionary:
 		if seller != realm:
 			continue
 		var buyer := _party_kingdom(repo, state, kingdom_of, d.buyer_type, d.buyer)
-		if buyer == "" or buyer == realm:
+		if buyer == "" or buyer == realm or buyer == rebels:
 			continue
 		if not by.has(buyer):
 			by[buyer] = {"value": 0.0, "deals": 0}

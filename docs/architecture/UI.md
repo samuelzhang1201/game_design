@@ -39,7 +39,7 @@ Each is placed with its rule for a screen switch (`place_overlay`), and `_overla
 
 **The map panel** is `MapScreen`'s: it puts a `Map3DView` in the screen's map panel, feeds it from the session, and connects the panels that open on its signals:
 
-- the fact card (`MapDetailPanel`);
+- the fact card (`MapDetailPanel`); a person's name on it opens their own page over the map (`CharacterDossier`, which `ShellBattles` holds);
 - the hovered country (`CountryPanel`);
 - the regiments' order menu (`ArmyOrderMenu`).
 
@@ -49,7 +49,7 @@ The king's order menu (`KingOrderMenu`, with the spies' `SpyOrderMenu`) follows 
 
 Work that need not be done in the frame that finds it goes through one class, `FrameShare` (`scripts/common/frame/`), so that several such works never fall into one frame together. `GameRoot` makes one node of it, which runs last of all `_process`; the screens reach it as `Session.frame_share`, the map as `Map3DContext.share`, from its feed. The camera, the walking pieces and the poses run before it and never go through it.
 
-- **A piece of work is a `FrameWork`**: what it is for, and one step that does a little and says whether it is done. Its owner makes it once, keeps the list of what is left, and hands it over with `FrameShare.soon`. A `FrameJob` is one whose labour a background thread does and whose only step takes the result. The labour is a class of its own (`FrameLabour`), made with the values it needs, since the main thread goes on writing the state meanwhile (`tests/test_threads.gd`).
+- **A piece of work is a `FrameWork`**: what it is for, and one step that does a little and says whether it is done. Its owner makes it once, keeps the list of what is left, and hands it over with `FrameShare.soon`. A `FrameJob` is one whose labour a background thread does and whose only step takes the result. The labour is a class of its own (`FrameLabour`), made with the values it needs, since the main thread goes on writing the state meanwhile (`tests/test_threads.gd`). A work marked `from_next` gets its first step in the frame after the one that handed it over: for what a frame finds that is heavy already, as the one in which the camera leaps.
 - **Once a frame there is one common budget**: `frame_target_ms` less what the frame has taken and what drawing the last picture took, at most `frame_share_ms` (`balance.csv`). It goes first to what the player waits for (`NOW`), the nearest first, then to the day (`DAY`), then to what is made ahead (`AHEAD`). `NOW` and `DAY` get at least one step in every frame; on a late frame nothing is made ahead. After the first, a step begins only if one as long as the work's longest still fits. At most `frame_uploads` steps a frame hand the graphics card something whose price falls due only when the frame is drawn, a texture or letters (`FrameWork.uploads`). A batch of houses is filled within its step, so that step is timed and not counted.
 - **What is still waiting must look right meanwhile.** Its owner shows what it knew before: a regiment walks out yesterday's march, the ground keeps the last spell's weather, a figure on the top bar stands.
 - **Without one the work is done at once** (a tool, a preview, a test of one part; `frame_share_ms` 0, as the suite sets it). What would only be made ahead is then not handed over at all (`FrameShare.shares`). A test of the sharing sets `steps_a_frame`, never a time.

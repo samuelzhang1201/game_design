@@ -44,7 +44,7 @@ func _ready() -> void:
 
 
 ## The choices from the data: the arms' buttons in the pack's order (each
-## arm's resource icon), the heads' range and step, the sides by name.
+## arm's resource icon), the heads' range and step.
 func setup(repo: DataRepository) -> void:
 	_repo = repo
 	_arms = WarPlans.arms(repo)
@@ -62,10 +62,14 @@ func setup(repo: DataRepository) -> void:
 	_heads.min_value = repo.bal("war_plan_heads_min")
 	_heads.max_value = repo.bal("war_plan_heads_max")
 	_heads.step = repo.bal("war_plan_heads_step")
-	_sides = WarPlans.sides(repo)
+
+
+## The sides as they are today: a realm may have come into play since the form was last open.
+func __offer_sides() -> void:
+	_sides = WarGround.sides(_repo, session.kernel.state)
 	_side.clear()
 	for s: String in _sides:
-		_side.add_item(Words.text(repo, null, WarGround.side_label(repo, s)))
+		_side.add_item(Words.text(_repo, null, WarGround.side_label(_repo, s)))
 
 
 ## Shows the form beside `pointer` inside `bounds`, chosen as given; `editing`
@@ -76,6 +80,7 @@ func open_at(pointer: Vector2, bounds: Rect2, arm_code: String, head_count: int,
 	for b: Button in _arm_row.get_children():
 		b.set_pressed_no_signal(String(b.get_meta("arm", "")) == arm_code)
 	_heads.set_value_no_signal(float(head_count))
+	__offer_sides()
 	_side.select(maxi(_sides.find(side_code), 0))
 	visible = true
 	reset_size()

@@ -1687,7 +1687,7 @@ func _seed_war_plans() -> void:
 			break
 	var k := 1000.0 / float(MapCoords.metres_per_pack_px(session.kernel.data))
 	var km := func(x: float, y: float) -> Vector2: return at + Vector2(x, y) * k
-	var side := String(WarPlans.sides(session.kernel.data)[0])
+	var side := String(WarGround.sides(session.kernel.data, session.kernel.state)[0])
 	print("war plans: ", [
 		session.run(&"draw_plan", ["front", "blue", PackedVector2Array([km.call(14, -14), km.call(15, -4), km.call(16, 4), km.call(17, 10)]), 0.0, "", false, 1]),
 		session.run(&"draw_plan", ["front", "red", PackedVector2Array([km.call(24, -14), km.call(25, -6), km.call(27, 2), km.call(30, 8)]), 0.0, "", false, 0]),

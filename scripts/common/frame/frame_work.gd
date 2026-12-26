@@ -15,6 +15,9 @@ var what_for: For
 ## Each step hands something to the graphics card (a texture, letters) whose price falls due only
 ## when the frame is drawn: counted, as the step's own time does not show it.
 var uploads := false
+## Its first step comes a frame after the one that handed it over: for work a frame finds that is
+## heavy already, such as one in which the camera leaps.
+var from_next := false
 ## How far off it is, the nearest first among works of one kind.
 var distance := 0.0
 ## Whether it was handed over and is not done yet.
@@ -27,6 +30,7 @@ var longest_usec: int:
 var __longest := 0
 var __longest_before := 0
 var __step: Callable
+var __new := false  ## no frame has been shared out since it was handed over
 
 
 ## `step` does a little of the work and returns whether that was the last of it.
@@ -39,13 +43,14 @@ func _init(p_what_for: For, step: Callable, p_uploads := false) -> void:
 ## Taken in by FrameShare.soon.
 func begin() -> void:
 	__pending = true
+	__new = true
 	__longest_before = __longest
 	__longest = 0
 
 
 ## Whether a step would do anything now.
 func ready() -> bool:
-	return true
+	return not (from_next and __new)
 
 
 ## Whether nobody is left to do it for: its owner was freed.
@@ -58,6 +63,11 @@ func step() -> bool:
 	if __step.call():
 		__pending = false
 	return not __pending
+
+
+## A frame has been shared out, FrameShare says.
+func waited() -> void:
+	__new = false
 
 
 ## A step has taken `usec`, FrameShare says.

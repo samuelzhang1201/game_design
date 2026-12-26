@@ -12,7 +12,7 @@ func before_each() -> void:
 		if not r.is_naval:
 			at = Units.position_of(session.kernel.data, session.kernel.state, r)
 			break
-	side = String(WarPlans.sides(session.kernel.data)[0])
+	side = String(WarGround.sides(session.kernel.data, session.kernel.state)[0])
 
 
 func test_a_piece_placed_moved_edited_and_removed_says_plans_changed_only() -> void:

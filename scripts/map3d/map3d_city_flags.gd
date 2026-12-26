@@ -84,25 +84,40 @@ func __dress(code: String, rows: Dictionary) -> bool:
 	__dressed[code] = true
 	return true
 
+## The roof tops of every building a flag may stand on, for the map's load: a mesh is read back from the
+## graphics card for its own, 4 to 12 ms, which a frame that finds a new place does not have.
+func measure(rows: Dictionary) -> void:
+	for code: String in rows:
+		if not (rows[code] as Array).is_empty():
+			__top_of(__bearer(rows[code]).type)
+
+## The building of a settlement's `rows` that bears its flag: its landmark, else its first house.
+func __bearer(rows: Array) -> Map3DHouse:
+	for h: Map3DHouse in rows:
+		if ctx.repo.house_kind(h.type).role == "landmark":
+			return h
+	return rows[0]
+
+## The highest point of building `type`'s mesh; null without a model.
+func __top_of(type: String) -> Variant:
+	if not _tops.has(type):
+		var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
+		_tops[type] = roof_top(model.mesh) if model != null else null
+	return _tops[type]
+
 ## Stand settlement `code`'s flag; none on a building without a model.
 func __raise(code: String, rows: Dictionary) -> void:
-	var h: Map3DHouse = rows[code][0]
-	for candidate: Map3DHouse in rows[code]:
-		if ctx.repo.house_kind(candidate.type).role == "landmark":
-			h = candidate
-			break
-	var type := h.type
-	var model := Map3DAssetCache.house_model(GameArt.path(GameArt.HOUSE_MODELS, type))
-	if model == null:
+	var h := __bearer(rows[code])
+	var top: Variant = __top_of(h.type)
+	if top == null:
 		return
-	if not _tops.has(type): _tops[type] = roof_top(model.mesh)
 	var flag := flag_scene.instantiate() as Map3DNationalFlag
 	flag.name = "Flag_" + code
 	add_child(flag)
 	_flags[code] = flag
 	__parts[code] = flag.find_children("*", "GeometryInstance3D")
 	var seat: Vector2 = _houses._seat(h)
-	var roof := Map3DHouses.transform_of(h, seat.y) * Vector3(_tops[type])
+	var roof := Map3DHouses.transform_of(h, seat.y) * (top as Vector3)
 	flag.position = roof - Vector3.UP * flag_scale * 0.06
 	flag.scale = Vector3.ONE * flag_scale
 

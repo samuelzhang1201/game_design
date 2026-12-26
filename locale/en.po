@@ -4853,6 +4853,9 @@ msgstr "War workshop"
 msgid "data.building.winepress.label"
 msgstr "Winepress"
 
+msgid "data.card_section.at_court.label"
+msgstr "At Court"
+
 msgid "data.card_section.contract.label"
 msgstr "The Contract"
 
@@ -19778,6 +19781,9 @@ msgstr "Of every hundred souls, {towns} live in towns and {rural} keep the land.
 msgid "ui.dashboard.the_realm"
 msgstr "The realm"
 
+msgid "ui.dossier.inquiry"
+msgstr "It costs {gold} gold, and the Spymaster writes in {days_as_days}."
+
 msgid "ui.dossier.tab.bio"
 msgstr "BIO"
 
@@ -20020,6 +20026,9 @@ msgstr "Of Late"
 
 msgid "ui.map.card.output_month"
 msgstr "Output a month"
+
+msgid "ui.map.card.person_page"
+msgstr "{what}\nClick to open their page."
 
 msgid "ui.map.card.rate_short"
 msgstr "+{units} / mo"

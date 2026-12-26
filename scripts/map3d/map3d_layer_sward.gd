@@ -22,6 +22,10 @@ const TILES_A_FRAME := 40
 const JUMP_M := 400.0     ## the eye moved this far in a frame: another place
 const TO_BAND := 0.2      ## the share of a level's reach its blades shrink over (sward.gdshader's to_band)
 const PROBES := 6         ## a tile's ground is read at this many points a side, at most
+## The ground of a tile not read yet: how far it may lie over or under its middle, and over or under
+## its middle and corners, as shares of its side.
+const STEEP := 1.0
+const ROUGH := 0.2
 const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region_map_size)
 
 var ctx: Map3DContext
@@ -57,6 +61,7 @@ class Level:
 	var probes := PROBES  ## a side; no closer together than the ground's own points
 	var round_eye: Array[Vector2i] = []  ## `wanted` of an eye on the tile (0, 0)
 	var tiles: Dictionary[Vector2i, MeshInstance3D] = {}  ## null where nothing grows
+	var spare: Array[MeshInstance3D] = []  ## taken up, hidden, to be laid again: each keeps its slot
 	var eye := Vector2i.ZERO  ## the tile the eye was over when they were laid
 	var whole := false  ## every tile in reach of it is laid
 	var fresh: Array[Map3DSwardLay.Tile] = []  ## to lay this frame
@@ -129,6 +134,7 @@ func _process(_delta: float) -> void:
 	# moving view, a few tiles a frame
 	var jumped := not _eye.is_finite() or _eye.distance_to(eye) > JUMP_M
 	var frame := cam.camera.get_frustum() if jumped else ([] as Array[Plane])
+	frame.reverse()  # the near and the far plane last: most tiles are ruled out by the others
 	_eye = eye
 	var weather := {}
 	if _weather != null and _weather.turns() != _turns:
@@ -259,21 +265,39 @@ func __lay_in_view(level: Level, eye: Vector3, frame: Array[Plane]) -> void:
 	for key: Vector2i in want:
 		if level.tiles.has(key):
 			continue
-		var middle := (Vector2(key) + Vector2.ONE * 0.5) * level.side
-		if in_view(Vector3(middle.x, ctx.height_at(middle), middle.y), level.side, level.from, level.to, eye, frame):
+		# first by its middle and the steepest slope, then by its corners as well
+		var side := level.side
+		var from := Vector2(key) * side
+		var middle := ctx.height_at(from + Vector2.ONE * side * 0.5)
+		if not in_view(box_of(from, side, middle, middle, side * STEEP), level.from, level.to, eye, frame):
+			continue
+		var low := middle
+		var high := middle
+		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+			var h := ctx.height_at(from + corner * side)
+			low = minf(low, h)
+			high = maxf(high, h)
+		if in_view(box_of(from, side, low, high, side * ROUGH), level.from, level.to, eye, frame):
 			level.tiles[key] = __tile(level, key)
 
 
-## Whether a tile `side` metres wide with its ground's `middle` there may show a blade through
-## `frame` (a camera's planes, facing out) to an `eye` its level is drawn `from` and `to` metres off.
-## It is judged as a ball that holds the tile on any slope up to 45 degrees.
-static func in_view(middle: Vector3, side: float, from: float, to: float, eye: Vector3, frame: Array[Plane]) -> bool:
-	var reach := side + BLADE_M
-	var off := eye.distance_to(middle)
-	if off - reach > to or off + reach < from:
+## The room of a tile's blades: its corner `from` and `side`, its ground between `low` and `high` and
+## `slack` more either way, the blades standing on it and leaning out of it.
+static func box_of(from: Vector2, side: float, low: float, high: float, slack: float) -> AABB:
+	return AABB(Vector3(from.x - BLADE_M, low - slack, from.y - BLADE_M),
+		Vector3(side + BLADE_M * 2.0, high - low + slack * 2.0 + BLADE_M, side + BLADE_M * 2.0))
+
+
+## Whether something in `box` may show through `frame` (a camera's planes, facing out) to an `eye`
+## to which it is drawn `from` and `to` metres off.
+static func in_view(box: AABB, from: float, to: float, eye: Vector3, frame: Array[Plane]) -> bool:
+	if eye.distance_to(eye.clamp(box.position, box.end)) > to \
+			or (eye - box.position).abs().max((eye - box.end).abs()).length() < from:
 		return false
+	var half := box.size * 0.5
+	var middle := box.position + half
 	for plane in frame:
-		if plane.distance_to(middle) > reach:
+		if plane.distance_to(middle) > plane.normal.abs().dot(half):
 			return false
 	return true
 
@@ -310,8 +334,8 @@ func __take_up(level: Level, eye: Vector2) -> Array[Vector2i]:
 		if not keep.has(key):
 			var gone := level.tiles[key]
 			if gone != null:
-				level.lay.give_back(int(gone.get_meta("slot")))
-				gone.queue_free()
+				gone.hide()
+				level.spare.append(gone)
 			level.tiles.erase(key)
 	return want
 
@@ -362,7 +386,26 @@ func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 					continue
 				var kind := _kinds[int(id.x)].lerp(_kinds[int(id.y)], id.z)
 				grows = kind.x > maxf(level.min_h, 0.15) and kind.y > 0.02
-	var slot := level.lay.take() if grows and high >= float(ctx.meta.get("sea_y", 0.0)) else -1
+	var node := __node(level) if grows and high >= float(ctx.meta.get("sea_y", 0.0)) else null
+	if node == null:
+		return null
+	node.position = Vector3(from.x, low, from.y)
+	# the ground may rise and fall a little more between two probes
+	node.custom_aabb = box_of(Vector2.ZERO, side, 0.0, high - low, step * 0.25)
+	# no work for a tile wholly nearer or farther than its level is drawn at
+	var half := node.custom_aabb.size.length() * 0.5
+	node.visibility_range_begin = maxf(level.from - half, 0.0)
+	node.visibility_range_end = level.to + half
+	node.show()
+	level.fresh.append(__to_lay(node))
+	return node
+
+
+## A tile's node, one taken up before if there is one; null when every slot has its tile.
+func __node(level: Level) -> MeshInstance3D:
+	if not level.spare.is_empty():
+		return level.spare.pop_back()
+	var slot := level.lay.take()
 	if slot < 0:
 		return null
 	var node := MeshInstance3D.new()
@@ -371,17 +414,7 @@ func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	node.mesh = level.mesh
 	node.material_override = level.mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.position = Vector3(from.x, low, from.y)
-	# the ground may rise and fall a little more between two probes
-	var slack := step * 0.25
-	node.custom_aabb = AABB(Vector3(-BLADE_M, -slack, -BLADE_M),
-		Vector3(side + BLADE_M * 2.0, high - low + slack * 2.0 + BLADE_M, side + BLADE_M * 2.0))
-	# no work for a tile wholly nearer or farther than its level is drawn at
-	var half := node.custom_aabb.size.length() * 0.5
-	node.visibility_range_begin = maxf(level.from - half, 0.0)
-	node.visibility_range_end = level.to + half
 	level.node.add_child(node)
-	level.fresh.append(__to_lay(node))
 	return node
 
 

@@ -7,6 +7,9 @@ func _ready() -> void:
 	dossier = SpeakerDossier.new(self)
 	dossier.build()
 	%DossierClose.pressed.connect(hide)
+	session.on(&"revision", func() -> void:
+		if visible:
+			dossier.refresh_inquiry())
 
 func show_character(id: String) -> void:
 	if session.kernel.state == null or not session.kernel.state.characters.has(id): return

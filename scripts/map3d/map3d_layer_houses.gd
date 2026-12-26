@@ -130,6 +130,7 @@ func bind(p_ctx: Map3DContext, p_cam: Map3DCameraView, p_game: Map3DGameView, p_
 	cam = p_cam
 	game = p_game
 	qual = p_qual if p_qual != null else Map3DQualityView.new(p_ctx.repo)
+	__making.from_next = true  # the frame that finds them has made the nearest whole already
 	__seating.distance = ctx.repo.bal("map3d_house_view_m")  # what no view has asked for lies beyond it
 	if not cam.camera_moved.is_connected(_on_camera_moved):
 		cam.camera_moved.connect(_on_camera_moved)
@@ -236,6 +237,7 @@ func build() -> void:
 		_meshes[type] = drawn
 		_aabbs[type] = model.mesh.get_aabb()
 		_cull_aabbs[type] = _animated_bounds(drawn)
+	if national_flags and national_flags.ctx != null: national_flags.measure(ctx.houses())
 
 
 
@@ -257,6 +259,7 @@ func refresh(camera_xz: Vector2) -> bool:
 		for code: String in houses:
 			if ctx.repo.burgs.has(code):
 				_burg_pos[code] = ctx.to_world(ctx.repo.burgs[code].at)
+		__file_cells()
 		_pos_of = houses
 		_unseated = _burg_pos.keys()
 		_to_seat = []
@@ -264,7 +267,7 @@ func refresh(camera_xz: Vector2) -> bool:
 			node.hide()
 			node.queue_free()
 		__forget()
-	__shown.assign(Map3DHouses.visible_burgs(houses, _burg_pos, camera_xz,
+	__shown.assign(Map3DHouses.visible_burgs(houses, __round(camera_xz), camera_xz,
 		ctx.repo.bal("map3d_house_view_m"), _budget()))
 	# Only the settlements within map3d_house_shadow_m cast their shadows
 	# (every house drawn into every cascade would be half the
@@ -293,6 +296,24 @@ func refresh(camera_xz: Vector2) -> bool:
 	if walls: walls.show_burgs(__shown, near, houses, camera_xz)
 	if fires: fires.show_burgs(__shown, houses)
 	return true
+
+
+func __file_cells() -> void:
+	__cells.clear()
+	var side := ctx.repo.bal("map3d_house_view_m")
+	for code: String in _burg_pos:
+		var at: Vector2 = _burg_pos[code]
+		__cells.get_or_add(Vector2i((at / side).floor()), {})[code] = at
+
+
+## The settlements within map3d_house_view_m of `xz`, and some beyond: code -> where it stands.
+func __round(xz: Vector2) -> Dictionary:
+	var home := Vector2i((xz / ctx.repo.bal("map3d_house_view_m")).floor())
+	var out := {}
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			out.merge(__cells.get(home + Vector2i(x, z), {}))
+	return out
 
 
 ## Every settlement chosen made ready and drawn at once: for the map's load, which nobody sees, and
@@ -523,6 +544,7 @@ func _animated_bounds(mesh: Mesh) -> AABB:
 
 ## Each settlement's world XZ, kept for the houses dictionary `_pos_of`.
 var _burg_pos: Dictionary = {}
+var __cells: Dictionary[Vector2i, Dictionary] = {}  ## _burg_pos by squares map3d_house_view_m wide: only those round the camera are looked through
 var _pos_of: Variant = null
 
 

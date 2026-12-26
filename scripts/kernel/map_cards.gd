@@ -625,8 +625,8 @@ static func _holder(state: GameState, h: String) -> Dictionary:
 ## send home, borrow and, while a loan stands, repay the oldest, each validated;
 ## for each of its people whom the king knows to stand in a faction, a row that says
 ## so and leads to the faction's page, and the order to buy them
-## away where he can deal with it; for each of them at court, the order to set the
-## Spymaster on them.
+## away where he can deal with it; the name of each of them at court, which leads to their
+## own page.
 ## null for a family with no record. With no report of the purse, no figure of
 ## it or of its change is on the card.
 static func house_card(repo: DataRepository, state: GameState, family: String) -> FactCard:
@@ -658,6 +658,8 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		for faction: String in FactionSystem.known_of(repo, state, who):
 			card.say("party", Msg.make("card.house.party", {"character": who,
 				"faction": repo.factions[faction].named()}), MapTarget.faction(faction))
+		if Inquiries.within_reach(repo, state, who):
+			card.say("at_court", Msg.person(who), MapTarget.person(who))
 	__say_men(card, repo, state, family)
 	for entry in __told(repo, book.log):
 		card.tell(Msg.make("house.reason.unknown") if entry.kind == HouseBook.PLOT else entry.reason,
@@ -674,9 +676,6 @@ static func house_card(repo: DataRepository, state: GameState, family: String) -
 		card.actions.append(RealmCards.repay_action(loan))
 	for stands: Array in FactionOrders.of_house(repo, state, family):
 		card.actions.append(FactionOrders.split_offer(repo, state, stands[0], stands[1]))
-	for who: String in __people_of(state, family):
-		if Inquiries.within_reach(repo, state, who):
-			card.actions.append(Inquiries.offer(who))
 	ActionSystem.check_offers(card.actions, repo, state)
 	return card
 

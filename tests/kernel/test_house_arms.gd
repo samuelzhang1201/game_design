@@ -25,7 +25,7 @@ func test_every_house_resolves_arms_that_exist() -> void:
 
 func test_every_kingdom_resolves_arms_that_exist() -> void:
 	for code: String in data.kingdoms:
-		assert_true(ResourceLoader.exists(HouseArms.path_of(data, HouseArms.key_of_kingdom(code))), code)
+		assert_true(ResourceLoader.exists(HouseArms.resolved_path(data, HouseArms.key_of_kingdom(code))), code)
 		assert_not_null(HouseArms.texture_of_kingdom(data, code), code)
 
 ## A family bound to several provinces is seated in the one with the lowest
@@ -76,16 +76,20 @@ func test_a_texture_is_loaded_once() -> void:
 
 ## A new map needs no new arms. The beria pack wears its
 ## own; a pack with none of its own borrows every other pack's installed art,
-## kingdoms from the kingdom arms, houses from the seats', none twice.
+## kingdoms from the kingdom arms, houses from the seats', none twice. Its realms are those
+## with land: the pool has no arms for the rebels, whose own are bound.
 func _pack_without_arms() -> DataRepository:
 	HouseArms.forget()
+	data.arms_bindings.clear()
+	data.kingdoms.erase(data.resolve_realm("rebel_realm"))
 	data.map_id = "no_arms_of_its_own"
 	return data
 
-func test_the_founding_pack_wears_its_own_arms() -> void:
+func test_the_founding_pack_wears_its_own_arms_or_those_it_binds() -> void:
 	HouseArms.forget()
 	for key: String in HouseArms.needed_keys(data)["kingdoms"] + HouseArms.needed_keys(data)["houses"]:
-		assert_eq(HouseArms.resolved_path(data, key), HouseArms.path_of(data, key), key)
+		if not data.arms_bindings.has(key):
+			assert_eq(HouseArms.resolved_path(data, key), HouseArms.path_of(data, key), key)
 	var r := HouseArms.report(data)
 	assert_eq(r["borrowed"], 0)
 	assert_eq(r["missing"], 0)

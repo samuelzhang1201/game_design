@@ -179,6 +179,8 @@ func _ready() -> void:
 		if is_inside_tree():
 			_refresh_location()
 			_refresh_event_costs()
+			if person_card_open():
+				dossier.refresh_inquiry()
 			_debate.check.call_deferred())   # a ruling in the king's own words is told first
 	_refresh_location()
 	_map_right = %MapPanel.offset_right
@@ -249,6 +251,8 @@ func show_person_card(on: bool) -> void:
 	_person_view = on and dossier.up
 	if _person_view and _detail.has_content():
 		_detail.show_card(null)
+	if _person_view:
+		dossier.refresh_inquiry()   # it is not kept up while the card is shut
 	_refresh_left()
 
 func person_card_open() -> bool:

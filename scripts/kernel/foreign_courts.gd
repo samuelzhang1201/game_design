@@ -10,11 +10,14 @@ const OUR_REALM := "ours"
 
 ## Seeds each foreign kingdom of the pack that has no record: a pack stance
 ## that is a band seeds that band's `seed`; any other (a treaty) keeps the
-## stance as its band, at standing 0.
+## stance as its band, at standing 0. The rebels are no foreign court, whatever land they hold:
+## they have no record, so nothing that asks for one (a gift, a tribute, a loan, the realm's page)
+## is open to them.
 static func ensure(repo: DataRepository, state: GameState) -> void:
 	var realm := repo.resolve_realm("player_realm")
+	var rebels := repo.resolve_realm("rebel_realm")
 	for kingdom: String in repo.kingdoms:
-		if kingdom == realm or state.realms.has(kingdom):
+		if kingdom == realm or kingdom == rebels or state.realms.has(kingdom):
 			continue
 		var stance := stance_of(repo, null, kingdom)
 		var row := __band_row(repo, stance)

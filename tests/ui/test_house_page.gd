@@ -122,7 +122,7 @@ func test_the_page_says_how_the_house_stands() -> void:
 		func(c: Node) -> String: return String(c.name).trim_prefix("Field_"))
 	assert_eq(rows, ["voice", "regard", "opinion", "memory", "purse", "dues_month", "owes_you", "you_owe", "men", "serving", "free_days"])
 	assert_not_null(p.fields().get_node_or_null("Section_contract"))
-	assert_false(p.rows().visible, "nothing of late, so no heading")
+	assert_null(p.rows().get_node_or_null("Section_of_late"), "nothing of late, so no heading")
 	assert_eq(_value(p, "voice"), _state().characters[MapManors.house_voice(data, _state(), HOUSE)].display_name)
 	assert_eq(_value(p, "memory"), "−15")
 	assert_eq(_value(p, "opinion"), Words.say(data, null, "card.signed", {"figure_signed": MapManors.house_opinion(data, _state(), HOUSE)}))
@@ -596,25 +596,26 @@ func test_a_house_in_a_faction_says_so_and_can_be_bought_away() -> void:
 	assert_null(_order(p, "FACTION_SPLIT"), "the page drawn again")
 
 
-## The page offers to set the Spymaster on each of the house's people at court, greyed with the
-## reason while the seat stands empty; the order given, the other is greyed.
-func test_the_spymaster_can_be_set_on_the_houses_people() -> void:
+## The names of the house's people at court lead to their own pages, and the page itself has no
+## order about any one of them; one who has left the court is not among them.
+func test_its_people_at_court_lead_to_their_own_pages() -> void:
 	var p := await _panel()
-	session.fixture(func(s: GameState) -> void: s.metrics["treasury"] = 20000.0)
+	watch_signals(p)
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
-	var edgar := _order(p, "CHARACTER_INVESTIGATE")
-	assert_not_null(edgar)
-	assert_false(edgar.disabled, edgar.tooltip_text)
+	assert_null(_order(p, "CHARACTER_INVESTIGATE"))
+	var links := p.rows().find_children("PersonLink_*", "Button", true, false)
+	var kin := _state().characters.keys().filter(func(who: String) -> bool:
+		return _state().characters[who].family_name == HOUSE)
+	kin.sort()
+	assert_eq(links.map(func(b: Node) -> String: return String(b.name).trim_prefix("PersonLink_")), kin,
+		"all of them are at court, below the orders")
+	var edgar := p.find_child("PersonLink_char_lord_edgar", true, false) as Button
+	assert_eq(edgar.text, "Lord Edgar Harrow")
 	edgar.pressed.emit()
-	await wait_process_frames(2)
-	assert_not_null(_state().inquiry)
-	assert_eq(_state().characters[_state().inquiry.who].family_name, HOUSE)
-	assert_true(_order(p, "CHARACTER_INVESTIGATE").disabled, "one person at a time")
-	session.fixture(func(s: GameState) -> void:
-		s.inquiry = null
-		s.cooldowns.clear()
-		s.council.erase("spymaster"))
+	assert_signal_emitted_with_parameters(p, "person_requested", ["char_lord_edgar"])
+	assert_eq(p.shown_house(), HOUSE, "the house's page stays")
+	session.fixture(func(s: GameState) -> void: EventEffects.apply("leave_court:char_lord_edgar:gone", s, session.kernel.data))
 	p.show_house(HOUSE)
 	await wait_process_frames(1)
-	assert_string_contains(_order(p, "CHARACTER_INVESTIGATE").tooltip_text, "no Spymaster")
+	assert_null(p.find_child("PersonLink_char_lord_edgar", true, false))

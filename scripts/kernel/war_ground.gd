@@ -366,6 +366,15 @@ static func _plan_factor(repo: DataRepository, arm: String, heads: int, stance: 
 	return ArmyPower.power_of_personnel(repo, {arm: heads}, heads, t, m, stance, terrain, works) * 1000 / base
 
 
+## The sides a supposed host may take: every realm in play but the crown's, by code, then Unknown.
+static func sides(repo: DataRepository, state: GameState) -> Array:
+	var mine := repo.resolve_realm("player_realm")
+	var out: Array = MapOwnership.realms_in_play(repo, state).filter(func(k: String) -> bool: return k != mine)
+	out.sort()
+	out.append(WarPlans.UNKNOWN)
+	return out
+
+
 ## The side's name: its kingdom's label, or a message for "Unknown".
 static func side_label(repo: DataRepository, side: String) -> Variant:
 	if side == WarPlans.UNKNOWN:
@@ -425,7 +434,7 @@ static func side_at(repo: DataRepository, state: GameState, pos: Vector2, last: 
 	var holder := MapOwnership.owner_of(repo, state, prov) if prov != "" else ""
 	if holder != "" and holder != repo.resolve_realm("player_realm") and repo.kingdoms.has(holder):
 		return holder
-	return last if last in WarPlans.sides(repo) else WarPlans.UNKNOWN
+	return last if last in sides(repo, state) else WarPlans.UNKNOWN
 
 
 ## Whether a supposed piece can stand at `pos`: the ground there is no water.
