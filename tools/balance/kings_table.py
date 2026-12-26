@@ -135,6 +135,11 @@ def figures(kings, by_king, month, columns):
     return table(["King"] + [label for _, label in columns], rows)
 
 
+def revolts(kings, by_king, month):
+    return table(["King", "the revolt"], [[king, tally(r["year"][month].get("revolt", "none") for r in by_king[king] if month in r["year"])]
+                                          for king in kings])
+
+
 def court(kings, by_king, month):
     ends = {king: [r["year"][month] for r in by_king[king] if month in r["year"]] for king in kings}
     out = ""
@@ -201,6 +206,7 @@ def main():
     for month in args.month.split(","):
         for title, columns in (("The realm", REALM), ("The army", ARMY), ("The land", LAND)):
             print(f"### {title}, month {month}\n\n{figures(kings, by_king, month, columns)}")
+        print(revolts(kings, by_king, month))
         print(f"### The court, month {month}\n\n{court(kings, by_king, month)}")
         print(gold(kings, by_king, month))
     print("### Why the figures moved\n")

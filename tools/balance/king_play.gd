@@ -715,10 +715,18 @@ func __full_row() -> Dictionary:
 		laws[law] = LawSystem.decreed(repo, s, law)
 	var out := __figures()
 	out.merge({"laws": laws, "men": men, "owed": owed, "wages": ArmyPay.month_bill(repo, s), "court": court, "houses": houses,
-		"factions": stages, "battles": __tally(), "towns_lost": s.town_losses.size(), "towns_held_by_foes": __held.size(),
+		"factions": stages, "revolt": __revolt(), "battles": __tally(), "towns_lost": s.town_losses.size(), "towns_held_by_foes": __held.size(),
 		"towns_back": __turns.filter(func(t: String) -> bool: return "given back" in t).size(),
 		"plundered": __plundered.size(), "men_lost": __men_lost.duplicate()})
 	return out
+
+
+## The revolt so far: "none", "open", or how it ended (Revolt.verdict).
+func __revolt() -> String:
+	var revolt := __state().revolt
+	if revolt == null:
+		return "none"
+	return "open" if revolt.is_open() else revolt.verdict
 
 
 func __tally() -> Dictionary:
