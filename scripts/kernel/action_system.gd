@@ -20,7 +20,7 @@ const TONE_DELTAS := {
 const UNBUILT := ["COURT_MARRIAGE", "GUARD_ADJUST", "SEAT_UNLOCK"]
 const RETIRED := ["BATTLE_FORMATION"]
 ## The kinds of area task (`task_kinds`) that nothing carries out yet: the same rule, one level down.
-const UNBUILT_TASKS := ["destroy", "raid", "siege"]
+const UNBUILT_TASKS := ["destroy", "raid"]
 
 static func executes(repo: DataRepository, code: String) -> bool:
 	return repo.actions.has(code) and not code in UNBUILT and not code in RETIRED

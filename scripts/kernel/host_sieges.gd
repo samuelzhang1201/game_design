@@ -39,10 +39,6 @@ static func settle_day(repo: DataRepository, state: GameState, battle_events: Ar
 	var events: Array = []
 	var besieged := TownMilitia.listed(state)
 	EnemyHostMarch.ensure_deployments(repo, state, events)
-	if state.ai_hosts.is_empty():
-		events.append_array(TownMilitia.stand_down(repo, state, besieged))
-		events.append_array(TownMilitia.send_back(repo, state))
-		return events
 	follow_main(repo, state, events)
 	for h: String in HostMind.host_codes(state):
 		var mind := HostMind.of(state, h)

@@ -121,10 +121,22 @@ static func settle(repo: DataRepository, state: GameState, code: String, near_m 
 				CampLaws.on_settle(repo, state, code)
 				put(Regiment.edit_of(state, code), open_slot)
 				return
+	__camp(repo, state, code, town, near_m)
+
+
+## `code`, standing before `town`, which its kingdom has taken, camps by it as one that arrives there
+## does: on its empty seat or in a camp round it.
+static func camp_by(repo: DataRepository, state: GameState, code: String, town: String) -> void:
+	__camp(repo, state, code, town, Regiment.edit_of(state, code).at())
+
+
+static func __camp(repo: DataRepository, state: GameState, code: String, town: String, near_m: Vector2i) -> void:
+	var reg := Units.row(repo, code, state)
+	var arm := Units.arm_of(repo, reg)
 	Regiment.edit_of(state, code).camp_town = town
 	# it takes the newer of its own laws and the camp's
 	CampLaws.on_settle(repo, state, code)
-	var centre := MapManors.town_point_m(repo, town) if town != "" else here
+	var centre := MapManors.town_point_m(repo, town) if town != "" else Regiment.edit_of(state, code).at()
 	var taken := held_taken(repo, state, code)
 	# the seat is the town's point: taken only while no other unit stands within clearance of it
 	if town != "" and ArmySeats.seat_of(repo, state, town) == "" \

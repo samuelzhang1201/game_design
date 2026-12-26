@@ -93,6 +93,10 @@ func test_a_fleet_is_not_a_land_unit() -> void:
 
 func test_siege_needs_a_known_town_and_a_choice() -> void:
 	var w := _two_towns()
+	var own := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"], w["r"], {"known_target_id": w["b"]}))
+	assert_eq(own.error, Msg.make("order.refused.task_siege_no_enemy", {"town": w["b"]}), "the crown's own")
+	for town: String in [w["a"], w["b"]]:
+		s.occupations[town] = Occupation.make(town, repo.resolve_realm("raider_realm"), realm, "", "", "", s.absolute_day(), {})
 	var none := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"] + Vector2i(0, 90000), 1000))
 	assert_eq(none.error, Msg.make("order.refused.task_siege_no_town"))
 	var two := ArmyTasks.preview(repo, s, realm, _task("siege", w["at"], w["r"]))
