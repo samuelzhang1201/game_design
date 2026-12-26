@@ -21,7 +21,7 @@ const BLADE_M := 12.0     ## over the ground's highest point in a tile: the tall
 const TILES_A_FRAME := 40
 const JUMP_M := 400.0     ## the eye moved this far in a frame: another place
 const TO_BAND := 0.2      ## the share of a level's reach its blades shrink over (sward.gdshader's to_band)
-const PROBES := 6         ## a tile's ground is read at this many points a side
+const PROBES := 6         ## a tile's ground is read at this many points a side, at most
 const REGION_MAP_SIZE := 32  ## Terrain3D's regions a side (its shader's _region_map_size)
 
 var ctx: Map3DContext
@@ -54,6 +54,8 @@ class Level:
 	var side := 0.0  ## a tile's, metres
 	var from := 0.0  ## metres from the eye
 	var to := 0.0
+	var probes := PROBES  ## a side; no closer together than the ground's own points
+	var round_eye: Array[Vector2i] = []  ## `wanted` of an eye on the tile (0, 0)
 	var tiles: Dictionary[Vector2i, MeshInstance3D] = {}  ## null where nothing grows
 	var eye := Vector2i.ZERO  ## the tile the eye was over when they were laid
 	var whole := false  ## every tile in reach of it is laid
@@ -190,7 +192,8 @@ func __make_levels() -> void:
 		mat.set_shader_parameter("from_m", 0.0 if _levels.is_empty() else row.from_m)
 		mat.set_shader_parameter("to_m", to)
 		var min_h := 0.0 if _levels.is_empty() else row.min_blade_h
-		var lay := __lay_for(gap, min_h, wanted(Vector2.ZERO, gap * ROWS, to).size(), float(mat.get_shader_parameter("row_m")))
+		var round_eye := wanted(Vector2.ZERO, gap * ROWS, to)
+		var lay := __lay_for(gap, min_h, round_eye.size(), float(mat.get_shader_parameter("row_m")))
 		for i in lay.textures.size():
 			mat.set_shader_parameter("d%d" % i, lay.textures[i])
 		mat.set_shader_parameter("cols", Map3DSwardLay.COLS)
@@ -206,6 +209,8 @@ func __make_levels() -> void:
 		level.side = gap * ROWS
 		level.from = 0.0 if _levels.is_empty() else row.from_m * 0.8
 		level.to = to
+		level.round_eye = round_eye
+		level.probes = probes_for(level.side, float(ctx.terrain.get("vertex_spacing")))
 		_levels.append(level)
 
 
@@ -295,7 +300,9 @@ func __lay(level: Level, eye: Vector2, left: int) -> int:
 ## nearest first.
 func __take_up(level: Level, eye: Vector2) -> Array[Vector2i]:
 	level.eye = Vector2i((eye / level.side).floor())
-	var want := wanted(eye, level.side, level.to)
+	var want: Array[Vector2i] = []
+	for step in level.round_eye:
+		want.append(level.eye + step)
 	var keep := {}
 	for key: Vector2i in want:
 		keep[key] = true
@@ -325,6 +332,12 @@ static func wanted(eye: Vector2, side: float, to: float) -> Array[Vector2i]:
 	return out
 
 
+## The points a side at which a tile `side` metres wide is read, on ground whose own points are
+## `spacing` metres apart: one for each of them, up to PROBES.
+static func probes_for(side: float, spacing: float) -> int:
+	return clampi(ceili(side / spacing) + 1, 2, PROBES)
+
+
 ## One tile, its box on the ground under it; null where nothing grows.
 func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	var side := level.side
@@ -333,9 +346,11 @@ func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	var low := INF
 	var high := -INF
 	var grows := false
-	for a in PROBES:
-		for b in PROBES:
-			var p := Vector3(from.x + a * side / (PROBES - 1), 0.0, from.y + b * side / (PROBES - 1))
+	var probes := level.probes
+	var step := side / (probes - 1)
+	for a in probes:
+		for b in probes:
+			var p := Vector3(from.x + a * step, 0.0, from.y + b * step)
 			var h: float = data.call("get_height", p)
 			if is_nan(h):
 				continue
@@ -358,7 +373,7 @@ func __tile(level: Level, key: Vector2i) -> MeshInstance3D:
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.position = Vector3(from.x, low, from.y)
 	# the ground may rise and fall a little more between two probes
-	var slack := side / (PROBES - 1) * 0.25
+	var slack := step * 0.25
 	node.custom_aabb = AABB(Vector3(-BLADE_M, -slack, -BLADE_M),
 		Vector3(side + BLADE_M * 2.0, high - low + slack * 2.0 + BLADE_M, side + BLADE_M * 2.0))
 	# no work for a tile wholly nearer or farther than its level is drawn at

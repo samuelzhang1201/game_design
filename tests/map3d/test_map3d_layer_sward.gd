@@ -16,7 +16,16 @@ func test_the_tiles_cover_the_reach() -> void:
 		for i in 64:
 			var p := eye + Vector2.from_angle(TAU * i / 64.0) * to
 			assert_has(want, Vector2i((p / side).floor()))
-		assert_eq(want[0], Vector2i((eye / side).floor()), "nearest first")
+		var home := Vector2i((eye / side).floor())
+		assert_eq(want[0], home, "nearest first")
+		var round_eye: Array = Map3DLayerSward.wanted(Vector2.ZERO, side, to).map(func(step: Vector2i) -> Vector2i: return home + step)
+		assert_eq(round_eye, want as Array, "the same tiles in the same order round every eye")
+
+
+## A tile's ground is read at each of the ground's own points, and at PROBES a side at most.
+func test_a_tile_is_read_as_finely_as_its_ground() -> void:
+	assert_eq(Map3DLayerSward.probes_for(56.0, 20.0), 4)
+	assert_eq(Map3DLayerSward.probes_for(208.0, 20.0), Map3DLayerSward.PROBES)
 
 
 ## A zoom passes from one level to the next: the farther one stands whole before the nearer goes.
