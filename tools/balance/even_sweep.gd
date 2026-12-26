@@ -40,7 +40,6 @@ func _initialize() -> void:
 		__repo.balance["army_height_bonus_permille_per_100m"] = 0
 	__spot = Field.ground(__repo)
 	__land = Play.land_regiments(__repo, 100)
-	__repo.balance["rite_open"] = 0 if __option("--rite", "") == "" else 1
 	var from := int(__option("--from", "1"))
 	var sum := {}
 	for mix: String in __option("--mix", ",".join(MIXES.keys())).split(","):
@@ -127,7 +126,7 @@ func __day(engine: TickEngine, state: GameState) -> TickEngine.Day:
 ## The rite asked for where it is the king's to give; the envoys and the champions are sent back.
 func __parley_answer(asked: Dictionary) -> String:
 	var choices: Array = asked["choices"]
-	if String(asked["step"]) == BattleKingsRite.STEP:
+	if String(asked["step"]) == BattleKingsRite.STEP and "--rite" in __args:
 		for choice: String in choices:
 			if choice.begins_with(__option("--rite", "")):
 				return choice

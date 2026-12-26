@@ -8,11 +8,10 @@ const Play := preload("res://tests/invasion_play.gd")
 const HOST := "host_test"
 
 
-## Two units of the crown ("def") drawn up against one of HOST ("att"), the king by, the step open.
+## Two units of the crown ("def") drawn up against one of HOST ("att"), the king by.
 ## Nobody calls a champion, and the men are plain: no traits, prestige 50.
 func _field(king := true) -> Dictionary:
 	var f := Scenario.formed(true)
-	f.repo.balance["rite_open"] = 1
 	var s: GameState = f.state
 	for code: String in f.battle.att.units:
 		Regiment.edit_of(s, code).host = HOST
@@ -72,10 +71,7 @@ func test_the_step_follows_the_champions_and_waits_across_a_save() -> void:
 	assert_eq(SaveLoad.state_hash(loaded), SaveLoad.state_hash(f.state), "the answer after a load")
 
 
-func test_nobody_is_asked_while_the_step_is_shut_or_the_king_away() -> void:
-	var f := _field()
-	f.repo.balance["rite_open"] = 0
-	assert_eq(_to_rite(f), {})
+func test_nobody_is_asked_while_the_king_is_away() -> void:
 	assert_eq(_to_rite(_field(false)), {}, "a king's commander does no rite")
 
 
@@ -92,12 +88,12 @@ func test_it_stands_alone_where_neither_side_has_a_man_to_send() -> void:
 
 func test_passing_it_over_changes_nothing() -> void:
 	var f := _field()
-	var shut := _field()
-	shut.repo.balance["rite_open"] = 0
-	_to_rite(shut)
+	_to_rite(f)
+	var before := Scenario.roundtrip(f.state)
+	(before.battles[0] as Battle).talk.rites.pending = null
 	var reply := _do(f, "pass")
 	assert_eq([reply.status, reply.rite, reply.events], ["accepted", {}, []])
-	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(shut.state), "as though it had never been asked")
+	assert_eq(SaveLoad.state_hash(f.state), SaveLoad.state_hash(before), "as though it had never been asked")
 
 
 func test_a_banneret_is_raised_once_in_his_life() -> void:
@@ -190,7 +186,7 @@ func test_an_honour_bound_realm_does_not_strike() -> void:
 ## has no such morning.
 func test_a_struck_host_fights_the_first_round() -> void:
 	var repo := SuiteData.with_standoff(SuiteData.loaded())
-	repo.balance.merge({"king_battle_reach_m": 10000, "rite_open": 1}, true)
+	repo.balance.merge({"king_battle_reach_m": 10000}, true)
 	for doctrine in repo.ai_doctrines.values():
 		doctrine.engage_odds_permille = 1001   # it never likes the odds
 	for choice: String in ["pass", "strike"]:

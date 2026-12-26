@@ -952,6 +952,43 @@ msgstr "敌方"
 msgid "battle.report_line"
 msgstr "{title} — {choice}。{reason}"
 
+msgid "battle.rite.answer.pass"
+msgstr "挥军前进"
+
+msgid "battle.rite.answer.pray"
+msgstr "跪下祈祷"
+
+msgid "battle.rite.answer.raise"
+msgstr "擢升方旗骑士"
+
+msgid "battle.rite.answer.strike"
+msgstr "立即进攻"
+
+msgid "battle.rite.gain.pray"
+msgstr "我军士气增加 {morale}。教会对你的好感增加 {church}。"
+
+msgid "battle.rite.gain.raise"
+msgstr "{character}对你的好感增加 {opinion}，威望增加 {prestige}；所部士气增加 {morale}。"
+
+msgid "battle.rite.gain.raise_any"
+msgstr "一人一生只有一次：可得其人、其家族与其所部之心。名望不输于他的人会心生嫉妒。"
+
+msgid "battle.rite.gain.raise_house"
+msgstr "{house}家族在国中每人对你的好感增加 {amount}。"
+
+msgid "battle.rite.gain.strike"
+msgstr "敌军猝不及防：第一轮交锋实力减少 {percent}%。"
+
+msgid "battle.rite.price.pray"
+msgstr "敌军占得先手：第一轮交锋实力增加 {percent}%。"
+
+msgid "battle.rite.price.raise"
+msgid_plural "battle.rite.price.raise"
+msgstr[0] "{n} 名名望不输于他的将领对你的好感减少 {amount}。"
+
+msgid "battle.rite.price.strike"
+msgstr "正统性减少 {legitimacy}，骑士风尚减少 {chivalry}。朝中虔诚正直之士对你的好感减少 {amount}。这支敌军再也不会与你谈判。"
+
 msgid "battle.rite.refused.honour_bound"
 msgstr "你的骑士恪守荣誉，不肯袭击尚未备战的敌人。"
 
@@ -19166,6 +19203,9 @@ msgstr "信使抵达时生效。"
 msgid "ui.battle.order_failed"
 msgstr "{order}：{status_lower}。{why}"
 
+msgid "ui.battle.parley.back"
+msgstr "返回"
+
 msgid "ui.battle.parley.called"
 msgstr "{house}家族的{name}策马驰入两军之间，叫阵求战。"
 
@@ -19174,6 +19214,12 @@ msgstr "{name}：{odds}"
 
 msgid "ui.battle.parley.duel_won"
 msgstr "{character}单挑击败了{character_to}。"
+
+msgid "ui.battle.parley.effect_chivalry"
+msgstr "骑士风尚 {delta_signed} — {reason}"
+
+msgid "ui.battle.parley.effect_church"
+msgstr "教会好感 {delta_signed} — {reason}"
 
 msgid "ui.battle.parley.effect_gold"
 msgstr "国库 {delta_signed} 金 — {reason}"
@@ -19191,6 +19237,9 @@ msgstr[0] "{n} 个军团：士气 {delta_signed} — {reason}"
 msgid "ui.battle.parley.effect_opinion"
 msgstr "{character}：好感 {delta_signed} — {reason}"
 
+msgid "ui.battle.parley.effect_opinion_many"
+msgstr "{items}：好感各 {delta_signed} — {reason}"
+
 msgid "ui.battle.parley.effect_prestige"
 msgstr "{character}：威望 {delta_signed} — {reason}"
 
@@ -19201,16 +19250,25 @@ msgid "ui.battle.parley.no_duel"
 msgstr "无人出阵；两军向前推进。"
 
 msgid "ui.battle.parley.pass"
-msgstr "挥军前进"
+msgstr "不派人出阵"
 
 msgid "ui.battle.parley.refuse"
 msgstr "拒绝挑战"
+
+msgid "ui.battle.parley.rite_asked"
+msgstr "将士们都在看着你。两军交锋之前，你可以为他们做一件事。"
+
+msgid "ui.battle.parley.rite_whom"
+msgstr "你要将谁的枪旗裁成方旗？"
 
 msgid "ui.battle.parley.title"
 msgstr "两军对阵于{place}"
 
 msgid "ui.battle.parley.title_envoys"
 msgstr "双方使节会于{place}"
+
+msgid "ui.battle.parley.title_rite"
+msgstr "国王立于{place}阵前"
 
 msgid "ui.battle.parley.uncalled"
 msgstr "两军已列阵，尚无人出阵。你可派一名勇士出阵，向对方叫阵。"

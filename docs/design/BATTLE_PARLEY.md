@@ -1,6 +1,6 @@
 # Before the battle: envoys, champions and the king's rite
 
-What happens between two armies once their lines stand and before they fight. **Batches 1 and 2, the champions (§5.2, with the window, the camera and "To battle") and the envoys (§5.1), are built and are described as they play in `GAME_RULES.md`, "Battles". Of the king's rite (§5.3) the rules of three are built, not the royal banner, the window or the show. Where this document and the game differ in what is built, the game's rule is in `GAME_RULES.md`.**
+What happens between two armies once their lines stand and before they fight. **Batches 1 and 2, the champions (§5.2, with the window, the camera and "To battle") and the envoys (§5.1), are built and are described as they play in `GAME_RULES.md`, "Battles". Of the king's rite (§5.3) three are built, with the window; not the royal banner, nor the show on the map. Where this document and the game differ in what is built, the game's rule is in `GAME_RULES.md`.**
 
 Every number marked *(tune)* is a starting value for `data/`, not a rule.
 

@@ -2,7 +2,8 @@ extends "res://tests/ui/battle_window_test.gd"
 ## The parley's window through a real GameRoot (docs/design/BATTLE_PARLEY.md §6): the day
 ## stops once the lines stand, the window opens in the lower third of the map without
 ## dimming it and turns the camera to the field, a champion's button answers it, the
-## result stays up with the clock stopped, and "To battle" runs the clock on.
+## result stays up with the clock stopped, and "Go on" runs the clock on to the king's rite, whose
+## result ends in "To battle".
 const Rows := preload("res://tests/view_rows.gd")
 
 
@@ -53,10 +54,10 @@ func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
 		return
 	var battle_id := _pending().battle_id
 	button.pressed.emit()
-	var to_battle: Button = parley.find_child("ToBattle", true, false)
-	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	var go_on: Button = parley.find_child("GoOn", true, false)
+	await wait_until(func() -> bool: return go_on.visible, 3.0)
 	assert_true(parley.visible, "the window stays for the result")
-	assert_true(to_battle.visible)
+	assert_true(go_on.visible)
 	var duel := (session.kernel.query(&"battle_view") as BattleView).field_of(battle_id).duel
 	assert_ne(duel.winner, "", "the fixture's champions fight")
 	if duel.winner == "":
@@ -79,7 +80,7 @@ func test_choosing_a_champion_shows_the_result_and_holds_the_clock() -> void:
 			tr("battle.duel.fate." + fate), "the loser's fate: " + fate)
 
 
-func test_to_battle_resumes_at_the_remembered_speed() -> void:
+func test_the_result_read_resumes_at_the_remembered_speed() -> void:
 	var root: GameRoot = await _to_parley(4)
 	var parley := _parley(root)
 	var button := _first_champion(parley)
@@ -88,11 +89,11 @@ func test_to_battle_resumes_at_the_remembered_speed() -> void:
 		return
 	assert_eq(session.clock.speed, 0, "the parley stopped the clock")
 	button.pressed.emit()
-	var to_battle: Button = parley.find_child("ToBattle", true, false)
-	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	var go_on: Button = parley.find_child("GoOn", true, false)
+	await wait_until(func() -> bool: return go_on.visible, 3.0)
 	assert_eq(session.clock.speed, 0)
-	to_battle.pressed.emit()
-	assert_false(parley.visible, "To battle closes the window")
+	go_on.pressed.emit()
+	assert_false(parley.visible, "Go on closes the window")
 	assert_eq(session.clock.speed, 4, "and runs the clock on at the speed it had")
 
 
@@ -118,8 +119,8 @@ func _to_result(speed: int) -> GameRoot:
 	if button == null:
 		return root
 	button.pressed.emit()
-	var to_battle: Button = parley.find_child("ToBattle", true, false)
-	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	var go_on: Button = parley.find_child("GoOn", true, false)
+	await wait_until(func() -> bool: return go_on.visible, 3.0)
 	return root
 
 
@@ -153,15 +154,15 @@ func test_an_answer_the_kernel_refuses_says_why() -> void:
 	assert_false((parley.find_child("ToBattle", true, false) as Button).visible)
 
 
-func test_the_result_holds_the_clock_until_to_battle() -> void:
+func test_the_result_holds_the_clock_until_it_is_read() -> void:
 	var root: GameRoot = await _to_result(2)
 	var parley := _parley(root)
 	assert_true(session.clock.is_holding("parley_result"), "the result holds the clock")
 	_space()
 	await wait_process_frames(2)
 	assert_eq(session.clock.speed, 0, "Space does not run the day under the window")
-	(parley.find_child("ToBattle", true, false) as Button).pressed.emit()
-	assert_false(session.clock.is_holding("parley_result"), "To battle lets the hold go")
+	(parley.find_child("GoOn", true, false) as Button).pressed.emit()
+	assert_false(session.clock.is_holding("parley_result"), "Go on lets the hold go")
 	assert_eq(session.clock.speed, 2)
 
 
@@ -355,11 +356,11 @@ func test_an_open_battle_window_follows_a_change_of_language() -> void:
 	assert_true(parley.visible, "the parley stands")
 	await _follows(parley, func() -> void: battles.show_decision(pending))
 	_first_champion(parley).pressed.emit()
-	var to_battle: Button = parley.find_child("ToBattle", true, false)
-	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	var go_on: Button = parley.find_child("GoOn", true, false)
+	await wait_until(func() -> bool: return go_on.visible, 3.0)
 	var battle := (session.kernel.query(&"battle_view") as BattleView).battles[0]
 	await _follows(parley, func() -> void: parley.show_result(battle.duel))
-	assert_true(to_battle.visible, "the result stays the result")
+	assert_true(go_on.visible, "the result stays the result")
 	parley.hide()
 	var contact: DecisionView.Encounter = Rows.fill(DecisionView.Encounter.new(),
 		{"token": "1:encounter:1", "kind": "encounter", "battle_id": battle.id})
@@ -523,3 +524,77 @@ func test_every_answer_and_every_end_has_its_words() -> void:
 		for message: Dictionary in said:
 			var text := Words.text(repo, s, message)
 			assert_false(text.contains("{") or text.contains(String(message["key"])), "%s: %s: %s" % [locale, message["key"], text])
+
+
+## The rite's step: the champions passed over, the clock run on until it opens.
+func _to_rite(speed: int) -> GameRoot:
+	var root: GameRoot = await _to_parley(speed)
+	var parley := _parley(root)
+	(parley.find_child("pass", true, false) as Button).pressed.emit()
+	await wait_until(func() -> bool: return session.clock.speed == speed, 3.0)
+	for i: int in 4:
+		if parley.visible:
+			break
+		root._process(8.0)
+	assert_eq(_pending().get("step"), "rite", "passed over, the champions leave the king's own step, with nothing between")
+	return root
+
+
+func test_every_rite_is_in_sight_with_its_price() -> void:
+	var root: GameRoot = await _to_rite(1)
+	var parley := _parley(root)
+	for locale: String in ["en", "zh"]:
+		TranslationServer.set_locale(locale)
+		parley.show_parley(_pending() as DecisionView.Called)
+		await wait_process_frames(3)
+		var window := (parley.get_node("Window") as Control).get_global_rect()
+		var scroll := parley.find_child("Scroll", true, false) as ScrollContainer
+		for name: String in ["raise", "pray", "strike"]:
+			var button: Button = parley.find_child(name, true, false)
+			assert_true(button != null and scroll.get_global_rect().encloses(button.get_global_rect()), "%s: %s" % [locale, name])
+		assert_true(window.encloses((parley.find_child("pass", true, false) as Control).get_global_rect()), locale + ": nothing at all")
+		assert_lte(scroll.get_v_scroll_bar().max_value, scroll.get_v_scroll_bar().page + 0.5, locale + ": every price without scrolling")
+		for option in (_pending() as DecisionView.Rite).options:
+			if option.man == null:
+				for line: Variant in option.gains + option.price:
+					assert_true(_texts(parley).any(func(t: String) -> bool: return t.contains(Words.text(session.kernel.data, session.kernel.state, line))),
+						"%s: %s says what it gives and costs" % [locale, option.choice])
+
+
+func test_a_banneret_is_chosen_among_the_men_and_the_last_result_ends_in_battle() -> void:
+	var root: GameRoot = await _to_rite(2)
+	var parley := _parley(root)
+	(parley.find_child("raise", true, false) as Button).pressed.emit()
+	var men := parley.find_children("raise_*", "Button", true, false)
+	assert_eq(men.size(), 1, "the one man who commands there")
+	(parley.find_child("back", true, false) as Button).pressed.emit()
+	assert_not_null(parley.find_child("pray", true, false), "back to the rites")
+	(parley.find_child("raise", true, false) as Button).pressed.emit()
+	var man: Button = parley.find_children("raise_*", "Button", true, false)[0]
+	man.mouse_entered.emit()
+	assert_false((parley.find_child("Detail", true, false) as Label).text.contains("{"))
+	var to_battle: Button = parley.find_child("ToBattle", true, false)
+	man.pressed.emit()
+	await wait_until(func() -> bool: return to_battle.visible, 3.0)
+	assert_true(session.clock.is_holding("parley_result"), "the clock waits until it is read")
+	assert_string_contains((parley.find_child("Call", true, false) as Label).text, "banneret")
+	to_battle.pressed.emit()
+	assert_false(parley.visible)
+	assert_eq(session.clock.speed, 2, "to battle")
+
+
+func test_a_barred_strike_says_why() -> void:
+	session.fixture(func(s: GameState) -> void: DevelopmentSystem.move(session.kernel.data, s,
+		session.kernel.data.resolve_realm("player_realm"), "chivalry", 1000, Msg.make("test")))
+	var root: GameRoot = await _to_rite(1)
+	var parley := _parley(root)
+	assert_true((parley.find_child("strike", true, false) as Button).disabled)
+	assert_has(_texts(parley), tr("battle.rite.refused.honour_bound"))
+
+
+func test_doing_nothing_closes_the_window_at_once() -> void:
+	var root: GameRoot = await _to_rite(2)
+	var parley := _parley(root)
+	(parley.find_child("pass", true, false) as Button).pressed.emit()
+	await wait_until(func() -> bool: return session.clock.speed == 2, 3.0)
+	assert_false(parley.visible)

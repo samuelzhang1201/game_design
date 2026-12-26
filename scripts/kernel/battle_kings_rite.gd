@@ -18,7 +18,7 @@ const __STRUCK := ":struck"
 
 ## Whether the king has a rite to do: he is there. The enemy has none, nor has a king's commander.
 static func due(repo: DataRepository, state: GameState, battle: Battle) -> bool:
-	return int(repo.bal("rite_open")) > 0 and KingSystem.attends(repo, state, battle)
+	return KingSystem.attends(repo, state, battle)
 
 
 ## The rite's step of a parley, with the answers the king may give.
