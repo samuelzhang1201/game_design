@@ -99,6 +99,8 @@ world,weather
 world,weather_odds
 world,landmark_names
 world,marker_types
+world,place_name_parts
+world,province_forms
 world,maps
 screens/ui,ui_fonts
 screens/ui,ui_table_palette
