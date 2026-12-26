@@ -190,6 +190,7 @@ func test_only_so_many_walls_are_built_at_once() -> void:
 	ctx.share = add_child_autofree(FrameShare.new(ctx.repo))
 	ctx.share.set_process(false)
 	ctx.share.steps_a_frame = Map3DLayerWalls.WORKERS
+	var uploads := ctx.repo.bal("frame_uploads")
 	var layer := Map3DLayerWalls.new()
 	add_child(layer)
 	layer.set_process(false)
@@ -200,13 +201,20 @@ func test_only_so_many_walls_are_built_at_once() -> void:
 	layer.show_burgs(houses.keys(), [], houses, Vector2.ZERO)
 	layer._process(0.0)
 	assert_eq(layer.__jobs.size(), 0, "nothing is read off the ground before the share's turn")
-	ctx.share.share_out()
-	assert_eq(layer.__jobs.size(), Map3DLayerWalls.WORKERS)
-	layer._process(0.0)
-	assert_false(layer.__starting.pending)
-	var held := layer.__jobs[0]
+	# the threads may be done at any time: what they made is not taken here
+	ctx.repo.balance["frame_uploads"] = 0.0
+	for i in Map3DLayerWalls.WORKERS:
+		layer._process(0.0)
+		ctx.share.share_out()
+		assert_eq(layer.__jobs.size() + layer.__landings.size(), i + 1, "one a frame")
+	if layer.__jobs.size() == Map3DLayerWalls.WORKERS:
+		layer._process(0.0)
+		assert_false(layer.__starting.pending, "no more at once")
+	var held := layer.__jobs.duplicate()
 	layer.free()
-	assert_null(held.building)
+	for job: Map3DLayerWalls.Job in held:
+		assert_null(job.building)
+	ctx.repo.balance["frame_uploads"] = uploads
 	ctx.repo.balance["frame_share_ms"] = 0.0
 
 

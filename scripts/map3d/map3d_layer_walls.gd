@@ -172,10 +172,11 @@ func _process(_delta: float) -> void:
 		__starting.drop()
 
 
-## One wall a step, until WORKERS are being built or none is lacking.
+## One wall, and no other in this frame: reading its line off the ground takes a millisecond or more,
+## and the frame that finds a new place has much else to do.
 func __start_step() -> bool:
 	__settled = not __next()
-	return __settled or __jobs.size() >= WORKERS
+	return true
 
 
 ## A wall is built: its surfaces wait to be laid.
