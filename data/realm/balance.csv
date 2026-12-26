@@ -72,6 +72,8 @@ house_engage_odds_permille,600,HOUSE SERVICE: odds per mille at which a house's 
 army_morale_unpaid_mark,-15,ARMY PAY: the morale mark a regiment takes for each month the crown leaves it unpaid
 army_unpaid_desert_months,2,ARMY PAY: months unpaid before men of a regiment desert
 army_unpaid_leave_months,3,ARMY PAY: months unpaid before a house's regiments go home
+pay_letter_regiments,4,ARMY PAY: how many of the regiments kept in the field for nothing the marshal's letter on missed pay names
+pay_letter_foe_km,60,ARMY PAY: an enemy within this many km of a regiment is a reason to keep it in the field
 steward_treasury_warn_months,3,ARMY PAY: months of the host's pay left in the treasury at which the steward warns
 house_sell_keep_regard,50,HOUSE SERVICE: regard at which a house sells a manor that would cost it control of its province
 house_sell_keep_dues_months,12,HOUSE SERVICE: months of unpaid dues past which a house sells such a manor

@@ -182,6 +182,20 @@ func test_a_stopped_clock_stops_them_where_they_are() -> void:
 	assert_not_null((f.layer._build.pieces[f.horse] as Map3DPiece).battle.ride)
 
 
+func test_the_ring_keeps_the_blocks_place_while_they_ride() -> void:
+	var f := _field("raid_rear")
+	f.layer.set_selected([f.horse])
+	var horse: Map3DPiece = f.layer._build.pieces[f.horse]
+	var ring := horse.build.node.get_node(Map3DUnitGlow.NAME) as Node3D
+	var lay := ring.global_position
+	var rode := [false]
+	_day(f, func() -> void:
+		rode[0] = rode[0] or horse.battle.ride != null
+		assert_true(ring.visible)
+		assert_lt(ring.global_position.distance_to(lay), 0.5, "it stays where the block stands"))
+	assert_true(rode[0], "they rode out")
+
+
 func test_a_raid_strikes_the_unit_behind_and_one_that_is_struck_stays() -> void:
 	var battle := Battle.from_dict({"att": ["a", "b"], "def": ["x", "y"], "tactics": {"a": "raid_rear", "x": "strike_flank"},
 		"cells": {"a": {"line": 0, "file": 0}, "x": {"line": 0, "file": 0}, "y": {"line": 1, "file": 0}}})

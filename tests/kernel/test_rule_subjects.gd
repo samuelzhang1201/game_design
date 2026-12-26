@@ -74,7 +74,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
 		"ArmyConduct", "ArmyGroups", "ArmyMarch", "ArmyPay", "ArmyTasks", "BattleDay", "HouseLevies", "HouseSummons",
-		"HouseWayHome", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
+		"HouseWayHome", "IdleRegiments", "MarchForecast", "MarchLoad", "MilitaryReorganization", "OrderLetters",
 		"PrisonerCommunications", "PrisonerDisposition", "RecruitmentSystem", "RegimentLetters", "UnitGait",
 	],
 	# what the enemy wants and does
