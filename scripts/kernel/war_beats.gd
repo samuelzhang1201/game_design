@@ -117,6 +117,7 @@ static func __note_lost_fields(repo: DataRepository, state: GameState, battle_ev
 			mind.field_was_held_by(leaders)
 			if EnemyAnswer.beaten_by(repo, state, h, id, lost[id][h]):
 				mind.lost_field(state.absolute_day())
+				RevoltClock.note_beaten(repo, state, h, ends[id])
 
 
 ## Who led the units of `side` that kept the field of the battle `end` closes:

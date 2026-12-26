@@ -178,21 +178,30 @@ func test_a_house_that_comes_home_buys_time() -> void:
 	assert_eq(__judged()[0], "", "two hundred days after they rose")
 
 
-## Each lord who rose goes less far for a field lost, once for each, and the Duke, who has no house in arms, as before.
+## Each lord who rose goes less far for a field their host lost; the Duke, who has no house in arms, as before.
+## A storm that a town threw back is no such field, nor is a field another host lost.
 func test_a_lost_field_costs_the_lords_heart() -> void:
 	var f := s.factions[PARTY]
 	var before := {}
 	for who in f.member_ids():
 		before[who] = f.members[who].commitment
-	__judged()
-	HostMind.edit_of(s, s.revolt.host).lost_field(s.absolute_day())
-	__judged()
-	__pass(1)
-	__judged()
-	for who: String in before:
-		var rose: bool = (s.characters[who] as Character).family_name in s.revolt.houses
-		assert_eq(s.factions[PARTY].members[who].commitment, before[who] - (12 if rose else 0), who)
-	assert_true(before.keys().any(func(who: String) -> bool: return not (s.characters[who] as Character).family_name in s.revolt.houses))
+	var column: String = HostMind.columns_of(s, s.revolt.host)[0]
+	var capital := repo.capital_of(ours).code
+	RevoltClock.note_beaten(repo, s, s.revolt.host, {"town": capital, "att": [column], "def": []})
+	RevoltClock.note_beaten(repo, s, "another", {"town": "", "att": [], "def": []})
+	assert_eq(__fallen(before), [], "nothing the king did")
+	RevoltClock.note_beaten(repo, s, s.revolt.host, {"town": "", "att": [column], "def": []})
+	RevoltClock.note_beaten(repo, s, s.revolt.host, {"town": s.revolt.seat, "att": [], "def": [column]})
+	var rose := before.keys().filter(func(who: String) -> bool:
+		return (s.characters[who] as Character).family_name in s.revolt.houses)
+	assert_between(rose.size(), 1, before.size() - 1)
+	assert_eq(__fallen(before), rose.map(func(who: String) -> Array: return [who, -24]))
+
+
+## Who goes less far than `before`, and by how much.
+func __fallen(before: Dictionary) -> Array:
+	return before.keys().map(func(who: String) -> Array:
+		return [who, s.factions[PARTY].members[who].commitment - int(before[who])]).filter(func(e: Array) -> bool: return e[1] != 0)
 
 
 func test_a_letter_tells_of_the_end() -> void:

@@ -6,10 +6,8 @@ extends RefCounted
 ## revolt_defeat_commitment in data/council/balance.csv.
 
 
-## The day of an open revolt: the lords lose heart if their host was beaten today, and the king is told
-## when the realm's patience runs low.
+## The day of an open revolt: the king is told when the realm's patience runs low.
 static func step_day(repo: DataRepository, state: GameState) -> void:
-	__lose_heart(repo, state)
 	var left := days_left(repo, state)
 	if left in [int(repo.bal("revolt_first_warning_days")), int(repo.bal("revolt_last_warning_days"))]:
 		MissiveLog.add(repo, state, RealmLetters.revolt_drags_on(repo, state, left))
@@ -32,14 +30,20 @@ static func days_left(repo: DataRepository, state: GameState) -> int:
 	return last + int(repo.bal("revolt_patience_days")) - state.absolute_day()
 
 
-## Those of a house in arms who stand with the faction for all to see go less far after a lost field.
-## One it leaves cold goes home as any other (FactionCourse), and his house after him (Revolts).
-static func __lose_heart(repo: DataRepository, state: GameState) -> void:
-	var mind := HostMind.of(state, state.revolt.host)
-	if mind == null or mind.field_lost_day != state.absolute_day():
+## `host` was beaten in the battle that `end` closes (WarBeats). If it is the rebels', those of a house in
+## arms who stand with the faction for all to see go less far from today. One it leaves cold goes home as any
+## other (FactionCourse), and his house after him (Revolts). A storm of theirs that a town threw back costs
+## nothing: its walls did that, not the king.
+static func note_beaten(repo: DataRepository, state: GameState, host: String, end: Dictionary) -> void:
+	if state.revolt == null or not state.revolt.is_open() or state.revolt.host != host or __is_a_storm_of(state, host, end):
 		return
 	var f := state.factions[state.revolt.faction]
 	for who in f.member_ids():
 		if not f.members[who].hidden and (state.characters[who] as Character).family_name in state.revolt.houses:
 			FactionSystem.commit(state, state.revolt.faction, who, int(repo.bal("revolt_defeat_commitment")),
 				Msg.make("faction.reason.field_lost"))
+
+
+static func __is_a_storm_of(state: GameState, host: String, end: Dictionary) -> bool:
+	return end["town"] != "" and (end["att"] as Array).any(func(code: String) -> bool:
+		return state.foes.has(code) and state.foes[code].host == host)
