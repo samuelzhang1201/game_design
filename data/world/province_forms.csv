@@ -1,13 +1,10 @@
-# What a province is called in this world. The map generator's export mixes in modern
-# offices (Department, Prefecture) and titles of persons (Margrave): the importer writes
-# the form named here instead, and every other form as the export has it.
 export_form,form,notes
-Department,Province,
+Department,Province,a modern office
 Territory,Province,
-Prefecture,County,
-State,Lordship,
+Prefecture,County,a modern office
+State,Lordship,a modern word for a land
 Land,Barony,
 Region,Lordship,
 Colony,Lordship,
-Margrave,March,
-Landgrave,Landgraviate,
+Margrave,March,"a person's title, not his land's"
+Landgrave,Landgraviate,"a person's title, not his land's"

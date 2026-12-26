@@ -595,13 +595,6 @@ func _admitted_marker_types() -> Dictionary:
 		out[key] = true
 	return out
 
-## The export's word for a province's kind -> this world's (data/world/province_forms.csv).
-func _period_forms() -> Dictionary:
-	var out: Dictionary = {}
-	DataCsv.read_lines("res://data/world/province_forms.csv", func(line: CsvLine) -> void:
-		out[line.text("export_form")] = line.text("form"))
-	return out
-
 ## The kingdom_codes a pack's realm_bindings.csv expects to exist. Empty when
 ## the pack has no bindings yet (a brand new map), which is not an error.
 func _bound_kingdoms(path: String) -> Array[String]:
@@ -822,10 +815,7 @@ func _run() -> int:
 	out = _csv_line(["province_code", "label", "kingdom_code", "capital_burg",
 		"area", "population", "province_id", "center_x", "center_y",
 		"form_name", "full_name", "color", "biome_id"])
-	var forms := _period_forms()
 	for p in provinces:
-		var export_form := String(p.get("formName", ""))
-		var form := String(forms.get(export_form, export_form))
 		var pcenter: Array = (cells[int(p["center"])] as Dictionary)["p"]
 		out += _csv_line([String(prov_code[int(p["i"])]), String(p["name"]),
 			String(state_code[int(p["state"])]),
@@ -833,7 +823,7 @@ func _run() -> int:
 			str(int(prov_area[int(p["i"])])),
 			str(int(round(float(prov_pop[int(p["i"])]) * rate))),
 			str(int(p["i"])), _num2(float(pcenter[0])), _num2(float(pcenter[1])),
-			form, String(p.get("fullName", "")).trim_suffix(export_form) + form,
+			String(p.get("formName", "")), String(p.get("fullName", "")),
 			String(p.get("color", "")), str(_majority_key(prov_biome_area.get(int(p["i"]), {})))])
 	if not _write_text(out_data + "/political/provinces.csv", out):
 		return 1
