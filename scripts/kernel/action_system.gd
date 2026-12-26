@@ -311,6 +311,13 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				return LordGoods.refused_amount(data, state, sold_metric(req), pool, gold)
 		"GOODS_GIVE":
 			return LordGoods.refusal(data, state, req)
+		"TOWN_WALL":
+			var why := TownWalls.refusal(data, state, String(req.params.get("town", "")))
+			if not Msg.is_ok(why):
+				return why
+			var price := int(data.bal("town_wall_gold"))
+			if Purses.available_gold(state) < price + needs:
+				return Msg.make("order.refused.no_gold", {"action": rule.named(), "gold": price})
 		"ROYAL_RELIEF":
 			var relief := int(data.bal("relief_gold"))
 			if Purses.available_gold(state) < relief + needs:
@@ -907,6 +914,11 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			GoodsFactor.take_in(state, pool, gold)
 		"GOODS_GIVE":
 			effects.append_array(LordGoods.give(data, state, req))
+		"TOWN_WALL":
+			var town := String(req.params["town"])
+			_apply(state, effects, "treasury", -data.bal("town_wall_gold"), Msg.make("outcome.wall.paid", {"town": town}))
+			TownWalls.begin(data, state, town)
+			effects.append(Effect.Note.new("town", Msg.make("outcome.wall.begun", {"town": town, "days": state.town_walls[town].days})))
 		"ROYAL_RELIEF":
 			_apply(state, effects, "treasury", -data.bal("relief_gold"), Msg.make("outcome.relief.paid"))
 			_apply(state, effects, "peasant_contentment", data.bal("relief_contentment"), Msg.make("outcome.relief.thanked"))

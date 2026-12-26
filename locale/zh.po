@@ -1444,6 +1444,9 @@ msgstr "在役"
 msgid "card.field.value"
 msgstr "价值"
 
+msgid "card.field.wall"
+msgstr "城墙"
+
 msgid "card.field.wealth"
 msgstr "财富"
 
@@ -1623,6 +1626,9 @@ msgstr "强行夺取"
 
 msgid "card.order.sell"
 msgstr "卖出 — {gold} 金入你的私库"
+
+msgid "card.order.town_wall"
+msgstr "为此城筑墙：{gold} 金，{days} 天"
 
 msgid "card.order.work"
 msgstr "经营{focus_upper} — {gold} 金"
@@ -1818,6 +1824,15 @@ msgstr "此处天气 — {what}"
 
 msgid "card.tip.wound_return"
 msgstr "每月有 {count} 名伤员归队"
+
+msgid "card.wall.in_building"
+msgstr "正在修建，还要 {days} 天"
+
+msgid "card.wall.rests"
+msgstr "正在修建，还要 {days} 天；城被围困，工程暂停"
+
+msgid "card.wall.stands"
+msgstr "王室所建，{date}"
 
 msgid "card.weather_roads"
 msgstr "{weather} — {roads}"
@@ -3743,6 +3758,9 @@ msgstr "施赈官带着国库的金出发了，村子里都在念你的名字。
 msgid "council.template.outcome_spy_mission.any.0.text"
 msgstr "金子在僻静的屋子里悄悄易手。"
 
+msgid "council.template.outcome_town_wall.any.0.text"
+msgstr "石匠用木桩和绳子标出了墙线，运石头的大车陆续来了。"
+
 msgid "council.template.outcome_treasury_gift.any.0.text"
 msgstr "你自己的钱箱抬进国库，逐一点清入账。"
 
@@ -4542,6 +4560,9 @@ msgstr "撤销军团的补给点"
 
 msgid "data.action.supply_point_set.label"
 msgstr "为军团指定补给点"
+
+msgid "data.action.town_wall.label"
+msgstr "为城镇筑墙"
 
 msgid "data.action.trade_route_set.label"
 msgstr "开放或关闭商路"
@@ -17634,6 +17655,9 @@ msgstr "缘由"
 msgid "letter.label.total"
 msgstr "应送达之处"
 
+msgid "letter.label.wall_stands"
+msgstr "城墙"
+
 msgid "letter.label.weather"
 msgstr "天气"
 
@@ -17881,6 +17905,9 @@ msgstr "{character}"
 msgid "letter.text.regiment_at"
 msgstr "{regiment}（{place}）"
 
+msgid "letter.text.wall_stands"
+msgstr "最后一块石头砌上了，城门也装好了。从今往后，谁想拿下{town}，就得带上云梯或火炮。"
+
 msgid "letter.the_field"
 msgstr "战场"
 
@@ -17964,6 +17991,9 @@ msgstr "断粮：{who}"
 
 msgid "letter.title.supply_month"
 msgstr "元帅的补给报告 — 第 {year} 年{Season} {month}"
+
+msgid "letter.title.wall_stands"
+msgstr "{town}的城墙建成了"
 
 msgid "loan.lender.guilds"
 msgstr "行会"
@@ -19718,6 +19748,9 @@ msgstr "请用 BATTLE_TASK_CANCEL 取消部队任务。"
 msgid "order.refused.too_many_waypoints"
 msgstr "一次行军最多 {max} 个途经点"
 
+msgid "order.refused.town_walled"
+msgstr "{town}已经有城防了"
+
 msgid "order.refused.trade_already_closed"
 msgstr "与{kingdom}的贸易已经关闭"
 
@@ -19810,6 +19843,12 @@ msgstr "未知的行动：{action}"
 
 msgid "order.refused.unknown_kingdom"
 msgstr "没有这个王国：{kingdom}"
+
+msgid "order.refused.wall_besieged"
+msgstr "{town}正被围困，石匠没法在那里筑墙"
+
+msgid "order.refused.wall_in_building"
+msgstr "{town}的城墙已经在修了，还要 {days} 天"
 
 msgid "order.refused.warrant_army_left"
 msgstr "该部队已离开此战场。"
@@ -20439,6 +20478,12 @@ msgstr "与{kingdom}的贸易已关闭；不再收取过路税"
 
 msgid "outcome.trade.opened"
 msgstr "与{kingdom}的贸易重新开放"
+
+msgid "outcome.wall.begun"
+msgstr "{town}的城墙动工了，要 {days} 天"
+
+msgid "outcome.wall.paid"
+msgstr "为{town}筑城墙"
 
 msgid "outcome.workshop.rate"
 msgstr "{manor}的军工作坊现在{rate_word}"

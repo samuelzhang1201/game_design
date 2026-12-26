@@ -68,6 +68,7 @@ outcome_GOODS_SELL,,"The factor's wagons go out full, and the chest is heavier f
 outcome_GOODS_GIVE,,"The carts leave your own barns full and come back empty."
 outcome_TREASURY_GIFT,,"Your own chests are carried down to the treasury and counted in."
 outcome_ROYAL_RELIEF,,"The almoners go out with the treasury's gold, and in the villages they say your name."
+outcome_TOWN_WALL,,"The masons mark out the line with pegs and cord, and the carts of stone begin to come."
 promise_kept,,"Your word, kept. The court takes note."
 promise_broken,,"A promise has lapsed unkept. The court remembers that too."
 event_ev_01_accept,,"You accept them with thanks. Somewhere in the hall, someone decides you are the humble sort."
