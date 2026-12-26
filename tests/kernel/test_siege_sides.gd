@@ -181,15 +181,16 @@ func test_crown_record_day_gain_is_the_shared_formula() -> void:
 		return String(e["kind"]).begins_with("siege_ours_")), [], "no letter of the crown's own yet")
 
 
-func test_crown_record_has_no_assault_timer() -> void:
+func test_crown_record_storms_only_by_order() -> void:
 	var f := _occupied()
 	var s: GameState = f.s
 	var id := _crown_besieges(s, f.town, f.crown)
 	var rec: Siege = s.sieges[id]
 	rec.touch()
-	rec.days = int(repo.bal("siege_assault_days")) - 1
+	rec.quiet_days = 100
+	rec.breach = true
+	assert_true(SiegeStorm.possible(repo, rec), "the town can be stormed")
 	HostSieges.settle_day(repo, s, [])
-	assert_eq(rec.days, int(repo.bal("siege_assault_days")))
 	assert_false(rec.assault_due, "no assault without an order")
 	assert_false(rec.assault)
 

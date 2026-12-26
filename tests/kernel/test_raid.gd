@@ -499,7 +499,7 @@ func test_raid_templates_spell_no_kingdom() -> void:
 ## sit down to a siege on what it carries until hunger turns it home. An
 ## empty town is besieged too (its militia raised):
 ## the main host sits down before it, its militia break on the first storm
-## (siege_assault_days into the siege) and the town falls the
+## (storm_rest_days into the siege) and the town falls the
 ## next day, and the host HOLDs it.
 func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 	var engine := TickEngine.new(repo)
@@ -547,9 +547,9 @@ func test_raiding_keeps_a_host_in_the_field_but_not_for_ever() -> void:
 		if all_home and home_by < 0:
 			home_by = today
 	# an empty town is besieged, its militia
-	# raised; siege_assault_days paces its fall
+	# raised; storm_rest_days paces its fall
 	assert_gt(begun, 0, "the main host sits down before a town")
-	assert_eq(storm, begun + int(repo.bal("siege_assault_days")), "its militia meet the first storm siege_assault_days in")
+	assert_eq(storm, begun + repo.ai_doctrines["main"].storm_rest_days, "its militia meet the first storm storm_rest_days in")
 	assert_between(broken, storm, storm + 2, "a militia does not stand long")
 	assert_eq(fell, broken, "the town falls the day its militia break")
 	assert_eq(String(s.ai_hosts[main].mode), HostMind.MODE_HOLD, "and the main host holds it")

@@ -20,8 +20,8 @@ extends RefCounted
 ##     owed again tomorrow);
 ##     a defended town falls at 1000; with no fit defenders left a real
 ##     column must reach its gate to occupy it (no progress); else the day's gain,
-##     and every siege_assault_days days an assault is owed, armed for
-##     tomorrow's battles (the flag stands while the assault's battle lasts,
+##     and when the leading host wants to storm (SiegeStorm.wanted) an assault is
+##     owed, armed for tomorrow's battles (the flag stands while the assault's battle lasts,
 ##     and an owed assault that found no battle is tried again the next day);
 ##  3. a HOLD host whose town's manor another house holds again (taken back),
 ##     or with no live column left, RETREATs; a host that took a town and

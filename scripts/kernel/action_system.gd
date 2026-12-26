@@ -279,6 +279,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 					return Msg.make("order.refused.not_serving", {"regiment": str(code), "house": family})
 				if HouseLevies.engaged(data, state, str(code)):
 					return Msg.make("order.refused.regiment_engaged", {"regiment": str(code)})
+		IdleRegiments.CROWN_HOME:
+			return IdleRegiments.crown_refusal(data, state)
 		"GOODS_BUY", "GOODS_SELL":
 			var pool := String(req.params.get("pool", ""))
 			if not pool in ["strategic", "civil"]:
@@ -868,6 +870,9 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var sent := HouseLevies.send_home(data, state, family,
 				asked if not asked.is_empty() else HouseLevies.serving(data, state, family), true)
 			effects.append(Effect.Note.new("army", Msg.make("outcome.house.sent_home", {"house": family, "n": sent.size()})))
+		IdleRegiments.CROWN_HOME:
+			effects.append(Effect.Note.new("army", Msg.make("outcome.crown.sent_home",
+				{"n": IdleRegiments.send_crown_home(data, state).size()})))
 		"GOODS_BUY":
 			var pool := String(req.params["pool"])
 			var gold := int(req.params["gold"])

@@ -228,7 +228,7 @@ static func stage_militia(session: Session, fight := false) -> String:
 		if militia.is_empty():
 			return ""
 		var code := String(militia[0])
-		for _day in (int(repo.bal("siege_assault_days")) + 3 if fight else 0):
+		for _day in (repo.ai_doctrines["main"].storm_rest_days + 3 if fight else 0):
 			if Battle.of(s, code) != null:
 				break
 			session.run(&"advance_day")

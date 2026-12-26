@@ -129,6 +129,39 @@ static func men_for(repo: DataRepository, state: GameState, id: String, tactic: 
 	return int(alloc.get(tactic, 0))
 
 
+## --- the ladders ----------------------------------------
+
+## Whether the ladders for the works of `rec`'s town are made; an open town needs none.
+static func ladders_ready(repo: DataRepository, rec: Siege) -> bool:
+	return rec.ladders >= TownMilitia.works_rule(repo, rec.town).ladder_man_days
+
+
+## Record `id`'s ladders today (SiegeSystem.siege_day, after the bombardment): each man the plan puts
+## to them does a day's work, until there is ladder_man_days (siege_tactics.csv) of it for the town's
+## works. The day they are ready is a reasoned `history` line.
+static func make_ladders(repo: DataRepository, state: GameState, id: String) -> void:
+	var rec: Siege = state.sieges[id]
+	var men := men_for(repo, state, id, "ladders")
+	if men <= 0 or ladders_ready(repo, rec):
+		return
+	rec = Siege.edit_of(state, id)
+	rec.set_ladders(mini(rec.ladders + men, TownMilitia.works_rule(repo, rec.town).ladder_man_days))
+	if ladders_ready(repo, rec):
+		rec.add_lines([Siege.Line.of_ladders(state.absolute_day(), "ladders_ready",
+			Msg.make("siege.history.ladders_ready", {"town": rec.town}))])
+
+
+## A storm of record `id`'s town is thrown back: its ladders are lost, with a `history` line. The
+## walls, the breach and the engines stay as they are.
+static func lose_ladders(state: GameState, id: String) -> void:
+	var rec := Siege.edit_of(state, id)
+	if rec.ladders <= 0:
+		return
+	rec.set_ladders(0)
+	rec.add_lines([Siege.Line.of_ladders(state.absolute_day(), "ladders_lost",
+		Msg.make("siege.history.ladders_lost", {"town": rec.town}))])
+
+
 ## --- bombardment ----------------------------------------
 
 ## The guns unit `code` can fire: its `artillery` × fit / personnel capacity,

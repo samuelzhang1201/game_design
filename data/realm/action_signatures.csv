@@ -68,6 +68,7 @@ FACTION_NEGOTIATE,,-5,0,0,0,0,0,the crown meets its lords half-way
 FACTION_SPLIT,,10,0,0,0,0,0,the crown takes the lords one by one
 HOUSE_COUNTER,,-10,10,0,0,0,0,the crown bargains for its houses' men
 HOUSE_SEND_HOME,,0,-10,0,0,0,0,the crown sends its houses' men home
+CROWN_SEND_HOME,,0,-10,0,0,0,0,the crown sends its own men home
 REALM_GIFT,,0,-10,0,0,0,0,the crown buys a foreign realm's goodwill
 TRIBUTE_SET,gold=0,0,30,0,0,10,0,ending tribute pleases the militarists
 TRIBUTE_SET,,0,-30,0,0,-10,0,the crown pays a foreign realm for its peace
