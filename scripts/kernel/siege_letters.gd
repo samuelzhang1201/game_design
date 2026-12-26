@@ -30,7 +30,7 @@ static func offers(repo: DataRepository, state: GameState, letter: Missive) -> A
 	var out: Array[OrderOffer] = []
 	var town := letter.subject.code
 	var rec := SiegeOrders.of(repo, state, town)
-	if rec != null and SiegeStorm.possible(repo, rec):
+	if rec != null and SiegeStorm.possible(repo, state, rec):
 		out.append(OrderOffer.make("SIEGE_ASSAULT", {"town": town}, Msg.make("letter.order.storm_town", {"town": town})))
 	return out
 
@@ -109,17 +109,17 @@ static func __camp_lines(repo: DataRepository, state: GameState, rec: Siege) -> 
 	var lines: Array = [Msg.make("letter.siege.strength_engines" if rec.engines_built > 0 else "letter.siege.strength",
 		{"men": men, "engines": rec.engines_built}),
 		Msg.make("letter.siege.ways", {"town": rec.town, "closed": rec.closed_ways(), "ways": rec.entries.size()}),
-		SiegeTactics.walls_word(repo, rec)]
-	var days := SiegeTactics.ladders_days(repo, rec, SiegeTactics.men_for(repo, state, id, "ladders"))
-	if not SiegeTactics.ladders_ready(repo, rec) and (days > 0 or rec.ladders > 0):
+		SiegeTactics.walls_word(repo, state, rec)]
+	var days := SiegeTactics.ladders_days(repo, state, rec, SiegeTactics.men_for(repo, state, id, "ladders"))
+	if not SiegeTactics.ladders_ready(repo, state, rec) and (days > 0 or rec.ladders > 0):
 		lines.append(Msg.make("letter.siege.ladders_days" if days > 0 else "letter.siege.ladders_part",
-			{"percent": SiegeTactics.ladders_percent(repo, rec), "days": days}))
+			{"percent": SiegeTactics.ladders_percent(repo, state, rec), "days": days}))
 	var odds := SiegeStorm.known_odds(repo, state, id)
 	if odds >= 0:
 		var ours := clampi(roundi(odds / 100.0), 1, 9)   # tenths: he knows it no nearer
 		lines.append(Msg.make("letter.siege.odds", {"ours": ours, "theirs": 10 - ours}))
 	if rec.assault_due or rec.assault:
 		lines.append(Msg.make("letter.siege.storm_goes_in"))
-	elif SiegeStorm.possible(repo, rec):
+	elif SiegeStorm.possible(repo, state, rec):
 		lines.append(Msg.make("letter.siege.awaits_order"))
 	return lines

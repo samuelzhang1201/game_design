@@ -144,23 +144,23 @@ static func ladders_ready(repo: DataRepository, state: GameState, rec: Siege) ->
 
 
 ## The days until `men` have made the ladders `rec`'s town still wants; -1 when nobody makes them.
-static func ladders_days(repo: DataRepository, rec: Siege, men: int) -> int:
-	var left := maxi(TownMilitia.works_rule(repo, rec.town).ladder_man_days - rec.ladders, 0)
+static func ladders_days(repo: DataRepository, state: GameState, rec: Siege, men: int) -> int:
+	var left := maxi(TownMilitia.works_rule(repo, state, rec.town).ladder_man_days - rec.ladders, 0)
 	return ceili(float(left) / men) if men > 0 else -1
 
 
 ## How far the ladders are, whole per cent; 100 for an open town.
-static func ladders_percent(repo: DataRepository, rec: Siege) -> int:
-	var work := TownMilitia.works_rule(repo, rec.town).ladder_man_days
+static func ladders_percent(repo: DataRepository, state: GameState, rec: Siege) -> int:
+	var work := TownMilitia.works_rule(repo, state, rec.town).ladder_man_days
 	@warning_ignore("integer_division")
 	return 100 if work <= 0 else mini(rec.ladders * 100 / work, 100)
 
 
 ## The town's walls as they look from outside, a message: none, whole, worn down less or more than half
 ## of the way to a breach, or breached.
-static func walls_word(repo: DataRepository, rec: Siege) -> Dictionary:
+static func walls_word(repo: DataRepository, state: GameState, rec: Siege) -> Dictionary:
 	var falls_at := int(repo.bal("siege_breach_integrity"))
-	if not Siege.walled(repo, rec.town):
+	if not TownWalls.is_fortified(repo, state, rec.town):
 		return Msg.make("siege.walls.none")
 	if rec.breach:
 		return Msg.make("siege.walls.breached")
