@@ -95,6 +95,8 @@ class Duel:
 	var enemy: Man = null
 	var fate := ""
 	var effects: Array[Moved] = []
+	## The king has yet to do his rite before the lines go forward.
+	var rite_waits := false
 
 
 ## What the envoys' talk or a duel moved, and why.
@@ -124,6 +126,16 @@ class Talk:
 	var crown: Man = null
 	var enemy: Man = null
 	var said: Array = []
+	var effects: Array[Moved] = []
+
+
+## What the king did for his men (BattleRiteView.result).
+class RiteDone:
+	extends RefCounted
+	var king: Man = null
+	## The banneret, null for another rite.
+	var man: Man = null
+	var said: Variant = ""
 	var effects: Array[Moved] = []
 
 
