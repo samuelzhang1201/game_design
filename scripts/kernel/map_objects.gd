@@ -61,7 +61,7 @@ static func kingdom_card(repo: DataRepository, code: String, state: GameState = 
 	var kingdom: Kingdom = repo.kingdoms.get(code)
 	return LineCard.new(kingdom.label, kingdom_lines(repo, kingdom, state)) if kingdom != null else null
 
-## A province with what it is ("Stotreso County"), a message that holds its name; its code for
+## A province with what it is ("Rudograd County"), a message that holds its name; its code for
 ## one the pack lacks.
 static func province_title(repo: DataRepository, code: String) -> Variant:
 	var province: Province = repo.provinces.get(code)

@@ -178,7 +178,7 @@ static func words(key: String, fields: Dictionary, col := "hint") -> Dictionary:
 
 
 
-## The words of a line broken FRONT for the cards ("Broken: Walbover lies on
+## The words of a line broken FRONT for the cards ("Broken: Walborough lies on
 ## the frontier side of the column — …", `front_card`); "" for any other line.
 static func front_words(repo: DataRepository, state: GameState, code: String) -> Variant:
 	if state_of(state, code) != FRONT:

@@ -70,7 +70,7 @@ static func entry(repo: DataRepository, state: GameState, node_id: String, pictu
 	return LineCard.new(LedgerResolvers.label_of(repo, state, node_id), lines)
 
 
-## The first line of a supply chain card: a supply line's road — "from Walbover, 250
+## The first line of a supply chain card: a supply line's road — "from Walborough, 250
 ## km, 15% lost on the way — flowing" — and a war workshop's rate ("Runs at half"). The
 ## crown's own depots: exact, like their threads.
 static func _head(repo: DataRepository, state: GameState, kind: String, rest: String) -> Variant:

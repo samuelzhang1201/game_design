@@ -289,6 +289,8 @@ var aids_asked: Array[String] = []
 ## The factions founded this reign: faction_id -> Faction, written by FactionSystem;
 ## saved as each one's to_dict().
 var factions: Dictionary[String, Faction] = {}
+## The faction in arms against the crown, or how its war ended (Revolts); null while there has been none.
+var revolt: Revolt = null
 ## The chapter's stories (ChapterArcs): arc_id -> ChapterArc. A story none of whose
 ## endings has begun to hold has no record.
 var arcs: Dictionary[String, ChapterArc] = {}
@@ -583,6 +585,8 @@ func to_dict() -> Dictionary:
 		"grievance": encode_values(grievance.duplicate(true)),
 		"conduct_marks": encode_values(conduct_marks.duplicate(true)),
 	}
+	if revolt != null:   # a reign without one saves no key for it
+		saved["revolt"] = encode_values(revolt.to_dict())
 	return saved
 
 ## The fields the save leaves out: caches, change keys and where a load came from.
@@ -593,7 +597,7 @@ const UNSAVED: Array[String] = ["hazards_rev", "contact_refused", "military_inde
 ## holds the same records, never written again (StateRecord, "SHARING").
 const RECORDS: Array[String] = ["military_cohorts", "military_rosters", "military_events", "prisoner_batches", "prisoner_events",
 	"prisoner_proposals", "relationships", "sieges", "occupations", "arcs",
-	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate", "inquiry", "month_report",
+	"war_drafts", "war_plans", "recent_outcomes", "town_losses", "town_takes", "ai_hosts", "sightings", "pending_event", "debate", "inquiry", "month_report", "revolt",
 	"recruitment_projects", "purse_month", "regiments", "foes", "battles", "supply_lines", "army_groups",
 	"battle_orders", "unit_tasks", "army_tasks", "battle_events", "battle_records",
 	"houses", "realms", "loans", "promises", "caught", "hazards", "town_stock", "manor_works", "king_state", "couriers", "missives",
@@ -820,6 +824,9 @@ static func from_dict(d: Dictionary) -> GameState:
 	# Saves from before the aids carry none: nothing has been asked.
 	s.aids_asked.assign(decode_values(d.get("aids_asked", [])))
 	s.factions = factions_from_dict(d.get("factions", {}))
+	if d.has("revolt"):
+		s.revolt = Revolt.new()
+		s.revolt.read(decode_values(d["revolt"]))
 	StateRecord.load_table(whole(d.get("arcs", {})), s.arcs)   # absent from an earlier save
 	StateRecord.load_table(__without_bodies(decode_values(d.get("regiments", {}))), s.regiments)
 	Regiment.count_deserters(s, personnel["military_events"])

@@ -122,8 +122,8 @@ static func word(terrain: String) -> Dictionary:
 	return Msg.make("army.terrain." + terrain)
 
 
-## "Hills", "Plains — in Garestedmin", "Hills — behind the walls of Walbover",
-## "Plains — in the citadel of Axbrigh".
+## "Hills", "Plains — in Garstead", "Hills — behind the walls of Walborough",
+## "Plains — in the citadel of Axbridge".
 ## A regiment's ground: its terrain's name, or a message naming also the
 ## town's works it holds.
 static func terrain_label(repo: DataRepository, reg: Unit, state: GameState = null) -> Variant:

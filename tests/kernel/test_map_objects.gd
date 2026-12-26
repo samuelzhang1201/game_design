@@ -47,7 +47,7 @@ func _tiny() -> DataRepository:
 	river["bbox"] = MapGeometry.bounds(river["polyline"])
 	repo.rivers = {"rv": river}
 	repo.markers = {"inn": SuiteData.filled(MapMarker.new(), {"marker_code": "inn", "label": "The Inn",
-		"type": "inns", "at": Vector2(1.5, 2.5), "legend": "A warm hearth."})}
+		"type": "inns", "at": Vector2(1.5, 2.5)})}
 	repo.biomes = {6: SuiteData.filled(Biome.new(), {"biome_id": 6, "label": "Forest", "color": "", "habitability": 50})}
 	repo.realm_bindings = {"player_realm": "k"}
 	return repo

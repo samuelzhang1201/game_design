@@ -226,9 +226,6 @@ func test_the_slip_names_the_marks_near_the_pointer_nearest_first() -> void:
 	assert_eq(String(places[0]["code"]), String(m["code"]))
 	var texts := WarGround.lines(repo, r).map(func(l: Dictionary) -> String: return Words.text(repo, state, l["text"]))
 	assert_true(texts.any(func(t: String) -> bool: return t.begins_with(String(m["label"]) + ",")))
-	var legend := String(m["legend"]).substr(0, int(repo.bal("war_mark_legend_chars")))
-	if legend != "":
-		assert_true(texts.has(legend))
 
 
 func test_a_brigand_mark_states_its_toll() -> void:
@@ -243,7 +240,7 @@ func test_a_brigand_mark_states_its_toll() -> void:
 		assert_true(texts.has(toll), "the toll on a line of its own, its figure and unit unbroken: " + toll)
 		var head: Array = texts.filter(func(t: String) -> bool: return t.begins_with(String(m["label"]) + ","))
 		assert_eq(head.size(), 1)
-		assert_false(String(head[0]).contains(repo.war_marks["brigands"].note), "no type words twice beside the legend")
+		assert_string_contains(String(head[0]), repo.war_marks["brigands"].note, "and what it is")
 		return
 	pass_test("no brigands on this pack")
 
@@ -253,16 +250,6 @@ func test_no_marks_far_from_everything() -> void:
 	assert_lte((r["places"] as Array).size(), int(repo.bal("war_mark_hover_max")))
 	for p: Dictionary in r["places"]:
 		assert_lte(float(p["distance_km"]), repo.bal("war_mark_hover_km"))
-
-
-func test_a_legend_is_plain_words_cut_at_a_word() -> void:
-	var cap := int(repo.bal("war_mark_legend_chars"))
-	for m: Dictionary in WarMarks.inked(repo, ""):
-		var shown := WarGround.legend_of(repo, String(m["legend"]))
-		assert_false(shown.contains("<") or shown.contains(">"), "%s: %s" % [m["code"], shown])
-		assert_lte(shown.length(), cap + 1, String(m["code"]))
-		if shown.ends_with("…"):
-			assert_false(shown.trim_suffix("…").ends_with(" "), "cut before a space, not inside a word")
 
 
 func test_a_pointer_inside_a_hazards_reach_names_it() -> void:
