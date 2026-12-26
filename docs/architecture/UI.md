@@ -31,7 +31,7 @@ The game's UI is layer 4, the flow (`scripts/app/`), and layer 3, the game UI (`
 **The overlays** live above whichever screen shows. Most are made once at launch, one per frame (`GameShell.overlay_steps`), and kept across screen swaps:
 
 - the LEDGER, the WAR ROOM, the MISSIVE board and the LAWS, each laid over the map panel. The LEDGER covers the screen's left column too, so its cards stand in a column of its own (`LedgerScreen.card`);
-- the report popup and the info screen;
+- the report popup and the info screen (`InfoScreen`: the tables of FAMILIES and RELIGION, and the CHRONICLE, a `ChronicleStory` for each story that has opened);
 - the bottom bar and the news ticker;
 - the pause menu, and the Graphics page (`GraphicsPage`) that it and the title open.
 

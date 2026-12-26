@@ -326,7 +326,11 @@ The chapter is the tutorial, so it teaches the laws. They are woven into existin
 ### 7.2 Chapter framework (PRD Step 6)
 - The three arcs in `data/story/chapter_arcs.csv`; every resolution condition is data (CH-1) *(built, §1a)*.
 - The month-36 deadline rule is data, not code *(built)*; so will be the guardrails and the month-33 forced escalation.
-- The Chronicle (CH-3): each arc's stage and what moved it. The record is built (§1a), the page is not (#1338).
+- The CHRONICLE (CH-3) *(built: `Chronicle`)*: a tab of the bottom bar with a column for each arc that has opened: its name, the stage it has come to and since when, how things stand, one line of help, and what moved it, the newest first. The record is §1a's; the rest is read from the state.
+  - The two texts of a stage are rows of `data/story/arc_texts.csv` (`part` is `stands` or `help`); the first whose `requires` holds is said. **The help says what the arc wants of the king and what he can do about it, never what comes next**, and a figure in it is its ending's own (`figures_of`).
+  - **Only what the king knows is on the page.** A text's `requires` asks only what he has heard, said or decreed, whom he holds, and the year. Who came to his brother's party and who left it are read from the lines of its log he knows of (`FactionCourse.known_log`).
+  - An arc that has ended says why instead, and asks for nothing.
+  - The stage `open_revolt` has its row and its texts. It shows once the king is told of the revolt; what the revolt's own scenes and its end move joins `arc_moves.csv` with them (#1232).
 - Cards: the opening title card (CH-4), the Act I close card, the chapter-close card, the game-over card. Acts II and III open with their opener beats, not cards.
   - Every card is one or more rows of `data/story/chapter_cards.csv`: when it is due, in the words of a branch's rule (§7.1), the last month it may still come, a title, a line and a picture. One screen shows them all (`ChapterCard`), over the court, once the talk that brought the card is over. No day runs behind it, and it does not come again once the player has gone on: that leaves the flag `card_<card_id>`.
   - **A card without a picture is not shown.** All four cards have their rows, and their pictures are to come.

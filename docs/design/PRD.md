@@ -76,7 +76,7 @@ Build strictly in this order; each step is independently playtestable.
 
 - **Built**: Step 2, Step 3, the houses' money and men (HE-1 to HE-3), the random events, the war of Step 8 as the enemy wages it.
 - **Built in part**: Step 1 (the council does not yet help less with the years), Step 4 (the relationship graph, with the rivals and friends that form by themselves, and the order that fills an empty seat), Step 5 and Step 7 (for Tomas's faction, as far as conspiracy), Step 6 (how the arcs end), Step 9 (the beats as far as the revolt), Step 10.
-- **Not built**: the revolt and deposition (Step 7), the chapter's close with its cards and the CHRONICLE (Step 6), the player's own sieges (Step 8).
+- **Not built**: the revolt and deposition (Step 7), the chapter's close with its cards (Step 6), the player's own sieges (Step 8).
 
 The arcs of §7 can be played into Year 3 and each comes to an ending; the scenes that tell the revolt and the chapter's close are missing.
 
@@ -86,11 +86,11 @@ The arcs of §7 can be played into Year 3 and each comes to an ending; the scene
 |---|---|---:|---:|---|
 | Base loop, council core, ambient events | BG, Steps 1–2, EV | 12 | 95% | Handlers and tests in place; CS-1.5 scaffolding phases missing |
 | Council politics | Steps 3–5, HE | 13 | 50% | The houses' purses, service, loans and gifts are built; Tomas's faction is built with the king's two orders against it. The debates are built, with their scene, and an empty seat is filled by an order; no blood feuds, no other faction (#1247) |
-| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the chapter's close (C0-40), the faction's stages 1–4 and the arcs' outcomes are built; C0-34, C0-35, stages 5–6, the cards' pictures and the CHRONICLE are not (Steps 6, 7 and 9 name their issues) |
+| Chapter story | Steps 6, 7, 9 | 22 | 65% | Act I, Act II and Act III as far as the conspiracy, the hungry crowd's last scene (C0-38), the chapter's close (C0-40), the faction's stages 1–4 and the arcs' outcomes are built; C0-34, C0-35, stages 5–6, the cards' pictures are not (Steps 6, 7 and 9 name their issues) |
 | Military | Step 8 | 20 | 75% | The invasion, field battles with orders, tactics and envoys, the enemy's sieges, garrisons and raids are built. The player cannot besiege a town, and of the area tasks only the search is built |
 | Intelligence and LEDGER | L0, M1–M6 | 8 | 90% | Reports, belief, spies, missives; supply, workshop, governors, audit, industry and trade all execute, and the Spymaster can be set on one person (`COUNCIL_SYSTEM.md`, "The Spymaster's inquiry") |
 | 3D map look | AR-4, look route | 8 | 85% | The map, its towns, weather, day and night are built; five more town buildings (#1297), the castles (#1272) and new soldiers (#1306) are open |
-| Screens and HUD | Goals | 5 | 80% | Every screen exists, the chapter cards' too; no CHRONICLE |
+| Screens and HUD | Goals | 5 | 80% | Every screen exists, the chapter cards' and the CHRONICLE too |
 | Art integration | Step 10 | 8 | 55% | Cast, Act I illustrations and every unit's model done; the pictures of Acts II and III and of the ambient events, the chapter cards and Aymer's portrait missing |
 | Balance, performance, export | §9, §11 | 4 | 50% | Balance not tuned: a quiet crown grows rich with nothing to spend on (#1170). Performance: #807, #986, #1313. The game is exported: `export_presets.cfg` holds macOS, Windows and Linux, and CI builds and plays the pack once a day and starts the Windows game in its window (`docs/architecture/CI.md`); no person has yet played it on a Windows machine |
 
@@ -170,7 +170,7 @@ Full design in `game_story/RANDOM_EVENTS.md`.
 - **CH-4** The chapter's title card on campaign start, after the opening narration.
 - **CH-5** Pacing guardrails in data: dwell minimums, forced escalation for an idle arc, and a deadline. The prologue's are `docs/design/PROLOGUE_ACTS.md` §2 and §5.2.
 
-*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); how far each has come and what moved it is kept too (`arc_stages.csv`, `arc_moves.csv`). CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). CH-2: the chapter's close is built (C0-40), and its card and the lost game's wait for their pictures; the deposition's scene is not built (C0-35, #1233). CH-4: the title card is built and waits for its picture. CH-3: the record is built, the CHRONICLE page is not (#1338). The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
+*Status: in part. CH-1 (#1234): how each arc ends, and that none is open past month 36, is built (`ChapterArcs`, `data/story/chapter_arcs.csv`); how far each has come and what moved it is kept too (`arc_stages.csv`, `arc_moves.csv`). CH-5: the dwell times (`faction_escalation.csv`) and the deadline are built; the forced escalation from month 33 is not (#1233). CH-2: the chapter's close is built (C0-40), and its card and the lost game's wait for their pictures; the deposition's scene is not built (C0-35, #1233). CH-4: the title card is built and waits for its picture. CH-3 is built (`Chronicle`, PROLOGUE_ACTS.md §7.2); what the revolt moves joins it with the revolt (#1232). The opening narration from `game_story/chapter_0/game_start.md` is built; as moving pictures it is #1300.*
 
 ### Step 7 — Faction stages 4–6, Tomas only
 
