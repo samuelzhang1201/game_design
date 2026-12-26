@@ -21030,6 +21030,12 @@ msgstr "Keep this point and click where the march goes next; drag the line to be
 msgid "order.route.add_waypoint.label"
 msgstr "Add waypoint"
 
+msgid "order.route.besiege.hint"
+msgstr "A draft: the units march to camps before the town and besiege it, once the council's resolutions are sealed"
+
+msgid "order.route.besiege.label"
+msgstr "Besiege {town}"
+
 msgid "order.route.cancel.hint"
 msgstr "Give this route up"
 
@@ -22314,6 +22320,9 @@ msgstr "The order is withdrawn."
 msgid "ui.map.army.refused_one"
 msgstr "{regiment}: {why}"
 
+msgid "ui.map.army.siege_pencilled"
+msgstr "The siege of {town} is pencilled in."
+
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
 msgstr[0] " · arrives in {n} day"
@@ -23349,6 +23358,9 @@ msgstr "Ask the Council"
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.addwaypoint.text"
 msgstr "Add waypoint"
 
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.besiege.text"
+msgstr "Besiege Hallow Ford"
+
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.cancel.text"
 msgstr "Cancel"
 
@@ -24153,6 +24165,9 @@ msgstr "By your own orders and answers, not in the monthly figure:"
 
 msgid "ui.top.purse_rest"
 msgstr "{amount_signed} in {count} smaller lines"
+
+msgid "ui.war.deploy.besiege"
+msgstr "{who} → besieges {town}"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} gold"

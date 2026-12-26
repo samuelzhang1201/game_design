@@ -20387,6 +20387,12 @@ msgstr "保留此点，再点击行军的下一站；拖动线条可使其弯曲
 msgid "order.route.add_waypoint.label"
 msgstr "添加途经点"
 
+msgid "order.route.besiege.hint"
+msgstr "草案：议会决议盖印之后，部队开到城下扎营，开始围城"
+
+msgid "order.route.besiege.label"
+msgstr "围攻{town}"
+
 msgid "order.route.cancel.hint"
 msgstr "放弃这条路线"
 
@@ -21588,6 +21594,9 @@ msgstr "命令已撤回。"
 msgid "ui.map.army.refused_one"
 msgstr "{regiment}：{why}"
 
+msgid "ui.map.army.siege_pencilled"
+msgstr "已记下对{town}的围攻。"
+
 msgid "ui.map.army.sub_arrives"
 msgid_plural "ui.map.army.sub_arrives"
 msgstr[0] " · {n} 天后抵达"
@@ -22585,6 +22594,9 @@ msgstr "征询议会"
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.addwaypoint.text"
 msgstr "添加途经点"
 
+msgid "ui.scene.panels.march_confirm_panel.body.buttons.besiege.text"
+msgstr "围攻 Hallow Ford"
+
 msgid "ui.scene.panels.march_confirm_panel.body.buttons.cancel.text"
 msgstr "取消"
 
@@ -23380,6 +23392,9 @@ msgstr "你自己的命令和答复（不计入每月数字）："
 
 msgid "ui.top.purse_rest"
 msgstr "{amount_signed} 其余 {count} 笔小额"
+
+msgid "ui.war.deploy.besiege"
+msgstr "{who} → 围攻{town}"
 
 msgid "ui.war.deploy.gold"
 msgstr "{gold} 金"
