@@ -47,6 +47,31 @@ func test_the_levels_are_laid_as_the_eye_comes_down_to_them() -> void:
 	assert_almost_eq(float(Map3DLayerSward.MATERIAL.get_shader_parameter("to_band")), Map3DLayerSward.TO_BAND, 1e-6)
 
 
+## A jump lays at once what the camera shows, and leaves the rest to the frames after it.
+func test_a_jump_lays_the_tiles_in_view() -> void:
+	var camera := Camera3D.new()
+	(add_child_autofree(SubViewport.new()) as SubViewport).add_child(camera)
+	(camera.get_parent() as SubViewport).size = Vector2i(1600, 900)
+	camera.far = 5000.0
+	var eye := Vector3(28.0, 60.0, 28.0)
+	camera.look_at_from_position(eye, Vector3(28.0, 0.0, -120.0))
+	var frame := camera.get_frustum()
+	var side := 56.0
+	var laid := 0
+	var tiles := Map3DLayerSward.wanted(Vector2(eye.x, eye.z), side, 220.0)
+	for key in tiles:
+		var middle := (Vector2(key) + Vector2.ONE * 0.5) * side
+		var got := Map3DLayerSward.in_view(Vector3(middle.x, 0.0, middle.y), side, 0.0, 220.0, eye, frame)
+		laid += int(got)
+		for a in 5:
+			for b in 5:
+				var p := Vector3((key.x + a / 4.0) * side, 0.0, (key.y + b / 4.0) * side)
+				if camera.is_position_in_frustum(p) and eye.distance_to(p) <= 220.0:
+					assert_true(got, "%s shows on the screen" % key)
+	assert_between(laid, 1, tiles.size() / 2.0, "what lies behind the camera can wait")
+	assert_false(Map3DLayerSward.in_view(Vector3(28.0, 0.0, -100.0), side, 400.0, 540.0, eye, frame), "nearer than its level is drawn")
+
+
 func test_a_tile_is_the_triangles_its_level_says() -> void:
 	for pair: Array in [[5, 2, 15], [5, 1, 5], [4, 1, 4]]:
 		var arrays := Map3DLayerSward.carpet(pair[0], pair[1], 0.2).surface_get_arrays(0)

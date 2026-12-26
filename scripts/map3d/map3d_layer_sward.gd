@@ -17,7 +17,7 @@ extends Node3D
 const MATERIAL := preload("res://scenes/map3d/materials/sward.tres")
 const ROWS := 40          ## a tile is this many tufts a side
 const BLADE_M := 12.0     ## over the ground's highest point in a tile: the tallest corn, and to spare
-## The tiles made in one frame, at most, but for what a jump has in sight.
+## The tiles made in one frame, at most, but for those a jump has in view.
 const TILES_A_FRAME := 40
 const JUMP_M := 400.0     ## the eye moved this far in a frame: another place
 const TO_BAND := 0.2      ## the share of a level's reach its blades shrink over (sward.gdshader's to_band)
@@ -123,9 +123,10 @@ func _process(_delta: float) -> void:
 		_eye = Vector3.INF
 		return
 	var bare_moved := _bare.follow(Vector2(eye.x, eye.z), reach)
-	# the first look and a jump lay at once each level that stands in sight; the rest, and a
+	# the first look and a jump lay at once the tiles in view, and those alone; the rest, and a
 	# moving view, a few tiles a frame
 	var jumped := not _eye.is_finite() or _eye.distance_to(eye) > JUMP_M
+	var frame := cam.camera.get_frustum() if jumped else ([] as Array[Plane])
 	_eye = eye
 	var weather := {}
 	if _weather != null and _weather.turns() != _turns:
@@ -137,8 +138,8 @@ func _process(_delta: float) -> void:
 			_maps = _weather.maps()
 	var left := TILES_A_FRAME
 	for level in by_need(_levels, height):
-		if jumped and in_sight(level.to, height):
-			__lay(level, Vector2(eye.x, eye.z), 1 << 30)
+		if jumped:
+			__lay_in_view(level, eye, frame if in_sight(level.to, height) else ([] as Array[Plane]))
 		else:
 			left = __lay(level, Vector2(eye.x, eye.z), left)
 		var mat := level.mat
@@ -242,13 +243,58 @@ func __pack_origin() -> Vector2:
 	return Vector2(float(origin[0]), float(origin[1]))
 
 
+## After a jump to `eye`: take up the `level`'s tiles out of its reach, and lay those that may show
+## a blade through `frame` (the camera's planes; none: lay none). `__lay` lays the rest from the next
+## frame on.
+func __lay_in_view(level: Level, eye: Vector3, frame: Array[Plane]) -> void:
+	var want := __take_up(level, Vector2(eye.x, eye.z))
+	level.whole = false
+	if frame.is_empty():
+		return
+	for key: Vector2i in want:
+		if level.tiles.has(key):
+			continue
+		var middle := (Vector2(key) + Vector2.ONE * 0.5) * level.side
+		if in_view(Vector3(middle.x, ctx.height_at(middle), middle.y), level.side, level.from, level.to, eye, frame):
+			level.tiles[key] = __tile(level, key)
+
+
+## Whether a tile `side` metres wide with its ground's `middle` there may show a blade through
+## `frame` (a camera's planes, facing out) to an `eye` its level is drawn `from` and `to` metres off.
+## It is judged as a ball that holds the tile on any slope up to 45 degrees.
+static func in_view(middle: Vector3, side: float, from: float, to: float, eye: Vector3, frame: Array[Plane]) -> bool:
+	var reach := side + BLADE_M
+	var off := eye.distance_to(middle)
+	if off - reach > to or off + reach < from:
+		return false
+	for plane in frame:
+		if plane.distance_to(middle) > reach:
+			return false
+	return true
+
+
 ## Lay the `level`'s tiles within its reach of `eye` (world XZ), nearest first and `left` new ones
 ## at most, and take up those out of it; what is left of `left`.
 func __lay(level: Level, eye: Vector2, left: int) -> int:
-	var at := Vector2i((eye / level.side).floor())
-	if level.eye == at and level.whole:
+	if level.eye == Vector2i((eye / level.side).floor()) and level.whole:
 		return left
-	level.eye = at
+	var want := __take_up(level, eye)
+	level.whole = true
+	for key: Vector2i in want:
+		if level.tiles.has(key):
+			continue
+		if left <= 0:
+			level.whole = false
+			break
+		left -= 1
+		level.tiles[key] = __tile(level, key)
+	return left
+
+
+## Take up the `level`'s tiles out of its reach of `eye` (world XZ); those within it, laid or not,
+## nearest first.
+func __take_up(level: Level, eye: Vector2) -> Array[Vector2i]:
+	level.eye = Vector2i((eye / level.side).floor())
 	var want := wanted(eye, level.side, level.to)
 	var keep := {}
 	for key: Vector2i in want:
@@ -260,16 +306,7 @@ func __lay(level: Level, eye: Vector2, left: int) -> int:
 				level.lay.give_back(int(gone.get_meta("slot")))
 				gone.queue_free()
 			level.tiles.erase(key)
-	level.whole = true
-	for key: Vector2i in want:
-		if level.tiles.has(key):
-			continue
-		if left <= 0:
-			level.whole = false
-			break
-		left -= 1
-		level.tiles[key] = __tile(level, key)
-	return left
+	return want
 
 
 ## The tiles of a grid `side` metres wide that may hold a blade within `to` metres of
