@@ -6,7 +6,6 @@ extends LedgerLink.Edge
 
 var id := ""              ## "<type>|<from>|<to>"
 var type := ""            ## its row's link_id (data/ledger/ledger_link_types.csv)
-var planned := false      ## not built yet: a ghost, with no account
 var governor := ""        ## the character who governs its flow, "" for none
 var accounts: Array[Account] = []
 var count := 1            ## how many links it stands for
@@ -151,7 +150,6 @@ func told_by(account: Account) -> LedgerLink:
 	l.sentiment = sentiment
 	l.id = id
 	l.type = type
-	l.planned = planned
 	l.governor = governor
 	l.count = count
 	l.accounts = [account]

@@ -4477,6 +4477,12 @@ msgstr "商议战俘的信"
 msgid "courier.order.seat"
 msgstr "进驻治所的命令"
 
+msgid "courier.order.siege_assault"
+msgstr "强攻{town}的命令"
+
+msgid "courier.order.siege_plan"
+msgstr "{town}城下的兵力分派"
+
 msgid "courier.order.stance"
 msgstr "姿态命令：{stance_label}"
 
@@ -4716,6 +4722,12 @@ msgstr "赐百姓赈济"
 
 msgid "data.action.seat_unlock.label"
 msgstr "设立新的议会席位"
+
+msgid "data.action.siege_assault.label"
+msgstr "强攻被围城镇"
+
+msgid "data.action.siege_plan.label"
+msgstr "分派围城兵力"
 
 msgid "data.action.spy_mission.label"
 msgstr "派出耳目"
@@ -13387,9 +13399,6 @@ msgstr "盟友"
 msgid "data.ledger_link.ally.verb_other"
 msgstr "与{other}结盟"
 
-msgid "data.ledger_link.attacks.planned_note"
-msgstr "开战后显现"
-
 msgid "data.ledger_link.attacks.verb"
 msgstr "进攻"
 
@@ -13414,9 +13423,6 @@ msgstr "前来传令"
 msgid "data.ledger_link.carries.verb_other"
 msgstr "向{other}传令"
 
-msgid "data.ledger_link.commands.planned_note"
-msgstr "开战后显现：每个军团各有统领"
-
 msgid "data.ledger_link.commands.verb"
 msgstr "统领"
 
@@ -13434,9 +13440,6 @@ msgstr "消耗"
 
 msgid "data.ledger_link.consumes_strategic.verb_other"
 msgstr "消耗{other}"
-
-msgid "data.ledger_link.contradicts.planned_note"
-msgstr "待各方说法可以不一后显现"
 
 msgid "data.ledger_link.contradicts.verb"
 msgstr "说法相左"
@@ -13491,9 +13494,6 @@ msgstr "派来的使节"
 
 msgid "data.ledger_link.envoy.verb_other"
 msgstr "是派往{other}的使节"
-
-msgid "data.ledger_link.faction_governs.planned_note"
-msgstr "待派系出现后显现"
 
 msgid "data.ledger_link.faction_governs.verb"
 msgstr "掌管"
@@ -13692,9 +13692,6 @@ msgstr "买卖"
 
 msgid "data.ledger_link.trades_strategic.verb_other"
 msgstr "买卖{other}"
-
-msgid "data.ledger_link.witnessed.planned_note"
-msgstr "待每份报告都有出处后显现"
 
 msgid "data.ledger_link.witnessed.verb"
 msgstr "亲眼所见"
@@ -14052,6 +14049,12 @@ msgstr "廷臣的聘金"
 
 msgid "data.order_cost.seat_unlock.cost.0"
 msgstr "新席位的陈设与津贴"
+
+msgid "data.order_cost.siege_assault.cost.0"
+msgstr "元帅封签强攻令"
+
+msgid "data.order_cost.siege_plan.cost.0"
+msgstr "元帅的书记官誊写兵力分派"
 
 msgid "data.order_cost.spy_mission.cost.0"
 msgstr "关于王室耳目的流言"
@@ -17075,17 +17078,8 @@ msgstr "{prefix}{does}"
 msgid "ledger.card.link_title"
 msgstr "{prefix}{from}{does}"
 
-msgid "ledger.card.not_built"
-msgstr "{head} — 尚未建成"
-
 msgid "ledger.card.or_account"
 msgstr "{first} / {next}"
-
-msgid "ledger.card.planned_link"
-msgstr "尚未建成：{note}"
-
-msgid "ledger.card.planned_node"
-msgstr "尚未建成。{note}"
 
 msgid "ledger.card.route_closed"
 msgstr "已关闭 — 每月 {deals} 笔交易，出口 {gold} 金"
@@ -18101,6 +18095,12 @@ msgstr "行军"
 
 msgid "letter.order.seat"
 msgstr "进驻治所"
+
+msgid "letter.order.siege_assault"
+msgstr "我军明日强攻{town}"
+
+msgid "letter.order.siege_plan"
+msgstr "{town}城下的人马已照令分派"
 
 msgid "letter.order.stance"
 msgstr "姿态：{stance_label}，次日起生效"
@@ -20048,6 +20048,15 @@ msgstr "这份抵押只值 {gold} 金"
 msgid "order.refused.seize_disabled"
 msgstr "不准强夺庄园"
 
+msgid "order.refused.siege_no_way_in"
+msgstr "{town}城墙完好，又没有云梯，眼下无法强攻。"
+
+msgid "order.refused.siege_none"
+msgstr "{town}城下没有我们的军队。"
+
+msgid "order.refused.siege_storm_ordered"
+msgstr "强攻{town}的命令已经下达。"
+
 msgid "order.refused.spy_no_fee"
 msgstr "文书院付不起密探的路费"
 
@@ -20596,6 +20605,12 @@ msgstr "携行军命令"
 msgid "outcome.carry.seat"
 msgstr "携进驻治所的命令"
 
+msgid "outcome.carry.siege_assault"
+msgstr "携强攻{town}的命令"
+
+msgid "outcome.carry.siege_plan"
+msgstr "携{town}城下的兵力分派"
+
 msgid "outcome.carry.stance"
 msgstr "携新的战斗姿态（{stance_label}）"
 
@@ -21026,6 +21041,21 @@ msgstr "计划 {planned} 人，手头只有 {men} 人"
 msgid "siege.royal_army"
 msgstr "{player_realm}的王家军队"
 
+msgid "siege.tactic.blockade"
+msgstr "封锁"
+
+msgid "siege.tactic.bombard"
+msgstr "火炮"
+
+msgid "siege.tactic.engines"
+msgstr "攻城器械"
+
+msgid "siege.tactic.ladders"
+msgstr "云梯"
+
+msgid "siege.tactic.mine"
+msgstr "地道"
+
 msgid "sighting.ago"
 msgid_plural "sighting.ago"
 msgstr[0] "{n} 天前"
@@ -21351,9 +21381,6 @@ msgstr "游戏无法启动：游戏数据缺失或已损坏。\n\n{why}\n\n重�
 
 msgid "ui.ledger.realm"
 msgstr "王国"
-
-msgid "ui.ledger.search.planned"
-msgstr "尚未建成"
 
 msgid "ui.ledger.search.pool"
 msgstr "储备"

@@ -69,7 +69,7 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# towns taken and held
 	"siege": [
-		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeStorm", "SiegeSystem", "SiegeTactics",
+		"DefeatSystem", "SiegeBlockade", "SiegeOpening", "SiegeOrders", "SiegeStorm", "SiegeSystem", "SiegeTactics",
 	],
 	# what a regiment does in its day: marches, tasks, raising, pay, going home; the day of the battles
 	"regiments": [
@@ -79,7 +79,8 @@ const SUBJECTS: Dictionary[String, Array] = {
 	],
 	# what the enemy wants and does
 	"enemy": [
-		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyTargets", "HostSieges", "RaidSystem",
+		"BorderWatch", "EnemyAi", "EnemyGarrison", "EnemyHostMarch", "EnemyMuster", "EnemyRelief", "EnemyTargets", "HostSieges",
+		"RaidSystem",
 	],
 	# the story, the events, the council's own affairs
 	"council": [
