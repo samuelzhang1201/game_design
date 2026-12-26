@@ -307,6 +307,10 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 				var have := int(state.metrics.get(pool_metric(pool), 0.0))
 				if have < gold:
 					return Msg.make("order.refused.goods_stock_low", {"pool": pool, "have": have})
+				var room := GoodsFactor.room(data, state, pool)
+				if room < gold:
+					return Msg.make("order.refused.goods_factor_full", {"pool": pool, "room": Msg.grouped(room),
+						"month": Msg.grouped(int(data.bal("goods_factor_sells_on")))})
 		"SPY_SEND":
 			var to := Vector2(float(req.params.get("x", -1.0)), float(req.params.get("y", -1.0)))
 			var w := float(data.map_info.get("width", "0"))
@@ -881,6 +885,7 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 			var paid := ActionValidators.goods_trade_gold(data, req, state)
 			_apply(state, effects, pool_metric(pool), float(-gold), Msg.make("outcome.goods.out", {"pool": pool}))
 			_apply(state, effects, "treasury", float(paid), Msg.make("outcome.goods.sold", {"gold": gold, "pool": pool, "market": ActionValidators.at_market(data, req)}))
+			GoodsFactor.take_in(state, pool, gold)
 	var cd := rule.cooldown_ticks
 	if cd > 0:
 		state.cooldowns[req.action_code] = state.tick + cd

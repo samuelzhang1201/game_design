@@ -12000,6 +12000,9 @@ msgstr "买入 {gold} 金的民用物资"
 msgid "data.ledger_action.civil_goods.goods_sell.0.label"
 msgstr "卖出 {gold} 金的民用物资"
 
+msgid "data.ledger_action.civil_goods.goods_sell.1.label"
+msgstr "卖出 {gold} 金的民用物资"
+
 msgid "data.ledger_action.converts_out.governor_set.0.label"
 msgstr "交给"
 
@@ -14925,6 +14928,15 @@ msgstr "势力足以再进一步"
 msgid "faction.reason.weaker"
 msgstr "势力已不足以维持原状"
 
+msgid "goods.factor.barns_empty"
+msgstr "经纪现在用 {price} 金买 100 金的{pool}物资：你先前卖给他的货，他已经全部转手。卖给他的越多，他出价越低。他每月转手 {month} 金的货。"
+
+msgid "goods.factor.barns_fill"
+msgstr "经纪现在只用 {price} 金买 100 金的{pool}物资，而不是 {full} 金：你先前卖给他的货，还有 {held} 金的压在他仓里。他每月转手 {month} 金的货。"
+
+msgid "goods.factor.barns_full"
+msgstr "经纪不再收{pool}物资：他的仓满了，你卖给他的货还压着 {held} 金的。他每月转手 {month} 金的货。"
+
 msgid "goods.pool.civil"
 msgstr "民用"
 
@@ -15546,6 +15558,9 @@ msgstr "与{kingdom}的贸易"
 
 msgid "ledger.label.workshop"
 msgstr "{manor}的军工作坊"
+
+msgid "ledger.order.brings"
+msgstr "{order}  （得 {gold} 金）"
 
 msgid "ledger.order.cost"
 msgstr "{order}  （{gold} 金）"
@@ -17636,6 +17651,9 @@ msgstr "该部队已不在此战场。"
 msgid "order.refused.free_not_held"
 msgstr "你并没有关押{character}"
 
+msgid "order.refused.goods_factor_full"
+msgstr "经纪的仓里只放得下 {room} 金的{pool}物资了。他每月转手 {month} 金的货。"
+
 msgid "order.refused.goods_no_gold"
 msgstr "付不起 {gold} 金的{pool}物资（连经纪的佣金共 {price}）"
 
@@ -18610,6 +18628,9 @@ msgstr "{character}愿出任{seat_lower}，要 {gold} 金；没被请到的人�
 
 msgid "order.tradeoff.sell_grain"
 msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。"
+
+msgid "order.tradeoff.sell_grain_at"
+msgstr "国库进 {gold} 金；卖掉的粮，荒年就没有了。{why}"
 
 msgid "order.tradeoff.tithe_church"
 msgstr "银子来得快；Odo 神父可不会感谢你。"
