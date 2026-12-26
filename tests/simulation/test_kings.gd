@@ -9,10 +9,10 @@ const SEED := 3
 const MONTHS := 1
 ## Orders each king gives in his first month whatever the seed.
 const HIS_OWN := {"quiet": [], "steward": [], "builder": ["MANOR_BUILD"], "soldier": ["ARMY_RECRUIT"],
-	"gentle": ["LAW_SET"], "hard": ["LAW_SET"], "random": [], "mended": []}
+	"gentle": ["LAW_SET"], "hard": ["LAW_SET"], "random": [], "mended": [], "warden": [], "asker": ["AID_ASK"]}
 
 
-func test_each_king_reigns_and_the_same_seed_gives_the_same_reign(king: String = use_parameters(KingPlay.KINGS)) -> void:
+func test_each_king_reigns_and_the_same_seed_gives_the_same_reign(king: String = use_parameters(KingPlay.KINGS + KingPlay.PROBES)) -> void:
 	var player := KingPlay.new(SuiteData.loaded())
 	var reign := player.play(king, SEED, MONTHS)
 	assert_eq(reign["error"], "", king)

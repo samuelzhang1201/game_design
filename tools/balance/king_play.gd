@@ -19,6 +19,12 @@ extends RefCounted
 ##   random    two random orders a day (tools/random_orders.gd), random answers
 ##   mended    random until MENDED_MONTH, the steward from then on
 ##
+## Two more are the quiet king with one habit, to see what that habit alone is worth:
+##
+##   warden    once the main host stands in its camp, his own regiments go to the crown's town nearest to it
+##             and stay; he calls nobody
+##   asker     asks the houses for an aid outside custom each month
+##
 ## The war of the steward, the gentle and the hard king: when a main host makes for a town of the crown's or
 ## holds one, he summons the houses and sends every regiment against it, if together they are stronger than the
 ## foes about it. If they are not within WAIT_DAYS, or no town is at stake, everybody goes home. The soldier
@@ -32,7 +38,8 @@ const Policies := preload("res://tools/balance/chapter0_policies.gd")
 const RandomOrders := preload("res://tools/random_orders.gd")
 
 const KINGS: Array[String] = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
-const ANSWERS := {"quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
+const PROBES: Array[String] = ["warden", "asker"]
+const ANSWERS := {"warden": "cheapest", "asker": "cheapest", "quiet": "cheapest", "steward": "cheapest", "builder": "cheapest", "soldier": "aggressive",
 	"gentle": "gentle", "hard": "aggressive"}
 const FIGURES: Array[String] = ["treasury", "grain", "legitimacy", "unrest", "peasant_contentment"]
 const PURSES: Array[String] = ["lord_gold", "lord_civil", "strategic"]
@@ -54,13 +61,18 @@ var repo: DataRepository
 var player: Policies
 ## Orders the king leaves out ("" for none): the same reign without them shows what they are worth.
 var without: Array[String] = []
+## The only orders he gives ([] for all of his).
+var only: Array[String] = []
 
 var __realm := ""
 var __fork_months := 0  ## how long each answer of an event is tried on a copy (answers); 0 for a plain reign
 var __forks: Array = []
+var __fork_from := 1    ## the months whose events are tried
+var __fork_to := 0
 var __random: RandomOrders
 var __orders := {}     ## action code -> {given, refused, moved: {figure -> sum}}
 var __battles := {}    ## battle id -> "won", "lost" or "drawn"
+var __fights: Array = []  ## each battle that was fought out, as __count_battle tells it
 var __men_lost := {"dead": 0, "captured": 0, "killed": 0}
 var __war := {"too_weak": 0, "gathering": 0, "striking": 0}  ## how his looks at a war ended
 var __afield := {}     ## the regiments he has sent out and not yet called home
@@ -68,6 +80,8 @@ var __held := {}       ## the crown's towns a foe holds today
 var __turns: Array[String] = []   ## each town that changed hands, with the day
 var __plundered := {}  ## "host cell" of every manor a host took gold from
 var __gold := {}       ## why -> what it brought or took of the treasury this year
+var __why := {}        ## figure -> why -> how far it moved it in the reign
+var __hosts := {}      ## host -> its modes and targets as they changed, with the day
 var __events: Array[String] = []
 var __missed: Array[String] = []  ## the bond's lines that failed
 var __ending := ""
@@ -80,27 +94,30 @@ func _init(data: DataRepository) -> void:
 
 
 ## One reign of `king` on `seed_value`, `months` long: {king, seed, months, start, month: a row for each month's
-## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, men_lost, war, turns, gold, events,
+## end, year: {month: the fuller row at the end of each twelfth}, orders, battles, fights, men_lost, war, turns, why, minds, hosts, gold, events,
 ## ending, missed, state (a hash of the last state), error ("" or why it stopped)}.
 func play(king: String, seed_value: int, months: int) -> Dictionary:
 	__begin()
 	player.start(seed_value)
 	player.run(&"next_tick")   # the opening month, as GameRoot opens it
 	__random = RandomOrders.new(repo, seed_value * 7919)
-	var out := {"king": king, "seed": seed_value, "months": months, "without": without, "start": __figures(),
+	var out := {"king": king, "seed": seed_value, "months": months, "without": without, "only": only, "start": __figures(),
 		"month": [], "year": {}, "gold": {}}
 	out["error"] = __reign(king, months, out)
-	out.merge({"orders": __orders, "battles": __tally(), "men_lost": __men_lost, "war": __war, "turns": __turns, "events": __events,
-		"ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
+	out.merge({"orders": __orders, "battles": __tally(), "fights": __fights, "men_lost": __men_lost, "war": __war, "turns": __turns, "events": __events,
+		"why": __why, "minds": __minds(), "hosts": __hosts, "ending": __ending, "missed": __missed, "state": JSON.stringify(__state().to_dict()).sha256_text().left(16)})
 	return out
 
 
 ## The events of a reign of `king`, each with all its answers tried from the same save: [{king, seed, event,
 ## month, taken, answers: {choice id: the figures `after` months later}}]. Behind the answer the king rules on as he does.
-func answers(king: String, seed_value: int, months: int, after: int) -> Array:
+## Only the events of the months `from` to `to` are tried, so that a reign can be split into short runs.
+func answers(king: String, seed_value: int, from: int, to: int, after: int) -> Array:
 	__fork_months = after
+	__fork_from = from
+	__fork_to = to
 	__forks = []
-	play(king, seed_value, months)
+	play(king, seed_value, to)
 	__fork_months = 0
 	for row: Dictionary in __forks:
 		row.merge({"king": king, "seed": seed_value, "after": after})
@@ -135,12 +152,18 @@ func __reign(king: String, months: int, out: Dictionary) -> String:
 		var rules := __rules_as(king, month)
 		__answer(rules)
 		__rule(rules)
+		var before := __figures()
 		var day := player.play_day()
 		if day.status != Progress.COMPLETE:
 			return "stopped on day %d: %s" % [__state().absolute_day(), day.error]
 		__look()
+		if not day.ticked:
+			__moved(before, "the days between")
 		if day.ticked:
 			__count_gold()
+			for line in player.kernel.current_report.metric_deltas:
+				if line.metric in FIGURES:
+					__because(line.metric, Msg.key_of(line.reason), line.delta)
 			(out["month"] as Array).append(__figures())
 			if month % 12 == 0 or month == months:
 				out["year"][str(month)] = __full_row()
@@ -152,6 +175,7 @@ func __reign(king: String, months: int, out: Dictionary) -> String:
 func __begin() -> void:
 	__orders = {}
 	__battles = {}
+	__fights = []
 	__men_lost = {"dead": 0, "captured": 0, "killed": 0}
 	__war = {"too_weak": 0, "gathering": 0, "striking": 0}
 	__afield = {}
@@ -159,6 +183,8 @@ func __begin() -> void:
 	__turns = []
 	__plundered = {}
 	__gold = {}
+	__why = {}
+	__hosts = {}
 	__events = []
 	__missed = []
 	__ending = ""
@@ -192,11 +218,14 @@ func __rule(king: String) -> void:
 			"soldier": __raise()
 			"gentle": __be_gentle()
 			"hard": __be_hard()
+			"asker": __order(ActionRequest.make("AID_ASK", {"occasion": "other"}))
 	if s.absolute_day() % WAR_EVERY == 0:
 		if king in ["steward", "gentle", "hard"]:
 			__defend()
 		elif king == "soldier":
 			__attack()
+		elif king == "warden":
+			__watch()
 
 
 ## Every matter before the council, answered on the day it comes.
@@ -208,14 +237,16 @@ func __answer(king: String) -> void:
 			choice = (__random.of(event.choices) as PendingEvent.Choice).choice_id
 		else:
 			choice = player.pick_of(ANSWERS[king], player.rows_of(event.event_id, event.choices), 0).choice_id
-		if __fork_months > 0 and event.choices.size() > 1:
+		if __fork_months > 0 and event.choices.size() > 1 and __state().tick >= __fork_from and __state().tick <= __fork_to:
 			__fork(king, choice)
 		if event.event_id in ["c0_12", "c0_12p"]:
 			__read_bond()
 		if event.event_id in Policies.ENDINGS:
 			__ending = event.event_id
 		__events.append("%s>%s(%d)" % [event.event_id, choice, __state().tick])
+		var before := __figures()
 		player.run(&"apply_event_choice", [choice])
+		__moved(before, "answer " + event.event_id)
 
 
 ## Which lines of the bond that stands the reckoning's figures miss.
@@ -232,13 +263,14 @@ func __read_bond() -> void:
 
 ## Gives an order and writes down what it moved; false when it was refused or is left out.
 func __order(request: ActionRequest) -> bool:
-	if request.action_code in without:
+	if request.action_code in without or not only.is_empty() and not request.action_code in only:
 		return false
 	var before := __figures()
 	var done: OrderOutcome = player.run(&"try_execute", [request])
 	var row: Dictionary = __orders.get_or_add(request.action_code, {"given": 0, "refused": 0, "moved": {}})
 	row["given" if done.ok else "refused"] += 1
 	if done.ok:
+		__moved(before, "order " + request.action_code)
 		var after := __figures()
 		for figure: String in FIGURES + PURSES:
 			var by: float = after[figure] - before[figure]
@@ -349,6 +381,23 @@ func __defend() -> void:
 	__summon()
 	var at := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
 	__close_in(__ready_men(), __foes_near(at), at)
+
+
+## The king's own regiments to the town nearest to the main host's camp, for as long as he reigns.
+func __watch() -> void:
+	var hosts := EnemyAi.hosts_in(repo, __state(), EnemyAi.ROLE_MAIN)
+	if hosts.is_empty():
+		return
+	var camp := Vector2(EnemyAi.home_m(repo, __state(), hosts[0]))
+	var post := Vector2i.ZERO
+	var best := INF
+	for town: String in TownStores.realm_towns(repo, __state()):
+		var there := EnemyTargets.target_point_m(repo, EnemyAi.KIND_TOWN, town)
+		if Vector2(there).distance_to(camp) < best:
+			best = Vector2(there).distance_to(camp)
+			post = there
+	for code: String in __ready_men():
+		__send(code, post)
 
 
 ## The soldier goes for the nearest host he can beat, wherever it stands over the border.
@@ -538,6 +587,36 @@ func __send(code: String, at: Vector2i) -> void:
 
 # ---- what is measured --------------------------------------------------
 
+func __because(figure: String, why: String, by: float) -> void:
+	if not is_zero_approx(by):
+		var sums: Dictionary = __why.get_or_add(figure, {})
+		sums[why] = snappedf(float(sums.get(why, 0.0)) + by, 0.01)
+
+
+## What moved since `before`, all of it for one reason.
+func __moved(before: Dictionary, why: String) -> void:
+	for figure: String in FIGURES:
+		__because(figure, why, float(__state().metrics.get(figure, 0.0)) - float(before[figure]))
+
+
+## What moved the opinion of each who sits in the council at the end: {character: {seat, why: {reason: sum}}}.
+## A decision's own drift is told by the order it was given for.
+func __minds() -> Dictionary:
+	var out := {}
+	for seat: String in __state().council:
+		var who: Character = __state().characters.get(__state().council[seat])
+		if who == null:
+			continue
+		var sums := {}
+		for line in who.opinion_log:
+			var why := Msg.key_of(line.reason)
+			if why == OpinionDrift.REASON:
+				why = "%s %s" % [line.reason["params"]["stance"], Msg.key_of(line.reason["params"]["label"])]
+			sums[why] = int(sums.get(why, 0)) + int(line.delta)
+		out[who.id] = {"seat": seat, "why": sums}
+	return out
+
+
 func __figures() -> Dictionary:
 	var out := {}
 	for figure: String in FIGURES + PURSES:
@@ -597,7 +676,15 @@ func __look() -> void:
 		if held.has(town) != __held.has(town):
 			__turns.append("%s %s day %d" % [town, "taken" if held.has(town) else "given back", s.absolute_day()])
 	__held = held
+	var said := {}   # host -> why its mode changed today
+	for news: Dictionary in player.kernel.engine.day_ai:
+		if news.get("type", "") == "host_mode":
+			said[news["host"]] = news["why"]
 	for host: String in s.ai_hosts:
+		var now := ("%s %s %s" % [s.ai_hosts[host].mode, s.ai_hosts[host].target_id, s.ai_hosts[host].kept_home]).strip_edges()
+		var before: Array = __hosts.get_or_add(host, [])
+		if before.is_empty() or before[-1]["now"] != now:
+			before.append({"day": s.absolute_day(), "now": now, "why": str(said.get(host, ""))})
 		for cell: String in s.ai_hosts[host].raided:
 			if s.ai_hosts[host].raided[cell].taken > 0:
 				__plundered["%s %s" % [host, cell]] = true
@@ -612,9 +699,27 @@ func __count_battle(id: String, record: BattleRecord) -> void:
 		return
 	var winner := record.outcome.winner if record.outcome != null else ""
 	__battles[id] = "drawn" if winner == "" else "won" if winner == side else "lost"
+	var others := "def" if side == "att" else "att"
+	__fights.append({"day": record.end_day, "town": record.town, "who": __who_fought(record, side), "side": side,
+		"came": __battles[id], "rounds": record.rounds, "men": record.personnel.side(side).participants,
+		"foes": record.personnel.side(others).participants, "dead": record.personnel.side(side).dead,
+		"foes_dead": record.personnel.side(others).dead})
 	__men_lost["dead"] += record.personnel.side(side).dead
 	__men_lost["captured"] += record.personnel.side(side).captured
-	__men_lost["killed"] += record.personnel.side("def" if side == "att" else "att").dead
+	__men_lost["killed"] += record.personnel.side(others).dead
+
+
+## Whose battle it was on the crown's side: the "king" when a regiment under his orders fought in it, a
+## "house" when only houses' own did, a town's "militia" when nobody else stood there.
+func __who_fought(record: BattleRecord, side: String) -> String:
+	var who := "militia"
+	for unit in record.participants:
+		if unit.side != side or unit.code.begins_with("militia:"):
+			continue
+		if HouseLevies.is_kings(repo, __state(), unit.code):
+			return "king"
+		who = "house"
+	return who
 
 
 ## The treasury's lines of the month that closed, by their reason.

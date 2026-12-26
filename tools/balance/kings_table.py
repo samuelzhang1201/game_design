@@ -14,7 +14,7 @@ import json
 from collections import Counter
 from statistics import median
 
-KINGS = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended"]
+KINGS = ["quiet", "steward", "builder", "soldier", "gentle", "hard", "random", "mended", "warden", "asker"]
 REALM = [("treasury", "gold"), ("grain", "grain"), ("legitimacy", "legitimacy"), ("unrest", "unrest"),
          ("peasant_contentment", "contentment"), ("lord_gold", "the lord's own gold")]
 ARMY = [("men.crown", "crown's men"), ("men.houses", "houses' men"), ("wages", "wages a month"), ("owed", "wages owed"),
@@ -35,8 +35,58 @@ def read(files):
                 if "event" in reign:
                     events.append(reign)
                 else:
-                    reigns[reign["king"], reign["seed"]] = reign
+                    reigns[name_of(reign), reign["seed"]] = reign
     return reigns, events
+
+
+def name_of(reign):
+    """The king, and what his reign was played without or with another value of."""
+    without = f" without {', '.join(reign['without'])}" if reign["without"] else ""
+    if reign.get("only"):
+        without += f" with only {', '.join(reign['only'])}"
+    return reign["king"] + without + (f" with {reign['bal']}" if reign.get("bal") else "")
+
+
+def why(kings, by_king, figure):
+    """What moved a figure most in the whole reign, by its reason."""
+    rows = []
+    for king in kings:
+        books = [r["why"].get(figure, {}) for r in by_king[king] if "why" in r]
+        rows.append([king, largest(books, 7)])
+    return table(["King", f"what moved {figure} in the reign"], rows)
+
+
+def fights(kings, by_king):
+    """The battles by whose they were and where: won, lost, drawn a reign, and the men who met."""
+    rows = []
+    for king in kings:
+        reigns = [r["fights"] for r in by_king[king] if "fights" in r]
+        for who in ("king", "house", "militia"):
+            for place in ("in the field", "at a town"):
+                mine = [[f for f in fought if f["who"] == who and bool(f["town"]) == (place == "at a town")] for fought in reigns]
+                every = [f for fought in mine for f in fought]
+                if every:
+                    rows.append([king, who, place] + [spread([sum(f["came"] == end for f in fought) for fought in mine])
+                                                      for end in ("won", "lost", "drawn")]
+                                + [f"{median(f['men'] for f in every):,.0f}", f"{median(f['foes'] for f in every):,.0f}"])
+    return table(["King", "whose men", "where", "won", "lost", "drawn", "own men in one", "foes in one"], rows)
+
+
+def minds(kings, by_king):
+    rows = []
+    for king in kings:
+        people = {}
+        for reign in by_king[king]:
+            for who, mind in reign.get("minds", {}).items():
+                people.setdefault((mind["seat"], who), []).append(mind["why"])
+        rows += [[king, seat, who, str(len(books)), largest(books, 6)] for (seat, who), books in sorted(people.items())]
+    return table(["King", "seat", "who sits there at the end", "seeds", "what moved his opinion of the king"], rows)
+
+
+def largest(books, most):
+    sums = {name: median(book.get(name, 0) for book in books) for name in {n for book in books for n in book}}
+    names = sorted(sums, key=lambda name: (-abs(sums[name]), name))[:most]
+    return ", ".join(f"{name} {sums[name]:+,.0f}" for name in names if round(sums[name])) or "–"
 
 
 def best(answers):
@@ -123,10 +173,7 @@ def gold(kings, by_king, month):
     """The treasury's largest lines by reason over the twelve months that end with `month`."""
     rows = []
     for king in kings:
-        books = [r["gold"][month] for r in by_king[king] if month in r["gold"]]
-        sums = {why: median(book.get(why, 0) for book in books) for why in {w for book in books for w in book}}
-        largest = sorted(sums, key=lambda why: -abs(sums[why]))[:8]
-        rows.append([king, ", ".join(f"{why} {sums[why]:+,.0f}" for why in largest if sums[why])])
+        rows.append([king, largest([r["gold"][month] for r in by_king[king] if month in r["gold"]], 8)])
     return table(["King", "the treasury's lines, months to " + month], rows)
 
 
@@ -134,15 +181,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("files", nargs="+")
     parser.add_argument("--month", default="12,24,36")
-    parser.add_argument("--kings", default=",".join(KINGS))
+    parser.add_argument("--kings", default="", help="those only, in this order; all that were played otherwise")
     args = parser.parse_args()
     reigns, events = read(args.files)
     if events:
         print(answers_table(events))
     if not reigns:
         return
+    played = sorted({k for k, _ in reigns}, key=lambda k: (KINGS.index(k.split(" with")[0]), k))
     by_king = {king: [r for (k, _), r in sorted(reigns.items()) if k == king and not r["error"]]
-               for king in args.kings.split(",")}
+               for king in args.kings.split(",") if king} if args.kings else {}
+    for king in played if not args.kings else []:
+        by_king[king] = [r for (k, _), r in sorted(reigns.items()) if k == king and not r["error"]]
     kings = [king for king in by_king if by_king[king]]
     for (king, seed), reign in sorted(reigns.items()):
         if reign["error"]:
@@ -153,6 +203,11 @@ def main():
             print(f"### {title}, month {month}\n\n{figures(kings, by_king, month, columns)}")
         print(f"### The court, month {month}\n\n{court(kings, by_king, month)}")
         print(gold(kings, by_king, month))
+    print("### Why the figures moved\n")
+    for figure, _ in REALM[:5]:
+        print(why(kings, by_king, figure))
+    print(f"### Whose battles they were\n\n{fights(kings, by_king)}")
+    print(f"### Why the ministers think so\n\n{minds(kings, by_king)}")
     print(f"### The story\n\n{story(kings, by_king)}\n### The orders\n\n{orders(kings, by_king)}")
 
 
