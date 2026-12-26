@@ -4290,6 +4290,12 @@ msgstr "A letter about prisoners"
 msgid "courier.order.seat"
 msgstr "Orders to take the seat"
 
+msgid "courier.order.siege_assault"
+msgstr "Order to storm {town}"
+
+msgid "courier.order.siege_plan"
+msgstr "The men's division before {town}"
+
 msgid "courier.order.stance"
 msgstr "Stance orders: {stance_label}"
 
@@ -4538,6 +4544,12 @@ msgstr "Fill a seat at the council"
 
 msgid "data.action.seat_unlock.label"
 msgstr "Establish a new council seat"
+
+msgid "data.action.siege_assault.label"
+msgstr "Storm the besieged town"
+
+msgid "data.action.siege_plan.label"
+msgstr "Divide the besiegers' men"
 
 msgid "data.action.spy_mission.label"
 msgstr "Send out the whisperers"
@@ -12644,6 +12656,12 @@ msgstr "a courtier's retainer"
 msgid "data.order_cost.seat_unlock.cost.0"
 msgstr "a new seat's furnishings and stipend"
 
+msgid "data.order_cost.siege_assault.cost.0"
+msgstr "the marshal seals the order to storm"
+
+msgid "data.order_cost.siege_plan.cost.0"
+msgstr "the marshal's clerks write out the division"
+
 msgid "data.order_cost.spy_mission.cost.0"
 msgstr "whispers about the crown's whisperers"
 
@@ -16701,6 +16719,12 @@ msgstr "March"
 msgid "letter.order.seat"
 msgstr "Take the seat"
 
+msgid "letter.order.siege_assault"
+msgstr "we storm {town} tomorrow"
+
+msgid "letter.order.siege_plan"
+msgstr "the men before {town} are divided as you order"
+
 msgid "letter.order.stance"
 msgstr "Stance: {stance_label}, from the next day"
 
@@ -18652,6 +18676,15 @@ msgstr "That security is worth only {gold} gold"
 msgid "order.refused.seize_disabled"
 msgstr "Seizing manors is not permitted"
 
+msgid "order.refused.siege_no_way_in"
+msgstr "The walls of {town} stand and there are no ladders: nobody can storm it yet."
+
+msgid "order.refused.siege_none"
+msgstr "No regiment of ours lies before {town}."
+
+msgid "order.refused.siege_storm_ordered"
+msgstr "The storm of {town} is already ordered."
+
 msgid "order.refused.spy_no_fee"
 msgstr "The chancery cannot pay a spy to ride"
 
@@ -19198,6 +19231,12 @@ msgstr "with orders to march"
 msgid "outcome.carry.seat"
 msgstr "with orders to take the seat"
 
+msgid "outcome.carry.siege_assault"
+msgstr "with the order to storm {town}"
+
+msgid "outcome.carry.siege_plan"
+msgstr "with the men's division before {town}"
+
 msgid "outcome.carry.stance"
 msgstr "with a new battle stance ({stance_label})"
 
@@ -19587,6 +19626,21 @@ msgstr "{planned} men planned, {men} to hand"
 #. a siege's words: who besieges, how a town fell, its record (SiegeSystem, SiegeTactics; I18N step 22c4)
 msgid "siege.royal_army"
 msgstr "{player_realm}'s royal army"
+
+msgid "siege.tactic.blockade"
+msgstr "the blockade"
+
+msgid "siege.tactic.bombard"
+msgstr "the guns"
+
+msgid "siege.tactic.engines"
+msgstr "the siege engines"
+
+msgid "siege.tactic.ladders"
+msgstr "the ladders"
+
+msgid "siege.tactic.mine"
+msgstr "the mine"
 
 msgid "sighting.ago"
 msgid_plural "sighting.ago"

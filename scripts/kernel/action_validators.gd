@@ -193,6 +193,23 @@ static func validate_army_task(data: DataRepository, req: ActionRequest, state: 
 	return Msg.ok()
 
 
+## An order for the king's siege of `town`: SiegeOrders says whether it can be, then the chancery must
+## afford its filing and the courier to the commander there.
+static func validate_siege(data: DataRepository, req: ActionRequest, state: GameState) -> Dictionary:
+	var town := str(req.params.get("town", ""))
+	var alloc: Variant = req.params.get("alloc", {})
+	if req.target != "" or not alloc is Dictionary:
+		return Msg.make("order.refused.task_bad_params")
+	var why := SiegeOrders.plan_refusal(data, state, town, alloc as Dictionary) if req.action_code == "SIEGE_PLAN" \
+		else SiegeOrders.assault_refusal(data, state, town)
+	if not Msg.is_ok(why):
+		return why
+	var lead := SiegeOrders.commander(data, state, town)
+	if Purses.available_gold(state) < OrderCost.gold_of(data, req.action_code) + float(fee_for(data, state, lead)):
+		return Msg.make("order.refused.courier_fee", {"regiment": lead})
+	return Msg.ok()
+
+
 static func task_warrant(data: DataRepository, req: ActionRequest) -> Dictionary:
 	return {"id": req.params.get("request_id", ""), "unit": req.params.get("regiment", ""),
 		"battle_id": req.params.get("battle_id", -1),

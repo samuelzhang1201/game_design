@@ -39,14 +39,13 @@ static func odds(repo: DataRepository, state: GameState, id: String) -> int:
 	return BattleRounds.odds_permille(att, def)
 
 
-## The day's storms: every record whose assault flag is up and that a host besieges sends its
+## The day's storms: every record whose assault flag is up, a host's or the crown's, sends its
 ## columns in, then the stormers of every battle at a town come up to the defenders.
 static func day(repo: DataRepository, state: GameState, events: Array) -> void:
 	var ids: Array = state.sieges.keys()
 	ids.sort()
 	for id: String in ids:
-		var rec: Siege = state.sieges[id]
-		if rec.assault and not rec.hosts.is_empty():
+		if state.sieges[id].assault:
 			__send(repo, state, id, events)
 
 
@@ -110,11 +109,17 @@ static func __go_in(repo: DataRepository, state: GameState, battle: Battle, town
 			and not BattleContacts.join_event(repo, state, battle, guard, events):
 		return false
 	__place(state, column, spot["at"], int(spot["facing_deg"]))
-	if BattleContacts.start_battle(repo, state, guard, column, town, events) if battle == null \
+	if __open_battle(repo, state, town, column, guard, events) if battle == null \
 			else BattleContacts.join_event(repo, state, battle, column, events):
 		return true
 	__place(state, column, from, before)
 	return false
+
+
+static func __open_battle(repo: DataRepository, state: GameState, town: String, column: String, guard: String, events: Array) -> bool:
+	if Units.is_foe(state, column):
+		return BattleContacts.start_battle(repo, state, guard, column, town, events)
+	return BattleContacts.start_battle(repo, state, column, guard, town, events, true)
 
 
 ## Stand unit `code` at `at`, facing `face` degrees (below 0: nowhere yet).

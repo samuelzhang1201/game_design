@@ -125,6 +125,8 @@ func validate(req: ActionRequest, state: GameState, task_target_observed := true
 			return ActionValidators.validate_task(data, req, state, task_target_observed)
 		"ARMY_TASK", "ARMY_TASK_CANCEL":
 			return ActionValidators.validate_army_task(data, req, state)
+		"SIEGE_PLAN", "SIEGE_ASSAULT":
+			return ActionValidators.validate_siege(data, req, state)
 		"BATTLE_FORMATION":
 			return ActionValidators.validate_formation(data, req, state)
 		"ARMY_STANCE":
@@ -685,6 +687,14 @@ func execute(req: ActionRequest, state: GameState) -> OrderOutcome:
 				else Msg.make("outcome.carry.area_task", {"kind": task.label(data)})
 			for code in issued.units:
 				_send_courier(state, effects, code, CourierOrder.AreaWarrant.new(issued.id, issued.revision), what)
+		"SIEGE_PLAN":
+			var town := String(req.params["town"])
+			_send_courier(state, effects, SiegeOrders.commander(data, state, town),
+				CourierOrder.SiegePlan.new(town, SiegeTactics.whole(req.params["alloc"])), Msg.make("outcome.carry.siege_plan", {"town": town}))
+		"SIEGE_ASSAULT":
+			var town := String(req.params["town"])
+			_send_courier(state, effects, SiegeOrders.commander(data, state, town), CourierOrder.Assault.new(town),
+				Msg.make("outcome.carry.siege_assault", {"town": town}))
 		"ARMY_STANCE":
 			var code := String(req.params["regiment"])
 			var stance := String(req.params["stance"])
