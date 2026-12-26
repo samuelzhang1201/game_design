@@ -210,11 +210,11 @@ func test_the_rebels_leave_the_court_and_their_seats() -> void:
 
 
 func test_the_dukes_son_stays_when_the_king_has_him() -> void:
-	for flag: String in ["aymer_held", "aymer_kings"]:
+	for how: String in ["hold:%s:his father's sake" % AYMER, "flag:aymer_kings"]:
 		s = SuiteData.campaign(data, 7)
-		EventState.edit_of(s).flags.append(flag)
+		EventEffects.apply(how, s, data)
 		__rise()
-		assert_true(FactionSystem.at_court(s, AYMER), flag)
+		assert_true(FactionSystem.at_court(s, AYMER), how)
 
 
 ## An officer the story knows goes home from a regiment that rises without him; a rebel keeps his command.

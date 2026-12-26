@@ -222,7 +222,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 					results.append(Effect.Deed.new("king_rides", "", "", ride))
 			"clear_flag":
 				# clear_flag:<name> — a standing fact has stopped being true
-				# (a prisoner let out of the cells).
+				# (a danger that has passed).
 				EventState.edit_of(state).drop_flag(p[1])
 				results.append(Effect.Deed.new("clear_flag", p[1]))
 			"learn":
@@ -246,6 +246,21 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if gone != "" and not Character.LEFT_COURT in state.characters[gone].flags:
 					MilitaryCommanders.relieve(state, gone, why)
 					results.append(Effect.Deed.new("leave_court", CouncilSeats.vacate(state, gone), gone, why))
+			"hold":
+				# hold:<who>:<reason> — the crown holds the person from now on: in a
+				# cell where they have left the court (`leave_court`), else at court
+				# under the king's eye. One who is held already gives no result.
+				var taken := _resolve(p[1], state)
+				if taken != "" and not state.characters[taken].is_held() and not MilitaryIndex.is_dead(state, taken):
+					state.characters[taken].hold(true)
+					results.append(Effect.Deed.new("hold", "", taken, why))
+			"free":
+				# free:<who>:<reason> — the way back from `hold`. Whether the court
+				# finds them again is `return_court`'s to say.
+				var freed := _resolve(p[1], state)
+				if freed != "" and state.characters[freed].is_held():
+					state.characters[freed].hold(false)
+					results.append(Effect.Deed.new("free", "", freed, why))
 			"go_over":
 				# go_over:<who>:<faction>:<commitment>:<reason> — a person leaves the
 				# court (as `leave_court`) to stand with a faction openly, which one
@@ -344,7 +359,7 @@ static func __answer_loan(data: DataRepository, state: GameState, called: CrownL
 ## The part of an op that is its reason, by the op's name (tools/words/data_words.py
 ## mirrors the same part).
 const REASON_AT := {"metric": 3, "gold": 2, "law": 3, "world": 3, "attribute": 4, "opinion": 3,
-	"rel": 4, "leave_court": 2, "return_court": 2, "die": 2, "harvest_works": 1,
+	"rel": 4, "leave_court": 2, "return_court": 2, "hold": 2, "free": 2, "die": 2, "harvest_works": 1,
 	"faction_join": 4, "go_over": 4, "faction_commit": 4, "faction_leave": 3, "faction_end": 2}
 
 
