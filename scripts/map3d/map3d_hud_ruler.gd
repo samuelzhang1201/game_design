@@ -34,7 +34,7 @@ func _courier_eta(code: String) -> int:
 	var key := "%s|%s|%d" % [code, ArmyRoute.position_of(ctx.repo, st, reg), st.absolute_day()]
 	if key != _eta_key:
 		_eta_key = key
-		_eta = CourierSystem.eta_days(ctx.repo, st, CourierSystem.ORDINARY, code)
+		_eta = CourierSystem.eta_days(ctx.repo, st, CourierKind.ORDINARY, code)
 	return _eta
 
 

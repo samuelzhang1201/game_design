@@ -130,7 +130,7 @@ static func gift_refusal(_repo: DataRepository, state: GameState, kingdom: Strin
 	if not state.realms.has(kingdom):
 		return Msg.make("order.refused.no_such_realm", {"kingdom": kingdom})
 	var have := BattleOrders.available_gold(state)
-	if not ArmySplit.is_whole_count(gold) or int(gold) <= 0 or int(gold) > have:
+	if not GameState.is_whole_count(gold) or int(gold) <= 0 or int(gold) > have:
 		return Msg.make("order.refused.bad_gold", {"gold": maxi(have, 0)})
 	return Msg.ok()
 
@@ -152,13 +152,13 @@ static func gift(repo: DataRepository, state: GameState, kingdom: String, gold: 
 static func tribute_refusal(_repo: DataRepository, state: GameState, kingdom: String, gold: Variant, months: Variant) -> Dictionary:
 	if not state.realms.has(kingdom):
 		return Msg.make("order.refused.no_such_realm", {"kingdom": kingdom})
-	if not ArmySplit.is_whole_count(gold):
+	if not GameState.is_whole_count(gold):
 		return Msg.make("order.refused.bad_tribute", {"kingdom": kingdom})
 	if int(gold) == 0:
 		if ForeignRealm.of(state, kingdom).tribute == null:
 			return Msg.make("order.refused.no_tribute", {"kingdom": kingdom})
 		return Msg.ok()
-	if not ArmySplit.is_whole_count(months) or int(months) < 1:
+	if not GameState.is_whole_count(months) or int(months) < 1:
 		return Msg.make("order.refused.bad_tribute", {"kingdom": kingdom})
 	return Msg.ok()
 

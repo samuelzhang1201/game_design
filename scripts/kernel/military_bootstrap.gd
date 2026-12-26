@@ -5,7 +5,6 @@ extends RefCounted
 const Roster := preload("res://scripts/kernel/military_roster.gd")
 const Commanders := preload("res://scripts/kernel/military_commanders.gd")
 const Population := preload("res://scripts/kernel/military_population.gd")
-const VERSION := 1
 const RATE_SCALE := 1_000_000
 const INITIAL_EVENT := "military:initial"
 
@@ -108,7 +107,7 @@ static func initialize(repo: DataRepository, state: GameState) -> Answer:
 		if not result.is_ok():
 			return result
 	var enlisted := MilitaryMigration.edit_of(candidate)
-	enlisted.version = VERSION
+	enlisted.version = MilitaryMigration.VERSION
 	enlisted.status = "initialized"
 	enlisted.origin_rule = "opening_province_recruitment_weights"
 	enlisted.organization_version = 1
@@ -277,7 +276,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 			var arm := repo.arms[String(part["arm"])]
 			for field: String in Population.FIELDS:
 				var residents: Variant = WorldLedger.value_of(repo, candidate, Population.path(province, field))
-				if residents == null or not ArmySplit.is_whole_count(residents):
+				if residents == null or not GameState.is_whole_count(residents):
 					return Answer.refused(Msg.diag("military_bootstrap.invalid_saved_population", {"detail": province}))
 				weighted_total += int(residents) * roundi(arm.rate_of(field) * RATE_SCALE)
 			if weighted_total != 0:
@@ -303,7 +302,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 			"released": kept.get("deserted", 0), "captured_current": kept.get("captured_current", 0)}
 		var lost := 0
 		for status: String in statuses:
-			if not ArmySplit.is_whole_count(statuses[status]):
+			if not GameState.is_whole_count(statuses[status]):
 				return Answer.refused(Msg.diag("military_bootstrap.saved_personnel_loss_whole_nonnegative", {"detail": code}))
 			statuses[status] = int(statuses[status])
 			lost += int(statuses[status])
@@ -359,7 +358,7 @@ static func migrate(repo: DataRepository, state: GameState) -> Answer:
 	PersonnelReceipt.file(candidate, event_id, {"kind": "legacy_personnel_import",
 		"reason": Msg.diag("military_bootstrap.personnel_import_preserved", {"estimates": origin_estimates})})
 	var taken_over := MilitaryMigration.edit_of(candidate)
-	taken_over.version = VERSION
+	taken_over.version = MilitaryMigration.VERSION
 	taken_over.status = "personnel_migrated"
 	taken_over.organization_pending = true
 	taken_over.event_id = event_id
@@ -512,7 +511,7 @@ static func _import_main_v7(repo: DataRepository, state: GameState) -> Answer:
 		if not conflict in conflicts:
 			conflicts.append(conflict)
 	var taken_over := MilitaryMigration.edit_of(candidate)
-	taken_over.version = VERSION
+	taken_over.version = MilitaryMigration.VERSION
 	taken_over.organization_version = version
 	taken_over.organization_pending = version == 0 or imported.organization_pending
 	taken_over.unit_mapping = imported.unit_mapping.duplicate(true)

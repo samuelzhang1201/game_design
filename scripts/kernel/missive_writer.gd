@@ -800,7 +800,7 @@ static func raid_rumour(repo: DataRepository, state: GameState, at_m: Vector2i) 
 	var march := MapManors.controller_of(repo, state, repo.province_of_burg(town))
 	var actions: Array[OrderOffer] = []
 	if march in HouseContract.houses(repo, state):
-		actions.append(OrderOffer.make(HouseSummons.ACTION, {"house": march},
+		actions.append(OrderOffer.make(CourierOrder.Summons.ACTION, {"house": march},
 			Msg.make("letter.order.summon", {"house": march})))
 	return Missive.new("rumour", "rumour", state.absolute_day(), MapTarget.point(at),
 		letter_words("raid_rumour_title", {}),

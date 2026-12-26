@@ -888,7 +888,7 @@ func _open_rates(town: String, route: PackedVector2Array, at: Vector2) -> void:
 		set_item_tooltip(get_item_index(RATE_BASE + i), Words.say(session.kernel.data, session.kernel.state, "order.supply.confirm.hint", {
 			"town": town, "km": km, "loss": loss_pct,
 			"wagon_days": SupplyLines.wagon_days(session.kernel.data, km), "stock_days": stock_days,
-			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
+			"courier_days": CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierKind.ORDINARY,
 				session.kernel.data.burgs[town].at)}))
 	_add_row("cancel", CANCEL, Msg.ok())
 	_pop(at)

@@ -123,8 +123,8 @@ func test_a_province_without_an_entry_reads_the_default() -> void:
 func test_the_law_state_round_trips_the_save() -> void:
 	var code: String = MapOwnership.provinces_of(repo, s, realm)[0]
 	s.law_decree["tax_rate"] = LawDecree.new("8", 3, 12)
-	LawsHeld.follow(s, LawSystem.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new("8", 3))
-	s.law_in_force[LawSystem.UNIT_PREFIX + "u1"] = LawsHeld.new({"plunder": LawVersion.new("allow", 2)})
+	LawsHeld.follow(s, LawsHeld.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new("8", 3))
+	s.law_in_force[LawsHeld.UNIT_PREFIX + "u1"] = LawsHeld.new({"plunder": LawVersion.new("allow", 2)})
 	s.law_cooldown["tax_rate"] = 9
 	var before := SaveLoad.state_hash(s)
 	var d: Dictionary = JSON.parse_string(JSON.stringify(s.to_dict()))
@@ -158,7 +158,7 @@ func test_weighted_number_is_the_people_weighted_mean() -> void:
 	for i in range(held.size()):
 		var code: String = held[i]
 		var v := 2 if i == 0 else 8
-		LawsHeld.follow(s, LawSystem.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new(str(v)))
+		LawsHeld.follow(s, LawsHeld.PROVINCE_PREFIX + code, "tax_rate", LawVersion.new(str(v)))
 		var here := int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.rural_population" % code)))) \
 			+ int(roundf(float(WorldLedger.value_of(repo, s, "economy.provinces.%s.urban_population" % code))))
 		weighted += here * v

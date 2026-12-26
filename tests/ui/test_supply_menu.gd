@@ -85,7 +85,7 @@ func test_the_rate_rows_carry_the_fee_and_the_road() -> void:
 	# tenths of a gold a day; the courier's ride to the TOWN
 	var re := RegEx.create_from_string("— \\d+\\.\\d gold a day$")
 	assert_not_null(re.search(_menu.get_item_text(first)), _menu.get_item_text(first))
-	var ride := CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierSystem.ORDINARY,
+	var ride := CourierSystem.eta_days_to(session.kernel.data, session.kernel.state, CourierKind.ORDINARY,
 		b.at)
 	assert_string_contains(_menu.get_item_tooltip(first), "the courier rides %d days" % ride)
 	assert_ne(_menu.get_item_index(ArmyOrderMenu.CANCEL), -1, "and a Cancel row")

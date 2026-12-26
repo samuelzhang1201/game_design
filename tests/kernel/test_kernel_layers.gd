@@ -25,14 +25,6 @@ const STATE_TOO: Array[String] = [
 	"StateTx",
 ]
 const LEFT: Array[String] = [
-	"courier.gd -> CourierSystem",
-	"courier.gd -> LawSystem",
-	"courier_order.gd -> HouseSummons",
-	"courier_order.gd -> LawSystem",
-	"courier_order.gd -> PrisonerCommunications",
-	"crown_loan.gd -> ArmySplit",
-	"military_migration.gd -> ArmySplit",
-	"military_migration.gd -> MilitaryBootstrap",
 	"missive.gd -> Intel",
 	"missive.gd -> MapTarget",
 	"missive.gd -> OrderOffer",

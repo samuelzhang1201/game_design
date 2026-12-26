@@ -2,6 +2,12 @@ class_name CourierKind
 extends RefCounted
 ## A kind of rider: a row of data/intel/courier_kinds.csv.
 
+## The kinds the kernel itself sends.
+const ORDINARY := "ordinary"
+const SECRET := "secret"
+const SPY := "spy"
+const KING_REPORT := "king_report"
+
 var kind := ""
 var speed_permille := 1000   ## of courier_base_km_per_day
 var fee_gold := 0

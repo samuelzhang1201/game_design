@@ -2,12 +2,11 @@ class_name HouseSummons
 extends RefCounted
 ## The king's summons to a house and its answer (docs/design/ECONOMY_SYSTEM.md
 ## §5.3). The summons rides by an ordinary courier whose first order is
-## {action_code: ACTION, house, regiments}; the house answers the day he
+## {action_code: CourierOrder.Summons.ACTION, house, regiments}; the house answers the day he
 ## arrives (arrive) and files its letter that day. The record is the
 ## HouseBook.Summons in the house's book. The king may counter a short answer
 ## once (counter).
 
-const ACTION := "HOUSE_SUMMON"
 
 ## What a house answers a summons.
 class Reply extends RefCounted:
@@ -98,7 +97,7 @@ static func send(repo: DataRepository, state: GameState, family: String, wanted:
 	HouseContract.ensure(repo, state)
 	HouseBook.edit_of(state, family).summons = HouseBook.Summons.new(state.absolute_day(), wanted)
 	var to := LawSystem.province_px(repo, MissiveWriter.house_province(repo, state, family))
-	return CourierSystem.dispatch_to(repo, state, CourierSystem.ORDINARY, "",
+	return CourierSystem.dispatch_to(repo, state, CourierKind.ORDINARY, "",
 		CourierOrder.Summons.new(family), to)
 
 ## The summons reaches the house: it answers (answer), the regiments it sends

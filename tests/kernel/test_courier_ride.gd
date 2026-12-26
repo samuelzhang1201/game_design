@@ -147,7 +147,7 @@ func test_a_courier_catches_a_column_on_the_march() -> void:
 	var home: Vector2 = ArmyRoute.position_of(repo, s, reg)
 	var far := home + Vector2(300.0, 0.0)
 	ArmyRoute.set_march(repo, s, code, far)
-	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	for day in int(repo.bal("courier_max_days")):  # advance_day's order: the march, then the ride
 		ArmyMarch.march_day(repo, s)
 		CourierSystem.ride_day(repo, s)
@@ -161,7 +161,7 @@ func test_a_courier_catches_a_column_on_the_march() -> void:
 func test_a_ride_survives_a_save_mid_road() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	CourierSystem.ride_day(repo, s)
 	var copy := GameState.from_dict(JSON.parse_string(JSON.stringify(s.to_dict())))
 	assert_eq(copy.next_courier_id, s.next_courier_id)
@@ -186,7 +186,7 @@ func _types(events: Array) -> Array:
 func test_he_is_seen_to_leave_the_capital_once() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	var c := CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	var c := CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	var ev := CourierSystem.setting_out(repo, s, 0)
 	assert_eq(_types(ev), ["set_out"], "he sets out as his first day begins")
 	assert_eq(int(ev[0]["courier"]), c.id)
@@ -313,9 +313,9 @@ func test_the_shown_days_are_day_ends_through_the_tick_engine() -> void:
 	# far enough that the courier needs several days (a column marches ~10 km a day)
 	repo.balance["courier_base_km_per_day"] = 20.0
 	repo.balance["courier_max_days"] = 1000.0
-	var eta := CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code)
+	var eta := CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code)
 	assert_gt(eta, 1, "a trip of several days")
-	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code,
+	CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code,
 		CourierOrder.March.new(Vector2i(int(MapCoords.pack_to_metres(repo, home).x) + 100000, int(MapCoords.pack_to_metres(repo, home).y))))
 	for day in eta - 1:
 		engine.advance_day(s)
@@ -414,7 +414,7 @@ func test_the_arrival_day_is_the_ride_and_then_the_march() -> void:
 	var reg := Units.row(repo, code)
 	var here := ArmyRoute.position_of(repo, s, reg)
 	var dest := here + Vector2(40.0, 0.0)
-	var ride := CourierSystem.eta_days(repo, s, CourierSystem.ORDINARY, code)
+	var ride := CourierSystem.eta_days(repo, s, CourierKind.ORDINARY, code)
 	var march := ArmyRoute.march_days(repo, s, code, 40.0 * float(MapCoords.metres_per_pack_px(repo)))
 	assert_gt(march, 0)
 	assert_eq(CourierSystem.arrival_days(repo, s, code, dest),

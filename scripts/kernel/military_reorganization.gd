@@ -222,7 +222,7 @@ static func __check(repo: DataRepository, state: GameState, code: String) -> Sou
 			people[person] = true
 		var promised := 0
 		for promise: Dictionary in cohort.civilian_promises:
-			if not ArmySplit.is_whole_count(promise.get("count", -1)):
+			if not GameState.is_whole_count(promise.get("count", -1)):
 				return Sound.broken(Msg.diag("military_reorganization.invalid_saved_civilian_promise", {"detail": id}))
 			promised += int(promise.count)
 		if promised > cohort.released:

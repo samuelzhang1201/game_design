@@ -715,7 +715,7 @@ func test_the_hungry_gaps_answer_rides_to_the_valley_before_the_harvest() -> voi
 
 ## The decree of the grain law the valley follows.
 func __told(s: GameState) -> int:
-	return LawsHeld.at(s, LawSystem.PROVINCE_PREFIX + VALLEY, "grain_ration").decree_id
+	return LawsHeld.at(s, LawsHeld.PROVINCE_PREFIX + VALLEY, "grain_ration").decree_id
 
 ## The beats about Cassian read the severity of justice: under a harsh law
 ## holding him or trying him surprises nobody at court, and the people pay more

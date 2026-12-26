@@ -16,11 +16,6 @@ extends RefCounted
 ## so the column acts on it from the next day. Every day count shown is a count of day-ends, the day
 ## the clock is started on being the first.
 
-const ORDINARY := "ordinary"
-const SECRET := "secret"
-const SPY := "spy"
-const KING_REPORT := "king_report"
-
 
 ## What came of an order that reached its unit: what a receipt says of it, and the wagons it set rolling.
 class Delivery:
@@ -199,7 +194,7 @@ static func dispatch_to(repo: DataRepository, state: GameState, kind: String, co
 ## A spy bound for a point: a courier whose target is
 ## the point itself; his road is set once and never re-aimed.
 static func dispatch_spy(repo: DataRepository, state: GameState, to_px: Vector2) -> Courier:
-	return __set_out(repo, state, SPY, "", CourierOrder.new("SPY_SEND"), origin(repo, state), to_px)
+	return __set_out(repo, state, CourierKind.SPY, "", CourierOrder.new("SPY_SEND"), origin(repo, state), to_px)
 
 
 ## A battle report rides from the battle to the king's current position. Its
@@ -212,7 +207,7 @@ static func dispatch_king_report(repo: DataRepository, state: GameState, battle_
 		return null
 	var from := Vector2i(int(battle_event.get("place_x_m", 0)), int(battle_event.get("place_y_m", 0))) if told else battle.at()
 	var place: Variant = BattleSystem.place_label(repo, state, String(battle_event.get("town", "")) if told else battle.town, from)
-	return __set_out(repo, state, KING_REPORT, "",
+	return __set_out(repo, state, CourierKind.KING_REPORT, "",
 		CourierOrder.Report.new(battle_id, report.clone() as KingReport, place),
 		MapCoords.metres_to_pack(repo, from), MapCoords.metres_to_pack(repo, KingSystem.position(state)))
 
@@ -255,7 +250,7 @@ static func deliver_local(repo: DataRepository, state: GameState, code: String, 
 ## (CourierOrder.rides_alone; `order` null: an order like any other). The newest only, so the orders a
 ## column receives keep the order they were given in.
 static func joinable(state: GameState, kind: String, code: String, order: CourierOrder = null) -> Courier:
-	if kind == SPY or (order != null and order.rides_alone()):
+	if kind == CourierKind.SPY or (order != null and order.rides_alone()):
 		return null
 	var newest: Courier = null
 	for c in state.couriers:
@@ -297,7 +292,7 @@ static func days_left(repo: DataRepository, state: GameState, c: Courier) -> int
 static func spy_eta_days(repo: DataRepository, state: GameState, to_px: Vector2) -> int:
 	var from := origin(repo, state)
 	var path := path_between(repo, from, to_px)
-	return days_for(repo, SPY, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
+	return days_for(repo, CourierKind.SPY, need_along(repo, state, MapCoords.pack_to_metres(repo, from),
 		path, _ride_day_of(state)))
 
 
@@ -337,7 +332,7 @@ static func arrival_days(repo: DataRepository, state: GameState, code: String, d
 	if reg == null or ArmyRoute.day_march_m(repo, state, code) <= 0:
 		return 0
 	if ride < 0:
-		ride = eta_days(repo, state, ORDINARY, code) if carries_orders(reg) \
+		ride = eta_days(repo, state, CourierKind.ORDINARY, code) if carries_orders(reg) \
 			and not KingSystem.can_command(repo, state, code) else 0
 	var from := from_px if from_px.x >= 0.0 else ArmyRoute.position_of(repo, state, reg)
 	# the march walked over its own ground and weather, from the day it starts
@@ -935,7 +930,7 @@ static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
 	var law := String(e["law"])
 	var target := String(e.get("regiment", ""))
 	var place := LawSystem.place_label(repo, null, target)
-	var to_place := target.begins_with(LawSystem.PROVINCE_PREFIX) or target.begins_with(LawSystem.TOWN_PREFIX)
+	var to_place := target.begins_with(LawsHeld.PROVINCE_PREFIX) or target.begins_with(LawsHeld.TOWN_PREFIX)
 	match String(e.get("type", "")):
 		"set_out":
 			if int(e.get("capital", 0)) == 1:
@@ -950,7 +945,7 @@ static func _law_headline(repo: DataRepository, e: Dictionary) -> Variant:
 		"lost":
 			if not to_place:
 				return Msg.make("news.decree.unit_gone", {"law_label": law, "place": place})
-			if target.begins_with(LawSystem.PROVINCE_PREFIX):
+			if target.begins_with(LawsHeld.PROVINCE_PREFIX):
 				return Msg.make("news.decree.province_lost", {"law_label": law, "place": place})
 			return Msg.make("news.decree.no_host", {"law_label": law, "place": place})
 		"fuse":

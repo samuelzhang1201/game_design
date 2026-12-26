@@ -7,7 +7,7 @@ const DECREED: Array[String] = ["day"]
 const SENT: Array[String] = ["sent"]
 
 var day := 0  ## the day it was decreed
-## Every place a courier of it set out for, by scope key, sorted (LawSystem.PROVINCE_PREFIX …), so
+## Every place a courier of it set out for, by scope key, sorted (LawsHeld.PROVINCE_PREFIX …), so
 ## a place it is missing in is told apart: its courier was lost, or none was sent. An event's
 ## decree rides with nobody.
 var sent: Array[String] = []

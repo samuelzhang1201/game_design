@@ -221,5 +221,5 @@ func test_every_proposal_costs_what_it_says() -> void:
 
 func test_a_refused_order_has_no_cost() -> void:
 	var s := __healthy()
-	var request := ActionRequest.make(LawSystem.ACTION, {"law": "grain_ration", "value": LawSystem.decreed(data, s, "grain_ration")})
+	var request := ActionRequest.make(CourierOrder.Decree.ACTION, {"law": "grain_ration", "value": LawSystem.decreed(data, s, "grain_ration")})
 	assert_null(sys.cost_of(request, s), "the law stands there already")

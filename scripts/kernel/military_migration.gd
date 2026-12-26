@@ -5,6 +5,8 @@ extends StateRecord
 ## GameState.military_migration, null while the army has no people yet (MilitaryBootstrap). A
 ## StateRecord (docs/architecture/KERNEL_INTERNALS.md §4).
 
+## The ledger of people as this build keeps it.
+const VERSION := 1
 const ALWAYS: Array[String] = ["version", "status", "organization_version", "organization_pending"]
 const SOMETIMES: Array[String] = ["event_id", "living_cap_version", "living_unit_mapping",
 	"living_cohort_mapping", "living_reason", "recruitment_blocked", "conflicts", "unit_mapping",
@@ -12,7 +14,7 @@ const SOMETIMES: Array[String] = ["event_id", "living_cap_version", "living_unit
 	"historical_identity_rule", "historical_population_rule",
 	"import_main_v7", "import_evidence", "siege_record", "occupation"]
 
-var version := 0  ## MilitaryBootstrap.VERSION once the people are there
+var version := 0  ## VERSION once the people are there
 var status := ""
 var event_id := ""  ## the receipt they were enlisted under
 var organization_version := 0  ## 1 once every regiment was divided that had to be
@@ -59,7 +61,7 @@ static func edit_of(state: GameState) -> MilitaryMigration:
 
 ## The people are there, as this build keeps them.
 static func is_done(state: GameState) -> bool:
-	return state.military_migration != null and state.military_migration.version == MilitaryBootstrap.VERSION
+	return state.military_migration != null and state.military_migration.version == VERSION
 
 
 static func blocks_recruitment(state: GameState) -> bool:
@@ -94,7 +96,7 @@ class OldLedger:
 
 	func read(d: Dictionary) -> void:
 		var row: Dictionary = GameState.whole(d)   # JSON reads every number as a float
-		if not ArmySplit.is_whole_count(d.get("organization_version", -1)):
+		if not GameState.is_whole_count(d.get("organization_version", -1)):
 			row["organization_version"] = -1
 		super(row)
 

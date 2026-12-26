@@ -173,7 +173,7 @@ func test_a_courier_flies_his_kingdoms_arms() -> void:
 		if not r.is_naval:
 			code = r.regiment_code
 			break
-	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierSystem.ORDINARY, code,
+	var c: Courier = session.fixture(func(st: GameState) -> Variant: return CourierSystem.dispatch(session.kernel.data, st, CourierKind.ORDINARY, code,
 		CourierOrder.new("ARMY_GARRISON")))
 	p.show_target(MapTarget.courier(c.id))
 	await wait_process_frames(1)

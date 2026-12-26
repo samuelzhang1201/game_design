@@ -290,7 +290,7 @@ func test_the_town_estimate_is_the_supply_couriers_ride() -> void:
 	towns.sort()
 	var town := String(towns[towns.size() - 1])
 	var b := repo.burgs[town]
-	var eta := CourierSystem.eta_days_to(repo, s, CourierSystem.ORDINARY, b.at)
+	var eta := CourierSystem.eta_days_to(repo, s, CourierKind.ORDINARY, b.at)
 	var c := _order_set(code, town, 1000)
 	assert_eq(CourierSystem.days_left(repo, s, c), eta)
 	assert_gt(eta, 0)

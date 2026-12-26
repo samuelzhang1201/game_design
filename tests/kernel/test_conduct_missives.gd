@@ -124,7 +124,7 @@ func test_engine_files_the_days_plunder() -> void:
 	engine.advance_day(state)
 	assert_eq(_reports().size(), 0, "a quiet day files none")
 	_place_in_field(a, prov)
-	LawsHeld.follow(state, LawSystem.UNIT_PREFIX + a, "plunder", LawVersion.new("forbid", 1))
+	LawsHeld.follow(state, LawsHeld.UNIT_PREFIX + a, "plunder", LawVersion.new("forbid", 1))
 	Regiment.edit_of(state, a).supplies = 0
 	Regiment.edit_of(state, a).morale = 50
 	Regiment.edit_of(state, a).training = 50

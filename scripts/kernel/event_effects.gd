@@ -97,7 +97,7 @@ static func apply(ops: String, state: GameState, data: DataRepository,
 				if not LawSystem.allowed(data, p[1], to):
 					push_error("EventEffects: no such law or value: " + op)
 					continue
-				results.append_array(OrderCosts.charge(data, state, LawSystem.ACTION, ""))
+				results.append_array(OrderCosts.charge(data, state, CourierOrder.Decree.ACTION, ""))
 				results.append(ActionSystem.send_decree(data, state, results, p[1], to))
 			"world":
 				# world:<path>:<delta>:<reason> — any ledger field; the

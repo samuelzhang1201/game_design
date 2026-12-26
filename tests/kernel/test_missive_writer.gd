@@ -22,7 +22,7 @@ func _marcher() -> String:
 func test_a_delivery_files_one_credible_receipt_with_the_regiments_state() -> void:
 	var s := SuiteData.campaign(repo, 7)
 	var code := _marcher()
-	CourierSystem.dispatch(repo, s, CourierSystem.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
+	CourierSystem.dispatch(repo, s, CourierKind.ORDINARY, code, CourierOrder.new("ARMY_GARRISON"))
 	for day in int(repo.bal("courier_max_days")):
 		CourierSystem.ride_day(repo, s)
 		if s.couriers.is_empty():

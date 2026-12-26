@@ -350,7 +350,7 @@ func _tiers_by_hand(s: GameState) -> Dictionary:
 ## in-force entry (a province pays its own rates), so foreign provinces move as well as the realm's.
 func _mid_month_change(s: GameState) -> void:
 	for c: String in repo.provinces:
-		var key := LawSystem.PROVINCE_PREFIX + c
+		var key := LawsHeld.PROVINCE_PREFIX + c
 		LawsHeld.follow(s, key, "tax_rate", LawVersion.new("1"))
 		LawsHeld.follow(s, key, "tariff_rate", LawVersion.new("10"))
 
